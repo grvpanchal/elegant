@@ -3,7 +3,7 @@
 This document provides guidelines for agentic coding tools operating in this repository.
 
 ## Project Overview
-Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga), Angular (NgRx), Vue (Pinia), and Web Components.
+Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga), Angular (NgRx), Vue (Pinia), and Web Components (Lit or Stencil, with Redux Saga).
 
 ## Build/Lint/Test Commands
 
@@ -41,6 +41,14 @@ Elegant is a CLI tool that generates front-end boilerplate applications using at
 - **Storybook dev**: `npm run storybook`
 - **Storybook build**: `npm run build-storybook`
 
+### Generated Templates - Stencil (stencil-wc-saga)
+- **Start dev server**: `npm start` or `npm run dev` (Stencil's own dev server, port 3000)
+- **Build production**: `npm run build` (app in `dist/`, standalone components in `dist-custom-elements/`)
+- **Run tests**: `npm test` (Vitest in a real Chromium; `CHROMIUM_PATH` overrides the browser binary)
+- **Storybook dev**: `npm run storybook`
+- **Storybook build**: `npm run build-storybook`
+- Its own guide is `templates/stencil-wc-saga/AGENTS.md`
+
 ## Code Style Guidelines
 
 ### Imports
@@ -61,6 +69,7 @@ Elegant is a CLI tool that generates front-end boilerplate applications using at
 - Vue: TypeScript support via `vue-tsc`, config in `tsconfig.config.json`
 - React templates: JavaScript with PropTypes for runtime type checking
 - Web Components: JavaScript with JSDoc type hints in `.type.js` files
+- Stencil: TypeScript, strict; the UI is Ionic components (`ion-*`), not chota; components are `.component.tsx`, shared types live in `.type.ts` files
 
 ### Naming Conventions
 - **Files**: PascalCase for components (e.g., `Button.component.ts`, `TodoItem.component.vue`)
@@ -97,6 +106,7 @@ src/
 - Angular: Jasmine + Karma (`karma-jasmine`, `karma-coverage`)
 - Vue: Cypress for e2e testing
 - Web Components: Web Test Runner with Lit's testing utilities (`@open-wc/testing`)
+- Stencil: Vitest browser mode with `@stencil/vitest`
 - Storybook stories used as living documentation and visual regression tests
 
 ### State Management Patterns

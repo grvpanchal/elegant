@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+
+form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+app-input {
+  flex: 1;
+  min-width: 0;
+}

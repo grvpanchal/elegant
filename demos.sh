@@ -66,6 +66,15 @@ cp -R dist ../../docs/demos/chota-wc-saga
 npm run build-storybook
 cp -R storybook-static ../../docs/demos/storybooks/chota-wc-saga
 
+
+echo "building stencil-wc-saga..."
+cd ../stencil-wc-saga/
+npm install
+npm run build
+cp -R dist ../../docs/demos/stencil-wc-saga
+npm run build-storybook
+cp -R storybook-static ../../docs/demos/storybooks/stencil-wc-saga
+
 echo "Demos build complete."
 
 echo "Building Jekyll docs..."

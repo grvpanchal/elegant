@@ -3,7 +3,7 @@
 Thank you for helping. This repository holds four things:
 
 - the `elegant` CLI (`index.js`), which copies a template into a new project;
-- seven templates under `templates/`: interchangeable React, Vue, Angular and Web Components shells over one UI / Server / State architecture;
+- eight templates under `templates/`: interchangeable React, Vue, Angular, Web Components and Stencil shells over one UI / Server / State architecture;
 - 45 Agent Skills under `skills/`, one for each term;
 - the training site [elegantfrontend.training](https://elegantfrontend.training), a Jekyll site under `docs/`.
 
@@ -60,7 +60,7 @@ Clone the repository, make a branch, and run the checks for the part you changed
 - **A template** (`templates/<name>/`). Each template is a standalone project with its own `package.json`. Work inside it with `npm install`, `npm test`, `npm run build` and `npm run storybook`.
   - Keep the shared atomic layout: `src/ui/{atoms,molecules,organisms,templates,skeletons}`, `src/containers`, `src/state`.
   - Keep the file suffixes: `.component.*`, `.style.*`, `.stories.*` and `.type.*`.
-  - The seven templates are meant to be interchangeable, so a structural change in one usually belongs in all of them.
+  - The eight templates are meant to be interchangeable, so a structural change in one usually belongs in all of them.
   - A new template needs a folder, an entry in `demos.sh` and an entry in `.github/workflows/ci.yml`.
 - **The CLI** (`index.js`). It stays a thin CLI with three runtime dependencies. Do not add a bundler, TypeScript or a lint config at the repository root.
 - **The site** (`docs/`). It uses plain Jekyll and vanilla JavaScript: no framework, no CDN script, no build step.

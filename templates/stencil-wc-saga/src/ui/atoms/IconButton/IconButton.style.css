@@ -1,0 +1,13 @@
+:host {
+  display: inline-block;
+}
+
+ion-button {
+  --padding-start: 8px;
+  --padding-end: 8px;
+  margin: 0;
+}
+
+ion-icon {
+  font-size: 20px;
+}

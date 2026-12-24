@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+.loading {
+  display: flex;
+  gap: 1rem;
+}
+
+.loading app-skeleton {
+  flex: 1;
+}

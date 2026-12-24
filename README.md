@@ -43,6 +43,11 @@ Web Components with Redux Saga
 npx elegant chota-wc-saga
 ```
 
+Stencil and Ionic Web Components with Redux Saga
+```sh
+npx elegant stencil-wc-saga
+```
+
 ## Developing on Boilerplates
 All Boilerplates are equiped with Storybook. So to begin after cloning, you have to
 ```sh

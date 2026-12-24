@@ -4,6 +4,11 @@ This page lists what changed on [elegantfrontend.training](https://elegantfronte
 
 The record starts on 2026-09-20, the day the practice site went live. The seven templates (`npx elegant`) and the 45 Agent Skills came before that; you will find them in the [README](https://github.com/grvpanchal/elegant#readme) and [`skills/`](https://github.com/grvpanchal/elegant/tree/master/skills).
 
+## 2026-12-24
+
+### Product
+- **An eighth template: Stencil.** `npx elegant stencil-wc-saga` gives you the same todo app and the same layers, built with [Stencil](https://stenciljs.com), its [Ionic](https://ionicframework.com/docs/components) components in Elegant's colours, and Redux Saga. Compare it with `chota-wc-saga` to see one architecture under two component libraries. Pick it on the [home page](/) to open its demo and its Storybook.
+
 ## 2026-10-20
 
 ### Content
