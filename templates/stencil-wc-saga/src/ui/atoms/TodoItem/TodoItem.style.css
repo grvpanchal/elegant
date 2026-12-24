@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+
+/* Ionic cuts a long label off; a todo is shown whole. */
+ion-checkbox::part(label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.completed {
+  text-decoration: line-through;
+}
+
+.actions {
+  flex: none;
+  margin-inline-start: 8px;
+}

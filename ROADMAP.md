@@ -16,7 +16,7 @@ The COO plans this work in Linear in two-week cycles and updates this file at th
 | Every UI-coding question runs its tests in the browser (0 of 10 today) | planned | cto | 2026-11 |
 | Sign in with GitHub on the account page | planned | cto | 2026-11 |
 | Sign-up, sign-in-link and password-reset emails reach every learner, not only the project team | planned | cto | 2026-11 |
-| Every template ships an AGENTS.md that wires the elegant skills, so "build a todo app" comes out the same in all seven (0 of 7 today) | planned | cto | 2026-11 |
+| Every template ships an AGENTS.md that wires the elegant skills, so "build a todo app" comes out the same in all eight (1 of 8 today: `stencil-wc-saga`) | planned | cto | 2026-11 |
 | Prices for Monthly, Annual and Lifetime inside the market band, with a between-jobs discount of at least 40% | planned | cfo | 2026-11 |
 | A weekly LinkedIn newsletter, with one edition every week | planned | cmo | 2026-11 |
 | All five brand accounts linked from every page | planned | cmo | 2026-11 |

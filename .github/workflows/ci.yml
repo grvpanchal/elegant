@@ -47,6 +47,7 @@ jobs:
           npm install --prefix templates/chota-react-zustand
           npm install --prefix templates/chota-vue-pinia
           npm install --prefix templates/chota-wc-saga
+          npm install --prefix templates/stencil-wc-saga
 
       # - name: Run tests
       #   run: npm test

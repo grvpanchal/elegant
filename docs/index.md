@@ -6,7 +6,7 @@ description: One command scaffolds a UI, server and state project in React, Angu
 
 <section id="harness" class="landing-section">
   <p class="landing-section__kicker">The harness</p>
-  <h2 class="landing-section__title">One architecture, six boilerplates</h2>
+  <h2 class="landing-section__title">One architecture, eight boilerplates</h2>
   <p class="landing-section__lede">
     Every template <code>npx elegant</code> copies is the same three-layer shell over a different
     framework and store. Swap React for Angular, or Redux for Pinia, and the folder layout, the naming

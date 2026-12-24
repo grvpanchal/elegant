@@ -70,6 +70,7 @@ if (window.location.pathname === '/') {
     'chota-react-zustand',
     'chota-vue-pinia',
     'chota-wc-saga',
+    'stencil-wc-saga',
   ];
 
   const buildOption = (label, value) => `<option value="${value}">${label}</option>`;

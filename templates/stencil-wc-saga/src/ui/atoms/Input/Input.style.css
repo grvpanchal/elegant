@@ -1,0 +1,20 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+ion-input {
+  --highlight-color-focused: var(--app-accent);
+}
+
+/* Ionic outlines the input in its Material look only. */
+ion-input.ios {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  border: 1px solid var(--ion-color-medium);
+  border-radius: 10px;
+}
+
+ion-input.ios.has-focus {
+  border-color: var(--app-accent);
+}

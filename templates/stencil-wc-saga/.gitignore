@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-custom-elements/
+coverage/
+.stencil/
+storybook-static/
+*storybook.log
+*.log
+.DS_Store
+.idea/
+.vscode/

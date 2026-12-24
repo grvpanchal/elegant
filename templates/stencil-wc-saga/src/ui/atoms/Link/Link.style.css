@@ -1,0 +1,8 @@
+:host {
+  display: inline;
+}
+
+ion-router-link {
+  --color: var(--app-accent);
+  text-decoration: underline;
+}

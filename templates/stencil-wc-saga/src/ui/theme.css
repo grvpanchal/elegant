@@ -1,0 +1,40 @@
+@import '../../node_modules/@ionic/core/css/core.css';
+@import '../../node_modules/@ionic/core/css/palettes/dark.class.css';
+
+/* Elegant's colours on Ionic's variables. ".ion-palette-dark" is listed because
+   Ionic's dark palette has its own primary, danger and success. */
+:root,
+.ion-palette-dark {
+  --ion-color-primary: #3b48a6;
+  --ion-color-primary-rgb: 59, 72, 166;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #343f92;
+  --ion-color-primary-tint: #4f5aaf;
+
+  --ion-color-danger: #d43939;
+  --ion-color-danger-rgb: 212, 57, 57;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bb3232;
+  --ion-color-danger-tint: #d84d4d;
+
+  --ion-color-success: #28bd14;
+  --ion-color-success-rgb: 40, 189, 20;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+  --ion-color-success-shade: #23a612;
+  --ion-color-success-tint: #3ec42c;
+
+  /* Primary for text and thin lines. On a dark page #3b48a6 is too dim to
+     read, so there it is a lighter tint of the same colour. */
+  --app-accent: #3b48a6;
+}
+
+.ion-palette-dark {
+  --app-accent: #a9b1ee;
+}
+
+body {
+  margin: 0;
+}

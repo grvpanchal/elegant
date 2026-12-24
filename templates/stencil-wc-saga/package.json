@@ -1,0 +1,39 @@
+{
+  "name": "todo-app",
+  "description": "Elegant boilerplate: Stencil and Ionic web components with Redux Saga",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "stencil build --dev --watch --serve",
+    "start": "stencil build --dev --watch --serve",
+    "build": "stencil build",
+    "postbuild": "node -e \"fs.rmSync('dist/build/svg', { recursive: true, force: true })\"",
+    "preview": "stencil serve",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "@ionic/core": "^9.1.2",
+    "@redux-devtools/extension": "^4.0.1",
+    "ionicons": "^8.1.1",
+    "redux": "^5.0.1",
+    "redux-saga": "^1.4.2"
+  },
+  "devDependencies": {
+    "@stencil/core": "^4.45.8",
+    "@stencil/storybook-plugin": "^0.7.1",
+    "@stencil/vitest": "~1.15.0",
+    "@storybook/addon-a11y": "^10.3.5",
+    "@storybook/addon-docs": "^10.3.5",
+    "@storybook/addon-links": "^10.3.5",
+    "@vitest/browser-playwright": "^4.1.4",
+    "@vitest/coverage-v8": "^4.1.4",
+    "playwright": "^1.56.0",
+    "storybook": "^10.3.5",
+    "vite": "^8.0.8",
+    "vitest": "^4.1.4"
+  }
+}
