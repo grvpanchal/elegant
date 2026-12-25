@@ -4,7 +4,7 @@
 
 > `server-forms` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Form construction and submission — controlled inputs as the single source of truth, on-blur/on-submit validation, `preventDefault` submit handlers, disabled-while-submitting guards, field-level error wiring via `aria-invalid`/`aria-describedby`, multi-step wizards, and schema validation with React Hook Form + Zod/Yup. Use when building or reviewing a form, adding validation, or fixing duplicate submissions and inaccessible error messages.
+Form construction and submission — field names shared by the form, the schema and the error response, `FormData` on submit vs controlled inputs, validation on submit and always again on the server, 422 errors shown beside their field via `aria-invalid`/`aria-describedby`, duplicate-submission guards, multi-step wizards, and schema validation with React Hook Form + Zod. Use when building or reviewing a form, adding validation, or fixing duplicate submissions and inaccessible error messages.
 
 ## When to use
 

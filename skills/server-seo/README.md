@@ -4,7 +4,7 @@
 
 > `server-seo` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Technical SEO for frontend apps — crawlable HTML on the first response, per-route `<title>`/description, Open Graph and Twitter Card previews, JSON-LD structured data (Product, Article, BreadcrumbList, FAQPage), canonical URLs and hreflang clusters, XML sitemaps and `robots.txt`, semantic headings and alt text, and Core Web Vitals (LCP/INP/CLS). Use when a route needs metadata, share previews render blank, rich results are missing, or crawlers only see an empty `#root`.
+Technical SEO for frontend apps — crawlable HTML on the first response, per-route `<title>`/description, Open Graph and Twitter Card previews, JSON-LD structured data (Product, Article, BreadcrumbList), canonical URLs and hreflang clusters, XML sitemaps and `robots.txt`, semantic headings and alt text, and Core Web Vitals (LCP/INP/CLS). Use when a route needs metadata, share previews render blank, rich results are missing, or crawlers only see an empty `#root`.
 
 ## When to use
 

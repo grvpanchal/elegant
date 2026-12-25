@@ -24,6 +24,7 @@ Or copy the [`state-reducer/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
+- `**/state/**/*.{js,ts}`
 - `**/store/**/*.{js,ts}`
 - `**/reducers/**/*.{js,ts}`
 - `**/*Reducer*.{js,ts}`

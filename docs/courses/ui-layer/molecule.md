@@ -6,18 +6,17 @@ slug: molecule
 term: ui/molecule
 skill: ui-molecule
 practice: form-field-molecule
-description: "A molecule composes atoms into one pattern, such as a form field or search bar, and orchestrates them without fetching, storing or deciding anything."
+description: "A molecule wires atoms into one pattern, such as a form field or a search bar. It may keep a draft, and it never fetches or touches the store."
 insight: "Molecules compose atoms into a functional pattern with a single purpose. A form field is a label, an input and an error message. A search bar is an input, a button and an icon. They orchestrate and never originate: data arrives as props and intent leaves as callbacks, so the same molecule works on any page that needs the pattern."
 ---
 
 ## The first level of composition
 
-The term doc places molecules at the point where atoms stop being parts and
-become something a user recognises. A Button atom is useful. A search bar that
-combines an Input, a Button and an Icon is a complete, reusable interface. A
-well-designed molecule "doesn't know about the broader application state or
-business logic". It accepts props, lays out its atoms, and reports
-interactions back through callbacks.
+The term doc defines a molecule as a small group of atoms wired together to do
+one job, such as a search box or a form field. The atoms do the drawing. The
+molecule owns what happens between them: which label names which input, what
+Enter does, and which value goes up when the user is done. It may remember what
+the user is typing. It may not read the store or send a request.
 
 The templates' example is
 `templates/chota-react-redux/src/ui/molecules/AddTodoForm/AddTodoForm.component.jsx`.
@@ -37,15 +36,15 @@ distinct things, it is probably an [organism]({{ '/ui/organism.html' | relative_
 
 The doc's Common Mistakes are the review list:
 
-1. **Too complex.** A `UserProfileCard` that takes a `userId`, fetches the user
-   and computes a score and a badge. The fix passes `user`, `score` and `badge`
-   in as props and lets a `UserProfileContainer` do the work.
-2. **Not reusable.** A `ProductSearchBar` that hardcodes "Search Products" and
-   sets `window.location.href` itself. The reusable `SearchBar` takes `value`,
-   `onChange`, `onSearch`, and a `placeholder` with a default.
-3. **Inconsistent composition.** One form field built from a plain `<span>`
-   and a native `<input>`, another from the Label and Input atoms, so the same
-   pattern looks and behaves differently on two pages.
+1. **Rebuilding an atom.** A `SearchBox` with its own raw `<input>` and
+   `<button>`, because the atoms were not in view. The next fix to `Input`
+   leaves this box behind.
+2. **Dispatching to save a layer.** An `AddTodoForm` that calls `useDispatch`
+   needs a store before a story can draw it, and it can no longer save an edit.
+3. **The right atoms with nothing between them.** A label, an input and an error
+   side by side, with no id tying them together.
+4. **Passing the DOM event up.** The container then has to know the form's
+   markup. Send the value instead: `onSearch(text)`.
 
 ## Wiring is the job
 

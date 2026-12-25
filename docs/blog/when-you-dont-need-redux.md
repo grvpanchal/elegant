@@ -63,7 +63,7 @@ a lot of code that a query library already ships:
 
 ```js
 // a query cache handles loading, caching, and refetch — no reducer needed
-const { data, isLoading, error } = useQuery(["user", id], () => fetchUser(id));
+const { data, isLoading, error } = useQuery({ queryKey: ["user", id], queryFn: () => fetchUser(id) });
 ```
 
 If most of your "global state" is really API responses, a query cache plus local

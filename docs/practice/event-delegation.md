@@ -11,12 +11,12 @@ minutes: 7
 summary: Use event delegation to handle events efficiently on dynamic lists.
 ---
 
-In a list of 1000 rows, each row has a Delete button. Where should you attach the click listener for best performance?
+You write DOM code by hand, with no framework. In a list of 1000 rows, each row has a Delete button. Where should you attach the click listener for best performance?
 {% include quiz.html id="event-delegation-1"
-   question="In a list of 1000 rows, each row has a Delete button. Where should you attach the click listener for best performance?"
-   options="A|Attach a listener to each Delete button;;B|Attach a listener to the <ul> or <table> container;;C|Attach a listener to the document object;;D|Attach a listener to the window object"
+   question="You write DOM code by hand, with no framework. In a list of 1000 rows, each row has a Delete button. Where should you attach the click listener for best performance?"
+   options="A|Attach a listener to each Delete button;;B|Attach a listener to the &lt;ul&gt; or &lt;table&gt; container;;C|Attach a listener to the document object;;D|Attach a listener to the window object"
    correct="B"
-   explanation="Attaching a listener to each button creates 1000 handlers, wasting memory. Attaching to the container uses event delegation: the bubble event from the button is caught by the container, which can identify the target. Listening on document or window works but is less specific and can cause unnecessary checks; the container is the nearest common ancestor and is the correct delegation target."
+   explanation="Attaching a listener to each button creates 1000 handlers, wasting memory. Attaching to the container uses event delegation: the bubble event from the button is caught by the container, which can identify the target. Listening on document or window works but is less specific and can cause unnecessary checks; the container is the nearest common ancestor and is the correct delegation target. In framework code a handler on each row is normal: React, for example, already attaches its handlers at the root."
 %}
 
 Which statement about event delegation is FALSE?

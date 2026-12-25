@@ -4,7 +4,7 @@
 
 > `server-links` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Links and navigation — `<a href>` vs `<button>` semantics, client-side router links vs full page reloads, `rel="noopener noreferrer"` on `target="_blank"`, `javascript:` href sanitisation, URL/search-param state, prefetch strategies (hover / viewport / idle) and resource hints, `aria-current` and skip links, canonical URLs and crawlability. Use when adding navigation, building a Link component, or reviewing an anchor that isn't really navigating.
+Links and navigation — `<a href>` vs `<button>` semantics, client-side router links vs full page reloads, when a new tab is justified (`target="_blank"` already implies `noopener`), `javascript:` href sanitisation, URL/search-param state, prefetch strategies (hover / viewport / idle) and resource hints, `aria-current` and skip links, canonical URLs and crawlability. Use when adding navigation, building a Link component, or reviewing an anchor that isn't really navigating.
 
 ## When to use
 

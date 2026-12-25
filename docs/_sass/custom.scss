@@ -313,6 +313,8 @@
 
 .page-header-fixed {
   position: fixed;
+  // Above the code panels, which are positioned and scroll under it.
+  z-index: 100;
   width: 100%;
   background-color: #fff;
 }
@@ -321,38 +323,61 @@
   padding-top: 80px;
 }
 
+// main.js turns the labelled code blocks into tabs. Until it does, they read
+// as a plain list of examples, each under its framework's name.
 .code-tabs {
-  display: flex;
-  flex-wrap: wrap;
   max-width: 100%;
-  // A flex item's min-width is its content's width unless told otherwise, so
-  // a long code line used to push the tab panel — and the whole page — wider
-  // than a phone. The pre scrolls sideways instead.
-  > * {
-    min-width: 0;
-    max-width: 100%;
+  margin-bottom: 1rem;
+
+  > p:empty {
+    display: none;
   }
+
   pre {
     overflow-x: auto;
   }
-  p {
-    flex: 0 1 auto;
-    padding: 0.5rem 1rem;
+
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid #d0d7de;
+  }
+
+  &__tab {
+    appearance: none;
+    margin: 0 0 -1px;
+    padding: 0.5rem 0.9rem;
+    font: inherit;
+    font-size: 0.95rem;
+    color: #57606a;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
     cursor: pointer;
-  }
-  p.selected {
-    border-bottom: 1px solid #000;
-  }
-  p + pre,
-  p + .highlighter-rouge {
-    display: none;
-  }
-  p.selected + pre,
-  p.selected + .highlighter-rouge {
-    order: 1;
-    display: block;
-    width: 100%;
-    flex: 0 0 100%;
+
+    // Four framework names fit on one line of a phone.
+    @media screen and (max-width: 42em) {
+      padding: 0.5rem 0.6rem;
+      font-size: 0.875rem;
+    }
+
+    &:hover {
+      color: #24292f;
+      background: #f6f8fa;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #0969da;
+      outline-offset: -2px;
+    }
+
+    &[aria-selected="true"] {
+      font-weight: 600;
+      color: #24292f;
+      border-bottom-color: $header-bg-color-secondary;
+    }
   }
 }
 
@@ -539,6 +564,11 @@ p code, li code, td code, h1 code, h2 code, h3 code, h4 code, h5 code, h6 code {
   border-radius: 3px;
   border: 1px solid #e1e4e8;
   color: #24292e;
+}
+
+// A link made of code still has to look like a link.
+.main-content a code {
+  color: inherit;
 }
 
 // Ensure code blocks in highlight have dark theme

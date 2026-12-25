@@ -29,13 +29,17 @@ Operations are async workflows that coordinate actions, API calls, and state upd
 - Track loading/success/error for each operation
 - Implement optimistic updates for responsive UX
 - Debounce frequent operations (search, autosave)
-- Use RTK createAsyncThunk for async actions
-- Cancel outdated requests
+- In RTK use createAsyncThunk, or RTK Query for plain fetching; elsewhere use the slice's operations or effects file
+- Choose what a second call does: `takeLatest` for reads, `takeEvery` for writes, `takeLeading` for submits
+- End every operation in exactly one success or one error action
+- Undo one row on failure when writes can overlap; a snapshot of the whole list holds only one undo
 
 ❌ **DON'T**:
 - Ignore error states (always show feedback)
 - Skip loading indicators (users need feedback)
 - Forget to handle race conditions
+- Cancel a write: the server may have accepted it, and a cancelled saga dispatches neither ending
+- Open a toast, navigate or touch the DOM from an operation; dispatch the ending instead
 - Make too many sequential requests (batch them)
 - Leave stale data after mutations
 
@@ -150,12 +154,13 @@ function Search() {
 export const searchProducts = createAsyncThunk(
   'products/search',
   async (query, { signal }) => {
-    const response = await fetch(`/api/search?q=${query}`, { signal });
+    const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal });
     return response.json();
   }
 );
 
 // In component - abort previous request
+// An aborted thunk still dispatches rejected: skip it when action.meta.aborted
 const searchPromiseRef = useRef();
 
 const handleSearch = (query) => {
@@ -185,7 +190,7 @@ function TodoList() {
 
 ## In the Zustand template (`chota-react-zustand`)
 
-The Zustand template runs the same idle → loading → succeeded/failed flow with optimistic updates and rollback, but inside a single async store action: it `set`s the optimistic state, awaits `utils/api`, then confirms on success or (on failure) waits `500ms` and restores the `previousStateTodoItems` snapshot it saved. It is the saga request/success/error operation collapsed into one function — no watcher, no effect middleware.
+The Zustand template runs the same idle → loading → succeeded/failed flow with optimistic updates and rollback, but inside a single async store action: it `set`s the optimistic state, awaits `utils/api`, then confirms on success or (on failure) waits `500ms` and restores the `previousStateTodoItems` snapshot it saved. It is the saga request/success/error operation collapsed into one function — no watcher, no effect middleware. Every call therefore runs, and overlapping toggles share one snapshot.
 
 ## Related Terminologies
 
@@ -201,6 +206,8 @@ The Zustand template runs the same idle → loading → succeeded/failed flow wi
 - [ ] Debouncing for frequent operations
 - [ ] Race conditions handled
 - [ ] Error feedback to users
-- [ ] Request cancellation on unmount
+- [ ] Request cancellation on unmount (reads only)
+- [ ] Every operation dispatches one success or one error, checked with `grep -oE "put\(\w+(Success|Error)"`
+- [ ] Each write tested with two overlapping calls: two calls, two endings
 
 **Source**: `/docs/state/operations.md`

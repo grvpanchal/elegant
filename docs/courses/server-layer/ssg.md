@@ -18,24 +18,26 @@ The generator fetches the data, renders every page to HTML and the output is
 deployed to a CDN. You are reading an example — this site is Jekyll on GitHub
 Pages, and the page in front of you was rendered when the site was built.
 
-In Next.js, `getStaticProps` fetches build-time data and `getStaticPaths` lists
-which dynamic routes such as `/products/[id]` exist; `fallback` decides what
-happens for one that was not pre-rendered. Freshness is the catch: a page frozen
-at build time is stale until something rebuilds it. Incremental Static
-Regeneration's `revalidate` serves the cached HTML and regenerates the page in
-the background once it is older than the threshold.
+In the Next.js App Router, `generateStaticParams` lists which dynamic routes such
+as `/products/[id]` exist, and the async page component fetches the data.
+`getStaticProps` and `getStaticPaths` belong to the older `pages/` directory, and
+mixing the two breaks the build. Freshness is the catch: a page frozen at build
+time is stale until something rebuilds it. With Incremental Static Regeneration,
+the first visitor after the `revalidate` window still gets the old page, and that
+visit starts the refresh. It needs a server: a static host can only build again.
 
 ## The mistakes the doc names
 
-- **SSG for user-specific content.** A static page is the same for everyone, so
-  personalised data comes out stale or wrong.
-- **Not handling build failures.** One failed fetch halts the deploy. Handle the
-  error and let the build complete with a fallback.
-- **Over-generating.** Pre-rendering thousands of rarely visited pages wastes
-  build time; `fallback: 'blocking'` renders those on first request.
+- **One personal value in the shared layout.** Reading the session there makes
+  every page below it depend on the visitor.
+- **Guarding a static page in the browser.** The paywall is drawn, and the full
+  text is still in the file.
+- **Turning an outage into content.** A caught error publishes an empty page.
+  Let the build fail, and yesterday's site stays online.
+- **Words that were true on build day**, such as "3 days ago".
 
-The skill's DON'T list adds two an agent reaches for: triggering a full rebuild
-for every content change (use revalidation), and using SSG for real-time data.
+The skill's DON'T list adds two an agent reaches for: `revalidate` on a static
+host, and SSG for real-time data.
 
 ## The cache policy is part of the strategy
 
@@ -58,13 +60,14 @@ pointing at bundles that no longer exist: a blank screen a refresh does not fix.
 ## Brief it, then review it
 
 ```text
-Pre-render /docs/* at build time, with getStaticPaths for each page.
-Revalidate every 300 seconds. If a content fetch fails during the build,
-fall back instead of failing the deploy. Serve HTML with
-Cache-Control: no-cache and hashed assets with max-age=31536000, immutable.
+Pre-render /docs/* at build time (App Router, generateStaticParams).
+Our host runs Next.js, so revalidate every 300 seconds. If a content
+fetch fails, throw, so the build fails. Return null only for a 404.
+Serve HTML with Cache-Control: no-cache and hashed assets with
+max-age=31536000, immutable.
 ```
 
 1. Every pre-rendered page is identical for every visitor.
-2. A failing build-time fetch has a fallback.
-3. Dynamic routes declare a `fallback` strategy.
+2. A build with the API unreachable fails.
+3. An unlisted path has a decided answer: a 404, or a render on first visit.
 4. Only content-hashed files are `immutable`; the HTML revalidates.

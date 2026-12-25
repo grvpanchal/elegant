@@ -4,11 +4,11 @@
 
 > `ui-props` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Component props design — read-only data passed parent→child, unidirectional flow with callback props for child→parent events, typed interfaces (TypeScript/PropTypes), and sensible defaults. Use when designing a component's public API, auditing prop names/counts, or fixing code that mutates props.
+Component props design — read-only data passed parent→child, unidirectional flow with callback props for child→parent events, typed interfaces (TypeScript or JSDoc), and sensible defaults. Use when designing a component's public API, auditing prop names/counts, or fixing code that mutates props.
 
 ## When to use
 
-Designing or reviewing a component's prop interface; replacing prop mutation with callback patterns; typing props with TypeScript/PropTypes; trimming bloated prop lists; picking default values for optional props.
+Designing or reviewing a component's prop interface; replacing prop mutation with callback patterns; typing props with TypeScript or JSDoc; trimming bloated prop lists; picking default values for optional props.
 
 ## Install
 

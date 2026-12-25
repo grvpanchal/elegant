@@ -2,535 +2,398 @@
 title: Attributes
 layout: doc
 slug: attributes
+reviewed: 2026-12-24
 ---
 
 # Attributes
 
-> - Additional configuration for HTML elements
-> - Control element behavior and provide metadata
-> - Bridge between HTML structure and browser/JavaScript behavior
+> - A name and a string on the tag, readable from outside your JavaScript
+> - "False" is written three ways, depending on the kind of attribute
+> - The source of a binding can look right while the markup is wrong
 
 ## Key Insight
 
-Attributes are the "settings panel" for HTML elements—they don't change what an element is (a button is still a button), but they configure how it behaves, looks, and interacts with JavaScript. Understanding the difference between HTML attributes (in markup) and DOM properties (in JavaScript) is crucial: `<input value="hello">` sets the attribute (initial value), but when users type, they're changing the property (current value). This distinction breaks countless beginners who wonder why `getAttribute('value')` doesn't return the current input text. Mastering attributes, data attributes, ARIA attributes, and the attribute/property relationship is essential for accessibility, data binding, and framework integration.
+An attribute is a name and a string written on an element's tag, where the browser, CSS, assistive technology and tests can all read it. A property is a field on the DOM object. It can hold any type, and only JavaScript sees it.
+
+Frameworks let you write both with one syntax, then choose between them for you, and they do not choose alike. Bind `disabled` to `false` on a link, and React writes no attribute while Vue writes `disabled="false"`. No error appears, and the source reads correctly in both. So judge an attribute by the rendered markup, never by the line that produced it.
 
 ## Detailed Description
 
-Elements in HTML have attributes; these are additional values that configure the elements or adjust their behavior to meet the developer's needs. Attributes appear in the opening tag and consist of a name and (usually) a value.
+[Props](props.html) are the contract between two of your components. Attributes are the contract between your component and everything that did not come from your code: the browser, a stylesheet, a screen reader, a test, a crawler. They read what is on the tag, and your prop names mean nothing to them.
 
-Attributes serve multiple purposes: some control element behavior (disabled, required), others provide metadata (id, class), some enable accessibility (aria-label, role), and others store custom data (data-* attributes). The browser parses attributes into DOM properties, but attributes and properties are not always synchronized—this is a common source of bugs.
+### Attribute or property
 
-Key categories of attributes:
-1. **Boolean attributes** - Present = true, absent = false (disabled, checked, required)
-2. **Enumerated attributes** - Limited set of values (type, method, autocomplete)
-3. **Global attributes** - Work on any element (id, class, style, data-*)
-4. **Event handler attributes** - Inline event handlers (onclick, onchange) [discouraged]
-5. **ARIA attributes** - Accessibility information (aria-label, aria-hidden, role)
-6. **Data attributes** - Custom data storage (data-user-id, data-config)
+An element keeps the two in separate places, and how they are linked depends on the name:
+
+- **Linked both ways.** `id`, `href` and `disabled` are reflected. Set either side and the other follows.
+- **Linked at the start.** `value` and `checked` attributes only give the starting state. Once somebody types, the text lives in the property. `setAttribute("value", "")` then changes the markup and leaves the text on the screen.
+- **Not linked.** A property you make up, such as `link.disabled = true` on an `<a>`, never reaches the markup.
+
+HTML sent by a server holds attributes only, so whatever must be right before the script of a [server-rendered page](../server/ssr.html) runs has to be an attribute.
+
+Custom elements add a condition: they are told about an attribute only if the class lists its name in `observedAttributes`. `app-input` in the Lit template lists none, so the `name="checkbox"` written on it never arrives. Set it as a property, `.name`, and it does.
+
+### Three ways to say false
+
+Most broken bindings come from treating these three kinds as one.
+
+| Kind | Examples | How false is written |
+| --- | --- | --- |
+| Boolean | `disabled`, `required`, `checked` | The attribute is absent. `disabled="false"` still disables a button |
+| Fixed words, including most ARIA states | `aria-expanded`, `aria-pressed`, `draggable` | The word `false`. Absent means something else |
+| Your own | `data-open`, `data-filter` | As you decide. `dataset.open` gives back the string `"false"`, which is truthy |
+
+The second row catches people who have just learnt the first. To a screen reader, a button without `aria-expanded` is one that opens nothing.
+
+### Which attribute should carry it
+
+Take the first that fits:
+
+1. **A native attribute.** `required` validates a field. `popovertarget` opens a popover and [exposes its expanded state](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API/Using), with no handler and no state of yours.
+2. **An ARIA attribute**, when assistive technology needs a state that HTML has no word for.
+3. **A `data-*` attribute**, for a short hook that your own CSS, tests or a delegated listener will read. HTML lower-cases names, so write `data-user-id` and read `dataset.userId`.
+4. **No attribute.** Objects, long text and values that change on every frame stay in props or [state](../state/index.html).
+
+An attribute that the element does not define is not on this list. HTML gives `disabled` to form controls. On an `<a>` it is noise.
+
+### Where attributes are written
+
+An [atom](atom.html) is the usual place. It receives your words, such as `isActive`, and translates them into the browser's, such as `aria-pressed`. A [container](../server/container.html) that passes `aria-pressed` down is doing the atom's job from too far away.
+
+Passing the remaining props through with `{...props}` is useful, because callers can then add an `id` or a `data-testid`. It also puts your private names on the tag. React writes `variant="clear"` into the HTML and logs an error for `isLoading`. The React `Button` atom deletes `isLoading` before it spreads, for this reason.
+
+### Values that run as code
+
+An inline `onclick="…"` is a string that the browser compiles, and a strict content security policy blocks it. Bind a listener instead, as [Events](events.html) describes.
+
+A URL can carry code too. Given `javascript:alert(1)` for an `href`, Angular 21 and React 19 replace it, while Vue 3 and Lit 3 write it as it is. If users can supply the address, check that it starts with `https:` where it enters your application.
+
+### What an agent gets wrong here
+
+It writes a line that is correct in a different framework. `disabled={isSaving}` is right in JSX, and `disabled=${isSaving}` is wrong in Lit. `htmlFor` is right in React and means nothing in a Lit template. Both compile, neither logs an error, and a reviewer who works in React reads straight past them. Review the output instead.
 
 ## Code Examples
 
-### Basic Example: Setting attributes across frameworks
+### Basic Example: one attribute of each kind
 
-The same Input atom across the four UI templates: take props (`id`, `name`, `type`, `value`, `disabled`, `placeholder`, `checked`) and lay them onto a real `<input>` element. Each framework has its own answer to "is this an HTML attribute or a DOM property?" — the answers diverge most visibly for `value` and `checked`, which need property binding to track user input.
+A filter button that can be selected, and that is disabled while a save is running. The click is left out to keep the attributes in view.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
 React
 ```jsx
-// templates/chota-react-redux/src/ui/atoms/Input/Input.component.jsx
-// React decides at runtime whether to set an attribute or a property
-// for each prop on the JSX element. `value` and `checked` are properties;
-// `placeholder`, `type`, `id`, `name` are attributes. Spread does both.
-export default function Input(props) {
-  let id = props.id;
-  if (!id) id = Math.random();
+export default function FilterButton({ filter, isActive = false, isSaving = false, children }) {
   return (
-    <>
-      <label htmlFor={id} className="sr-only">
-        {props.name || "Some Label"}
-      </label>
-      <input {...props} id={id} />
-    </>
+    <button type="button" disabled={isSaving} aria-pressed={isActive} data-filter={filter}>
+      {children}
+    </button>
   );
 }
 ```
 
 Angular
 ```ts
-// templates/chota-angular-ngrx/src/ui/atoms/Input/Input.component.ts
-// Angular distinguishes attribute binding ([attr.x]="...") from property
-// binding ([x]="..."). Property is the default; the @HostBinding here
-// reflects the inner type onto the host element only when no [type] is
-// explicitly bound from the parent.
-import { Component, Input, Output, EventEmitter, HostBinding } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 @Component({
-  selector: 'app-input',
-  standalone: true,
-  templateUrl: './Input.component.html',
-  styleUrls: ['./Input.style.css'],
+  selector: 'app-filter-button',
+  template: `
+    <button type="button"
+      [disabled]="isSaving()"
+      [attr.aria-pressed]="isActive()"
+      [attr.data-filter]="filter()">
+      <ng-content />
+    </button>
+  `,
 })
-export default class InputComponent {
-  @HostBinding('attr.type') externalType: string | null = '';
-
-  @Input() set type(value: string) { this._type = value; this.externalType = null; }
-  get type() { return this._type; }
-  private _type = '';
-
-  @Input() id = '';
-  @Input() name = '';
-  @Input() value = '';
-  @Input() checked = false;
-  @Input() disabled = false;
-  @Input() placeholder = '';
-
-  @Output() onInput = new EventEmitter<Event>();
-  onInputHandler(e: Event) { this.onInput.emit(e); }
+export class FilterButtonComponent {
+  filter = input.required<string>();
+  isActive = input(false);
+  isSaving = input(false);
 }
 ```
 
-{% raw %}
-```html
-<!-- Input.component.html -->
-<label [for]="id" class="sr-only">{{ name || 'Some Label' }}</label>
-<input
-  [id]="id"
-  [type]="type"
-  [value]="value"
-  [checked]="checked"
-  [disabled]="disabled"
-  [placeholder]="placeholder"
-  (input)="onInputHandler($event)"
-/>
-```
-{% endraw %}
-
 Vue
 ```vue
-<!-- templates/chota-vue-pinia/src/ui/atoms/Input/Input.component.vue -->
-<!-- :prop is shorthand for v-bind:prop. Vue chooses attribute vs property
-     automatically (DOM attributes by default, switching to property for
-     known cases like value/checked/innerHTML). -->
-<template>
-  <input
-    :id="id"
-    :name="name"
-    :type="type || 'text'"
-    :disabled="disabled"
-    :alt="alt"
-    :placeholder="placeholder"
-    :class="getImageClass()"
-    @click="$emit('onClick', $event)"
-    @input="$emit('onInput', $event)"
-    :value="value"
-    :checked="checked"
-  />
-</template>
-
-<script>
-import { defineComponent } from 'vue';
-
-export default defineComponent({
-  props: ['id', 'name', 'type', 'value', 'disabled', 'placeholder', 'alt', 'class', 'onInput', 'onClick', 'checked'],
-  methods: {
-    getImageClass() { return `${this.class}`; },
-  },
-});
+<script setup>
+defineProps({ filter: String, isActive: Boolean, isSaving: Boolean });
 </script>
+
+<template>
+  <button type="button" :disabled="isSaving" :aria-pressed="isActive" :data-filter="filter">
+    <slot />
+  </button>
+</template>
 ```
 
 Web Components
 ```js
-// templates/chota-wc-saga/src/ui/atoms/Input/Input.component.js
-// Lit makes the attribute-vs-property distinction explicit:
-//   foo=${...}       sets an attribute (everything stringifies)
-//   .foo=${...}      sets a JS property (preserves type, required for
-//                     value/checked because they diverge from attributes
-//                     once the user types)
-//   ?foo=${...}      sets a boolean attribute
-//   @foo=${...}      attaches an event listener
 import { html } from "lit";
-import useComputedStyles from "../../../utils/theme/hooks/useComputedStyles";
-import style from './Input.style';
-import emit from "../../../utils/events/emit";
 
-export default function Input(props) {
-  useComputedStyles(this, [style]);
-  let id = props.id;
-  if (!id) id = Math.random();
+export default function FilterButton({ filter, isActive = false, isSaving = false }) {
   return html`
-    <label htmlFor=${id} class="sr-only">
-      ${props.name || "Some Label"}
-    </label>
-    <input
-      type=${props.type}
-      .value=${props.value}
-      .checked=${props.checked}
-      id=${props.id}
-      name=${props.name}
-      placeholder=${props.placeholder}
-      @change=${(e) => emit(this, "onChange", e)}
-      @input=${(e) => emit(this, "onInput", e)}
-    />
+    <button type="button" ?disabled=${isSaving} aria-pressed=${isActive} data-filter=${filter}>
+      <slot></slot>
+    </button>
   `;
 }
 ```
 
 {::nomarkdown}</div>{:/}
 
-Three things the tabs make obvious:
-
-- **Property-vs-attribute is real and matters most for `value` / `checked` / `disabled`.** All four templates make sure those go on as *properties*, not attributes — otherwise the input won't track user input correctly. React handles it implicitly, Angular's `[value]` is property binding, Vue's `:value` defers to its known cases, Lit asks you to be explicit with the `.` prefix.
-- **Boolean attributes diverge from boolean properties.** `<input disabled>` (attribute present = true) vs `el.disabled = true` (property). Setting `disabled="false"` as an attribute is the classic footgun — the attribute is present, so the input is disabled regardless of value.
-- **Event handlers are sometimes attributes, often properties, never inline.** Inline `onclick="..."` was deprecated long ago. Each framework wires events through its native channel (synthetic event for React, `(event)` binding for Angular, `@event` for Vue, `@event=${}` for Lit) — but they all resolve to `addEventListener` under the hood.
-
-### Practical Example: Data Attributes and Custom Metadata
+All four bindings produce the same attributes:
 
 ```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Data Attributes Example</title>
-</head>
-<body>
-  <!-- Data attributes for custom data storage -->
-  <div id="product-card"
-       data-product-id="12345"
-       data-product-name="Laptop"
-       data-price="999.99"
-       data-in-stock="true"
-       data-category="electronics">
-    <h3>Laptop</h3>
-    <p class="price">$999.99</p>
-    <button class="add-to-cart">Add to Cart</button>
-  </div>
-  
-  <ul id="user-list">
-    <li data-user-id="1" data-role="admin" data-active="true">
-      Alice
-      <button class="edit-user">Edit</button>
-    </li>
-    <li data-user-id="2" data-role="user" data-active="false">
-      Bob
-      <button class="edit-user">Edit</button>
-    </li>
-  </ul>
-  
-  <script>
-    // Accessing data attributes
-    const productCard = document.getElementById('product-card');
-    
-    // Method 1: dataset API (recommended)
-    console.log(productCard.dataset.productId);    // "12345"
-    console.log(productCard.dataset.productName);  // "Laptop"
-    console.log(productCard.dataset.price);        // "999.99"
-    console.log(productCard.dataset.inStock);      // "true" (string!)
-    
-    // Setting data attributes
-    productCard.dataset.onSale = 'true';
-    productCard.dataset.discountPercent = '10';
-    // Creates: data-on-sale="true" data-discount-percent="10"
-    
-    // Method 2: getAttribute (works too)
-    console.log(productCard.getAttribute('data-product-id'));  // "12345"
-    
-    // Event delegation with data attributes
-    const userList = document.getElementById('user-list');
-    
-    userList.addEventListener('click', (e) => {
-      if (e.target.matches('.edit-user')) {
-        const listItem = e.target.closest('li');
-        const userId = listItem.dataset.userId;
-        const role = listItem.dataset.role;
-        const active = listItem.dataset.active === 'true';  // Parse string
-        
-        console.log(`Editing user ${userId} (${role}, active: ${active})`);
-      }
-    });
-    
-    // Add to cart with data attributes
-    document.querySelector('.add-to-cart').addEventListener('click', () => {
-      const product = {
-        id: productCard.dataset.productId,
-        name: productCard.dataset.productName,
-        price: parseFloat(productCard.dataset.price),
-        inStock: productCard.dataset.inStock === 'true'
-      };
-      
-      console.log('Adding to cart:', product);
-    });
-  </script>
-</body>
-</html>
+<!-- isActive and isSaving are false -->
+<button type="button" aria-pressed="false" data-filter="active">Active</button>
+
+<!-- isActive and isSaving are true -->
+<button type="button" disabled="" aria-pressed="true" data-filter="active">Active</button>
 ```
 
-### Advanced Example: ARIA Attributes and Accessibility
+`disabled` comes and goes, and `aria-pressed` is there in both states. The spelling is what differs:
 
+- **Lit makes you say which.** `?name` is a boolean attribute, `.name` is a property, and a bare `name` writes text.
+- **Angular has two forms.** `[disabled]` sets the property. `[attr.disabled]` writes text, and only `null` or `undefined` removes it.
+- **React and Vue decide by name.** React keeps its own list. Vue sets a property when the element has one by that name, with a few exceptions, and otherwise writes text.
+
+The defaults matter as well. If `isActive` were undefined, React would drop `aria-pressed` and Lit would write it empty.
+
+### Practical Example: one line, three results
+
+The `Link` atom in the templates passes `isActive` to `disabled` on an `<a>`. Read the source first.
+
+{::nomarkdown}<div class="code-tabs">{:/}
+
+React
+```jsx
+// templates/chota-react-redux/src/ui/atoms/Link/Link.component.jsx
+// ...
+  <a
+    href="#"
+    className={`button ${isActive ? "primary" : "outline"}`}
+    onClick={onClick}
+    disabled={isActive}
+    role="button"
+  >
+    {children}
+  </a>
+```
+
+Angular
 ```html
-<!-- ARIA Attributes for Accessibility -->
-<nav role="navigation" aria-label="Main navigation">
-  <button
-    aria-expanded="false"
-    aria-controls="mobile-menu"
-    aria-label="Toggle navigation menu"
-    id="menu-toggle">
-    <span aria-hidden="true">☰</span>
-  </button>
-  
-  <ul id="mobile-menu" aria-labelledby="menu-toggle" hidden>
-    <li><a href="/home">Home</a></li>
-    <li><a href="/about">About</a></li>
-  </ul>
-</nav>
-
-<!-- Form with ARIA live regions -->
-<form>
-  <label for="username">
-    Username
-    <span aria-live="polite" aria-atomic="true" id="username-error"></span>
-  </label>
-  <input
-    type="text"
-    id="username"
-    aria-required="true"
-    aria-invalid="false"
-    aria-describedby="username-help">
-  <p id="username-help" class="help-text">
-    Must be 3-20 characters
-  </p>
-  
-  <button type="submit" aria-busy="false">Submit</button>
-</form>
-
-<!-- Tab panel with ARIA -->
-<div role="tablist" aria-label="Content tabs">
-  <button
-    role="tab"
-    aria-selected="true"
-    aria-controls="panel-1"
-    id="tab-1">
-    Tab 1
-  </button>
-  <button
-    role="tab"
-    aria-selected="false"
-    aria-controls="panel-2"
-    id="tab-2">
-    Tab 2
-  </button>
-</div>
-
-<div role="tabpanel" id="panel-1" aria-labelledby="tab-1">
-  Content for tab 1
-</div>
-<div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
-  Content for tab 2
-</div>
-
-<script>
-  // Managing ARIA attributes dynamically
-  const menuToggle = document.getElementById('menu-toggle');
-  const mobileMenu = document.getElementById('mobile-menu');
-  
-  menuToggle.addEventListener('click', () => {
-    const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
-    
-    menuToggle.setAttribute('aria-expanded', !expanded);
-    mobileMenu.hidden = expanded;
-  });
-  
-  // Form validation with ARIA
-  const usernameInput = document.getElementById('username');
-  const usernameError = document.getElementById('username-error');
-  
-  usernameInput.addEventListener('blur', () => {
-    const value = usernameInput.value;
-    
-    if (value.length < 3 || value.length > 20) {
-      usernameInput.setAttribute('aria-invalid', 'true');
-      usernameError.textContent = 'Username must be 3-20 characters';
-    } else {
-      usernameInput.setAttribute('aria-invalid', 'false');
-      usernameError.textContent = '';
-    }
-  });
-  
-  // Tab switching with ARIA
-  document.querySelectorAll('[role="tab"]').forEach(tab => {
-    tab.addEventListener('click', () => {
-      // Deselect all tabs
-      document.querySelectorAll('[role="tab"]').forEach(t => {
-        t.setAttribute('aria-selected', 'false');
-      });
-      
-      // Select clicked tab
-      tab.setAttribute('aria-selected', 'true');
-      
-      // Show corresponding panel
-      document.querySelectorAll('[role="tabpanel"]').forEach(panel => {
-        panel.hidden = true;
-      });
-      
-      const panelId = tab.getAttribute('aria-controls');
-      document.getElementById(panelId).hidden = false;
-    });
-  });
-</script>
+<!-- templates/chota-angular-ngrx/src/ui/atoms/Link/Link.component.html -->
+<a
+  href="#"
+  type="button"
+  (click)="onClick.emit($event)"
+  [class]="classes"
+  [attr.disabled]="isActive"
+  role="button"
+>
+  <ng-content></ng-content>
+</a>
 ```
+
+Vue
+```vue
+<!-- templates/chota-vue-pinia/src/ui/atoms/Link/Link.component.vue -->
+<template>
+  <a href="#" :class="getLinkClass()" :disabled="isActive" role="button" @click="handleClick">
+    <slot />
+  </a>
+</template>
+```
+
+Web Components
+```js
+// templates/chota-wc-saga/src/ui/atoms/Link/Link.component.js
+// ...
+    <a
+      href="#"
+      class=${`button ${isActive ? "primary" : "outline"}`}
+      @click=${() => emit(this, "onClick", onClick)}
+      .disabled=${isActive}
+      role="button"
+    >
+      <slot></slot>
+    </a>
+```
+
+{::nomarkdown}</div>{:/}
+
+This is the `disabled` attribute that Chromium then holds, with React 19.2, Angular 21.2, Vue 3.5 and Lit 3.3:
+
+| Template | `isActive` is false | `isActive` is true |
+| --- | --- | --- |
+| React | absent | `disabled=""` |
+| Angular | `disabled="false"` | `disabled="true"` |
+| Vue | `disabled="false"` | `disabled="true"` |
+| Lit | absent | absent |
+
+An `<a>` has no `disabled` property, so Vue falls back to text here, although the same binding on a `<button>` works. In Lit, `.disabled` sets a field that nothing reads.
+
+The line is a mistake in all four, because a link cannot be disabled. No style matches it either: chota dims `button:disabled` and `input:disabled`. The colour comes from the class, so the screen looks right, and a screen reader is never told which filter is on. The `FilterButton` above says it with `aria-pressed`.
+
+### Advanced Example: a test that reads the attribute
+
+The Stencil template builds the same filters from Ionic segment buttons, which have the role `tab`. Its test asks for the state from outside.
+
+```tsx
+// templates/stencil-wc-saga/src/ui/molecules/FilterGroup/FilterGroup.test.tsx
+// ...
+    await expect.element(page.getByRole('tab', { name: 'All' })).toEqualAttribute('aria-selected', 'true');
+    // Ionic takes the click on <ion-segment-button>, around the text; `force` allows that.
+    await page.getByText('Active').click({ force: true });
+    expect(onFilterClick.mock.calls).toEqual([['SHOW_ACTIVE']]);
+    await expect.element(page.getByRole('tab', { name: 'Active' })).toEqualAttribute('aria-selected', 'true');
+```
+
+The `Link` tests in the Angular and Vue templates check the class name and never the `disabled` line. They would pass with any row of the table above.
+
+## Context Engineering
+
+An agent asked to fix an attribute usually gets the component file, which is the one place where the fault does not show. Give it the output too.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| The rendered tag in each state, copied from `outerHTML` | It turns "the filter state is not announced" into two lines to compare |
+| `src/ui/atoms/Input/` from the same template | It shows how this framework binds `value` and `checked`. In Lit, fix its label first (mistake 2) |
+| The CSS selectors that depend on state, such as `button:disabled` | They decide what has a visible effect. Without them the agent adds a class that repeats the attribute |
+| [`ui-attributes`](/skills/ui-attributes/SKILL.md) skill | The boolean and ARIA rules for false, loaded while a component file is open |
+
+**Leave out** the same component written for another framework. When an agent ports a React file to Lit, `htmlFor` comes across with it, and Lit accepts any attribute name. Describe the props and paste the markup you expect instead. Leave out minified CSS as well. `ChotaCSS.js` in the Lit template is 18 KB, and two of its selectors answer the question.
+
+### A rule worth writing down
+
+This one is for the Lit template. Swap the two spelling lines for your own framework.
+
+```markdown
+## Attributes (src/ui)
+- disabled, required, checked: present or absent. Never ="true" or ="false".
+- aria-expanded, aria-pressed, aria-selected: once used, true or false in every state, never removed.
+- Lit: ?disabled for booleans, .value and .checked for what a user can change.
+- Lit: labels use for, not htmlFor. Classes use class, not className.
+- disabled goes on form controls only, never on an <a> or a <div>.
+- data-* holds an id or one word. No JSON, no personal data.
+- A new state attribute comes with a test that reads it by role, in both states.
+```
+
+### How to check the result
+
+- **Known bad spellings.** Run the search below inside a template. On the review date it printed three lines across the eight templates, and all three are faults: `Link` in Angular, and the labels of `Input` and `TodoItem` in Lit. It misses Vue's `Link`, where the fault depends on the element.
+
+  ```bash
+  grep -rnE '\[attr\.(disabled|checked|required)\]|htmlFor=\$|(disabled|checked|required)="(true|false)"' src
+  ```
+
+- **The markup.** Select the element in DevTools and run `$0.outerHTML` in each state. A boolean attribute appears in one of them, an ARIA state in both.
+- **The state, by role.** In Testing Library, `getAllByRole("button", { pressed: true })` should find exactly one filter. With the templates' `Link` it finds none.
+- **The label.** `$0.labels.length` on an input is at least 1. In the Lit template's `Input` it is 0.
 
 ## Common Mistakes
 
-### 1. Confusing Attributes with Properties
-**Mistake:** Expecting attribute changes to always sync with properties.
+### 1. Writing the word "false" on a boolean attribute
+**Mistake:** Using the text form of a binding for an attribute that works by presence.
 
-```html
-<input type="text" value="initial">
-
-<script>
-// ❌ Misunderstanding attribute/property relationship
-const input = document.querySelector('input');
-
-// User types "hello" in the input
-console.log(input.value);  // "hello" (property - current value)
-console.log(input.getAttribute('value'));  // "initial" (attribute - HTML value)
-
-// Attribute doesn't update with user input!
-input.value = 'new value';  // Changes property
-console.log(input.getAttribute('value'));  // Still "initial"
-
-// ✅ Correct understanding
-console.log('Current value (property):', input.value);
-console.log('Initial value (attribute):', input.getAttribute('value'));
-
-// Set both if needed
-input.value = 'new value';  // Update property (what user sees)
-input.setAttribute('value', 'new value');  // Update attribute (HTML)
-</script>
+```js
+// ❌ BAD: renders disabled="false", so the button never works
+html`<button disabled=${isSaving}>Save</button>`;
 ```
 
-**Why it matters:** Attributes are initial values; properties are current values. They diverge for certain attributes like `value`, `checked`.
-
-### 2. Treating Boolean Attributes as Strings
-**Mistake:** Setting boolean attributes to "false" thinking it disables them.
-
-```html
-<!-- ❌ BAD: All these are TRUE -->
-<input required="false">  <!-- Attribute present = true! -->
-<input disabled="no">  <!-- Still disabled! -->
-<button disabled="0">Submit</button>  <!-- Still disabled! -->
-
-<script>
-// ❌ BAD: Setting string "false"
-button.setAttribute('disabled', 'false');  // Still disabled!
-
-// ✅ GOOD: Remove attribute to set false
-button.removeAttribute('disabled');  // Now enabled
-
-// Or use property (better)
-button.disabled = false;  // Removes attribute
-button.disabled = true;   // Adds attribute
-</script>
+```js
+// ✅ GOOD: ? adds or removes the attribute
+html`<button ?disabled=${isSaving}>Save</button>`;
 ```
 
-**Why it matters:** Boolean attributes are true if present, regardless of value. Remove attribute or use property = false.
+**Why it matters:** The button is dead from the first render, and the line differs from correct JSX by one character. In Angular the same fault is spelt `[attr.disabled]="isSaving"`. On a `<button>`, React and Vue turn a boolean into presence or absence for you, so code carried over from them arrives without the `?`.
 
-### 3. Not Hyphenating data Attribute Names
-**Mistake:** Using camelCase in HTML instead of kebab-case.
+### 2. JSX names outside JSX
+**Mistake:** Carrying `htmlFor`, `className` or `onClick` into a template language that writes attributes as you spell them.
 
-```html
-<!-- ❌ BAD: Won't work as expected -->
-<div data-userId="123"></div>
-
-<script>
-const div = document.querySelector('div');
-
-// Doesn't work - attribute name is case-insensitive in HTML
-console.log(div.dataset.userId);  // undefined!
-
-// HTML normalized it to lowercase
-console.log(div.getAttribute('data-userid'));  // "123"
-console.log(div.dataset.userid);  // "123"
-</script>
-
-<!-- ✅ GOOD: Use kebab-case in HTML -->
-<div data-user-id="123"></div>
-
-<script>
-// dataset converts to camelCase
-console.log(div.dataset.userId);  // "123" ✓
-</script>
+```js
+// ❌ BAD: renders htmlfor="todo", which labels nothing
+html`<label htmlFor=${id}>New todo</label><input id=${id} />`;
 ```
 
-**Why it matters:** HTML attributes are case-insensitive. Use kebab-case in HTML, access as camelCase via dataset.
-
-## Boolean Attributes
-
-Boolean Attributes (e.g. `required`, `readonly`, `disabled`). If a boolean attribute is present, its value is true, and if it's absent, its value is false. HTML defines restrictions on the allowed values of boolean attributes: If the attribute is present, its value must either be the empty string (equivalently, the attribute may have an unassigned value), or a value that is an ASCII case-insensitive match for the attribute's canonical name, with no leading or trailing whitespace.
-
-To be clear, the values `"true"` and `"false"` are not allowed on boolean attributes. To represent a false value, the attribute has to be omitted altogether. This restriction clears up some common misunderstandings: With `checked="false"` for example, the element's `checked` attribute would be interpreted as `true` because the attribute is present.
-
-The following examples are valid ways to mark up a boolean attribute:
-
-```html
-<div itemscope>This is valid HTML but invalid XML.</div>
-<div itemscope="itemscope">This is also valid HTML but invalid XML.</div>
-<div itemscope="">This is valid HTML and also valid XML.</div>
-<div itemscope="itemscope">
-  This is also valid HTML and XML, but perhaps a bit verbose.
-</div>
+```js
+// ✅ GOOD: the HTML name
+html`<label for=${id}>New todo</label><input id=${id} />`;
 ```
 
-## Event Handler Attributes
+**Why it matters:** The label is on the screen, so the form looks finished. Clicking it does not focus the field, and the field has no accessible name. The Lit template has this fault in two places.
 
-> `WARNING:` The use of event handler content attributes is discouraged. The mix of HTML and JavaScript often produces unmaintainable code, and the execution of event handler attributes may also be blocked by content security policies.
+### 3. Removing an ARIA state when it is false
+**Mistake:** Applying the boolean rule to an attribute whose value is a word.
 
-All event handler attributes accept a string. The string will be used to synthesize a JavaScript function like `function name(/*args*/) {body}`, where name is the attribute's `name`, and `body` is the attribute's value. The handler receives the same parameters as its JavaScript event handler counterpart — most handlers receive only one `event` parameter, while `onerror` receives five: `event`, `source`, `lineno`, `colno`, `error`. This means you can, in general, use the `event` variable within the attribute.
-
-```html
-<div onclick="console.log(event)">Click me!</div>
-<!-- The synthesized handler has a name; you can reference itself -->
-<div onclick="console.log(onclick)">Click me!</div>
+```jsx
+// ❌ BAD: a closed menu button is announced as a plain button
+<button type="button" aria-expanded={isOpen || undefined}>Menu</button>
 ```
+
+```jsx
+// ✅ GOOD: "false" is part of the message
+<button type="button" aria-expanded={isOpen}>Menu</button>
+```
+
+**Why it matters:** `|| undefined` is the right way to drop most optional attributes, so it looks like good practice here too. A screen reader user is then not told that the button opens anything until it has been pressed.
+
+### 4. A whole record in `data-*`
+**Mistake:** Serialising an object onto the element so that a click handler can find it.
+
+```jsx
+// ❌ BAD: a second copy of the user, in the page, for any script to read
+<li data-user={JSON.stringify(user)}>{user.name}</li>
+```
+
+```jsx
+// ✅ GOOD: an id on the element, the record in state
+<li data-user-id={user.id}>{user.name}</li>
+```
+
+**Why it matters:** The copy goes stale as soon as the state changes, and every script on the page can read the email address in it. Without the `JSON.stringify` it is worse: the attribute says `[object Object]`.
 
 ## Quick Quiz
 
 {% include quiz.html id="attributes-1"
-   question="What is the difference between an HTML attribute and a JS property on a DOM element?"
-   options="A|They are always the same thing;;B|Attributes are slower to read;;C|Properties only exist in React;;D|Attributes are declared in HTML and reflect the initial value; properties are live JS fields on the DOM node. For many (value, checked, href) they diverge after user interaction — the attribute stays at its initial value, the property tracks the current one"
-   correct="D"
-   explanation="Use getAttribute()/setAttribute() when you need HTML semantics or data attributes. Use the property (element.value, element.checked) when you want current runtime state." %}
+   question="An Angular button is bound with <code>[attr.disabled]=&quot;isSaving&quot;</code>. Users report that Save never works, even when nothing is saving. Why?"
+   options="A|Angular writes the attribute once and never updates it;;B|The binding writes <code>disabled=&quot;false&quot;</code>, and the attribute only has to be present;;C|The binding needs the property name <code>isDisabled</code>"
+   correct="B"
+   explanation="An attr binding writes text, and only null or undefined removes the attribute. Bind the property with <code>[disabled]</code> and Angular adds or removes it for you." %}
 
 {% include quiz.html id="attributes-2"
-   question="How do boolean attributes in HTML work?"
-   options="A|You set them to the string 'true' or 'false';;B|Their presence alone is truthy — <input disabled>, <input disabled=''>, and <input disabled='disabled'> all mean disabled. To turn them off, remove the attribute entirely;;C|They only work on form elements;;D|They don't exist in HTML"
-   correct="B"
-   explanation="`disabled=&quot;false&quot;` is a classic footgun — it's still disabled because the attribute is present. Use removeAttribute or the property (el.disabled = false) to clear it." %}
+   question="What should a menu button carry while its menu is closed?"
+   options="A|No <code>aria-expanded</code>, because false means absent;;B|<code>aria-expanded=&quot;&quot;</code>;;C|<code>data-open=&quot;false&quot;</code>, so that CSS can hide the menu;;D|<code>aria-expanded=&quot;false&quot;</code>"
+   correct="D"
+   explanation="ARIA states are words. Absent says that the button expands nothing, which is a different message from closed. A data attribute reaches your CSS, but no screen reader reads it." %}
 
 {% include quiz.html id="attributes-3"
-   question="What are data-* attributes best used for?"
-   options="A|Styling;;B|Replacing global state;;C|Replacing JSON APIs;;D|Storing small amounts of custom data on an element that JS can read via dataset.* — useful for component hooks, test ids, and feature flags without polluting the standard attribute namespace"
-   correct="D"
-   explanation="<li data-id=&quot;42&quot;> -> el.dataset.id === '42'. Great for delegation handlers and tests. Don't abuse them as a substitute for real state storage." %}
+   question="After the user has typed in a field, a script calls <code>input.setAttribute(&quot;value&quot;, &quot;&quot;)</code> and the text stays. What clears it?"
+   options="A|Setting <code>input.value</code> to an empty string;;B|Calling <code>removeAttribute(&quot;value&quot;)</code> first, then setting it again;;C|Calling <code>setAttribute</code> again after the field has lost focus"
+   correct="A"
+   explanation="The attribute is the starting value. After typing, the current text is held by the property, so that is the one to change." %}
 
 {% include quiz.html id="attributes-4"
-   question="Why do ARIA attributes matter even when the UI looks fine visually?"
-   options="A|They convey role, state, and relationship info to assistive technology (screen readers, switch controls) that sighted mouse users never see — without them your nice-looking custom widget is unusable to many users;;B|They only affect SEO;;C|They make the bundle smaller;;D|They add fancy animations"
-   correct="A"
-   explanation="A button made from <div onclick> looks fine but a screen reader can't announce it as a button without role=&quot;button&quot; plus keyboard wiring — or, better, just use <button>." %}
+   question="A screen reader does not announce which filter is on, and you hand the fix to an agent. What helps most beside the component file?"
+   options="A|The same component from the React version of the app, as a working example;;B|The complete list of ARIA attributes;;C|The rendered tag with the filter on, and again with it off"
+   correct="C"
+   explanation="The two tags show that nothing a screen reader uses changes between the states, which the source hides. A file in another framework brings its spelling along, and a full ARIA list still leaves the choice open." %}
 
 {% include quiz.html id="attributes-5"
-   question="What's the safest way to set an href or src from user-controlled input?"
-   options="A|Use eval();;B|Set via setAttribute, validate the URL (reject javascript: / data: schemes you don't intend), and encode untrusted pieces — innerHTML with untrusted strings is the standard XSS vector;;C|Concatenate it directly into innerHTML;;D|URL-encode then base64 it"
-   correct="B"
-   explanation="Always treat user input as untrusted. Use setAttribute / the property setter, validate the URL scheme, and never interpolate untrusted strings into innerHTML." %}
+   question="An agent has added a selected state to a tab. Which check would fail if the attribute were wrong?"
+   options="A|A test that finds the tab by role and selected state;;B|A screenshot of both states;;C|A type check of the component's props;;D|A test that the class name contains primary"
+   correct="A"
+   explanation="A query by role and state reads what assistive technology reads. The class, the colour and the types can all be right while the attribute is missing, as they are in the templates' Link." %}
 
 ## References
 
-- [MDN: HTML Attributes reference](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes) — comprehensive list of every standard attribute and which elements accept it.
-- [MDN: Using data attributes](https://developer.mozilla.org/en-US/docs/Learn/HTML/Howto/Use_data_attributes) — patterns for `data-*` storage and the `dataset` API.
-- [MDN: ARIA states and properties](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes) — semantics for assistive technology (`aria-expanded`, `aria-live`, `role`, etc.).
-- [HTML Living Standard: boolean attributes](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes) — the spec rule that "presence is truthy" lives here.
-- [Lit: attributes vs properties](https://lit.dev/docs/components/properties/#attributes) — the clearest framework write-up of when each form applies.
-- [React DOM: supported attributes](https://react.dev/reference/react-dom/components/common) — how React maps JSX props onto attributes vs properties.
+- [HTML Standard: Boolean attributes](https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes): "true" and "false" are not allowed as values
+- [Attribute reflection](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model/Reflected_attributes), MDN, updated March 2026: which properties follow their attribute, and how booleans and ARIA map
+- [HTML attributes vs DOM properties](https://jakearchibald.com/2024/attributes-vs-properties/), Jake Archibald, April 2024: the difference in full, with each framework's approach
+- [Expressions](https://lit.dev/docs/templates/expressions/), Lit documentation: `?`, `.` and removing an attribute
+- [Binding dynamic text, properties and attributes](https://angular.dev/guide/templates/binding), Angular documentation
+- [Attribute Coercion Behavior](https://v3-migration.vuejs.org/breaking-changes/attribute-coercion.html), Vue 3 migration guide: why Vue 3 writes `false` as text
+- [Props](props.html): the contract on the other side of the component
+- [Accessibility](accessibility.html): choosing the role and state that a control needs

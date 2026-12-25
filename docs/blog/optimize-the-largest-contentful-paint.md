@@ -15,8 +15,8 @@ related_practice: [responsive-image-set, render-strategy-choice]
 Largest Contentful Paint measures one thing: how long until the **largest
 visible element** in the viewport finishes rendering. Usually that is a hero
 image or a headline, and it is the Core Web Vital users feel most viscerally —
-it is the moment the page stops looking empty. Google flags an LCP over 2.5
-seconds as poor. The good news is that fixing it is not a grab-bag of tricks; it
+it is the moment the page stops looking empty. Google's target is 2.5 seconds or
+less. The good news is that fixing it is not a grab-bag of tricks; it
 is almost always the same short story: find the LCP element, and remove
 everything that delays *it* specifically.
 
@@ -34,7 +34,7 @@ everything that delays *it* specifically.
   <text x="30" y="105" fill="#606c71" font-size="11">navigation</text>
   <text x="470" y="105" fill="#c2571a" font-size="11" font-weight="700">LCP</text>
   <circle cx="510" cy="150" r="7" fill="#fe854c"/>
-  <text x="305" y="185" text-anchor="middle" fill="#819198" font-size="11">the widest bar is the biggest win: preload it, size it, and don't lazy-load it</text>
+  <text x="305" y="185" text-anchor="middle" fill="#819198" font-size="11">the widest bar is the biggest win: put it in the HTML, size it, and don't lazy-load it</text>
 </svg>
 <figcaption>LCP is the sum of four delays. The image download is usually the widest bar — so that is where the optimisation goes.</figcaption>
 </figure>
@@ -59,15 +59,15 @@ browser it is high priority, and never mark it `loading="lazy"`:
 Note the explicit `width`/`height`: they reserve the box so the image does not
 shift layout when it arrives — which also protects your Cumulative Layout Shift.
 
-## Step two: preload it and serve the right size
+## Step two: serve the right size, and preload only what the HTML hides
 
-If the image is important enough to be the LCP, tell the browser to fetch it
-*before* it finishes parsing the CSS, with a `preload` hint in the head. And
-serve a size that fits the slot rather than a 4000px original scaled down — the
-bytes you don't send are the fastest bytes:
+Serve a size that fits the slot rather than a 4000px original scaled down — the
+bytes you don't send are the fastest bytes. An `<img>` in the HTML needs no
+`preload`, because the scanner finds it anyway. Add the hint only when the image has
+to stay in CSS or JavaScript, and give it the same priority:
 
 ```html
-<link rel="preload" as="image" href="/hero-800.jpg"
+<link rel="preload" as="image" fetchpriority="high" href="/hero-800.jpg"
       imagesrcset="/hero-400.jpg 400w, /hero-800.jpg 800w"
       imagesizes="(max-width: 600px) 400px, 800px">
 ```

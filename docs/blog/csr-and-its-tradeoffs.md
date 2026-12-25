@@ -64,7 +64,7 @@ new view needs, so transitions feel instant:
 <Link to="/dashboard">Dashboard</Link>;   // swaps components, fetches just the data
 
 function Dashboard() {
-  const { data } = useQuery(["stats"], fetchStats);  // only the new data crosses the wire
+  const { data } = useQuery({ queryKey: ["stats"], queryFn: fetchStats });  // only the new data crosses the wire
   return <Stats data={data} />;
 }
 ```

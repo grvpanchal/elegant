@@ -23,7 +23,8 @@ Implement `createSelector(...inputSelectors, resultFn)`:
 - Otherwise call `resultFn(...inputs)`, cache both the inputs and the result,
   and return it.
 - Expose `selector.recomputations()` — how many times `resultFn` actually ran.
-- The cache is one entry deep (last call only), which is what Reselect does.
+- The cache is one entry deep (last call only), as in NgRx and Reselect 4.
+  Reselect 5 keeps a result for each distinct set of arguments.
 
 {% include code-playground.html %}
 
@@ -105,11 +106,12 @@ equality function — shallow-equal for selectors that build fresh objects,
 | Alternating states (list A, list B, A, B…) | misses every call | hits every call |
 | Correctness after a store reset | self-correcting | stale entries linger |
 
-Depth 1 is the right default because a React tree reads a selector with the
-same `state` many times in a row and with a *new* `state` exactly once per
-dispatch. The pathological alternating case shows up with parameterised
-selectors (`selectTodoById(state, id)`), which is why those need a selector
-*per id* rather than a deeper cache.
+Depth 1 is enough for a selector that takes only the state, because a React tree
+reads it with the same `state` many times in a row and with a *new* `state`
+exactly once per dispatch. The pathological alternating case shows up with
+parameterised selectors (`selectTodosMatching(state, text)`). With a depth-1
+cache those need a selector *per argument*, made by a factory. Reselect 5 uses
+the deeper cache instead, so one shared selector serves every caller.
 
 Recomputation count is the honest metric here: wall-clock timings on a warm JIT
 will tell you the memoized and unmemoized versions are both "fast" on small

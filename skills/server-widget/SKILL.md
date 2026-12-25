@@ -16,7 +16,7 @@ A widget is a self-contained UI unit that runs inside a page you don't control. 
 
 ## Key Principles
 
-1. **Isolation Is the Product**: Style and script encapsulation is what makes an embed safe to install. Shadow DOM gives CSS/DOM encapsulation cheaply and stays in the host's document; an iframe gives a separate origin, global scope, and CSS cascade at the cost of height negotiation and SEO invisibility.
+1. **Isolation Is the Product**: Style and script encapsulation is what makes an embed safe to install. A shadow root keeps selectors out cheaply and stays in the host's document, but inherited text styles, `rem` and host scripts still reach in; an iframe gives a separate origin, global scope, and CSS cascade at the cost of height negotiation and SEO invisibility.
 
 2. **Never Block the Host**: The loader is a few KB, `async`, and appends the real bundle itself. A widget that delays the host's first paint gets uninstalled.
 
@@ -31,7 +31,7 @@ A widget is a self-contained UI unit that runs inside a page you don't control. 
 ✅ **DO**:
 - Ship a <5KB `async` loader that bootstraps the real bundle and supports multiple instances
 - Queue early API calls (`window.MyWidget = window.MyWidget || []`) and drain them on load
-- Render into a shadow root (or iframe) and inline critical styles inside it
+- Render into a shadow root (or iframe) under a wrapper with `all: initial`; style it with a constructed stylesheet, because `style-src 'self'` blocks `<style>`
 - Validate `event.origin` on every `message` listener, on both sides
 - Size layout with container queries or `ResizeObserver`, never viewport media queries
 - Pin an explicit major version in the embed URL (`/v1/widget.js`) with immutable, hashed assets
@@ -57,19 +57,19 @@ A widget is a self-contained UI unit that runs inside a page you don't control. 
 (function () {
   "use strict";
   window.MyWidget = window.MyWidget || [];          // calls made before load are queued
-  document.querySelectorAll("[data-my-widget]").forEach((host) => {
-    const root = host.attachShadow({ mode: "open" }); // styles cannot leak either way
-    const s = document.createElement("script");
-    s.src = "https://cdn.example.com/v1/widget.js";
-    s.async = true;                                   // never block host render
-    s.onload = () => window.MyWidgetApp.init({
-      root,
+  const s = document.createElement("script");       // one bundle for every instance
+  s.src = "https://cdn.example.com/v1/widget.js";
+  s.async = true;                                   // never block host render
+  s.onload = () => document.querySelectorAll("[data-my-widget]").forEach((host) => {
+    if (host.shadowRoot) return;                    // the snippet may be pasted twice
+    window.MyWidgetApp.init({
+      root: host.attachShadow({ mode: "open" }),
       widgetId: host.dataset.myWidget,
       theme: host.dataset.theme || "light",
       locale: host.dataset.locale || "en",
     });
-    document.head.appendChild(s);
   });
+  document.head.appendChild(s);
 })();
 ```
 
@@ -80,7 +80,7 @@ const WIDGET_ORIGIN = "https://widget.example.com";
 
 // Host side
 window.addEventListener("message", (event) => {
-  if (event.origin !== WIDGET_ORIGIN) return;             // CRITICAL — do this first
+  if (event.origin !== WIDGET_ORIGIN || event.source !== iframe.contentWindow) return; // CRITICAL — do this first
   const { type, payload } = event.data ?? {};
   if (type === "resize") iframe.style.height = `${payload.height}px`;
   if (type === "event") onWidgetEvent?.(payload);
@@ -92,7 +92,7 @@ new ResizeObserver(() => send("resize", { height: document.body.scrollHeight }))
   .observe(document.body);
 ```
 
-An iframe cannot size itself to its content — height is always negotiated over the channel.
+Measure the body: `documentElement.scrollHeight` never shrinks below the frame. From Chrome 154, `frame-sizing: content-height` plus a `responsive-embedded-sizing` meta tag in the framed page does this without messages; Firefox and Safari still need them.
 
 ### Container-Relative Responsiveness
 
@@ -122,9 +122,9 @@ window.MyWidget = {
 
 ### In the elegant templates
 
-**No template ships an embeddable widget build** — these are Vite SPAs that mount into their own `index.html`, with no loader script, no iframe embed, and no shadow-root entry point. Two facts are still directly relevant.
+**No template ships an embeddable widget build** — each one mounts into its own `index.html`, and `ConfigContainer` and `theme.css` write to the page's `body` or `html` and `:root`, so keep both out of a widget bundle. Two facts are still directly relevant.
 
-First, `chota-react-saga` already has the extension seam a host-injectable UI needs. `src/utils/providers/AtomicProvider.jsx` accepts `components` and `modules` props and exposes them (plus `theme`) via context:
+First, the Redux-based React templates already have the extension seam a host-injectable UI needs. `src/utils/providers/AtomicProvider.jsx` accepts `components` and `modules` props and exposes them (plus `theme`) via context:
 
 ```jsx
 const AtomicProvider = ({ children, components, modules }) => {
@@ -136,7 +136,7 @@ export const useAtomicContext = () => { /* returns { theme, components, modules 
 
 `App.jsx` passes `components={{}} modules={{}}` today, and `IconButton.component.jsx` consumes only `theme` — so the injection points exist but are unused. That is the hook for swapping in host-supplied UI without touching `src/ui/**`, which stays purely presentational (props in, events out).
 
-Second, `chota-wc-saga` is built on Lit custom elements (`customElements.define("app-site-header", component(SiteHeader))`, with styles applied through `useComputedStyles`/constructable stylesheets). Custom elements plus shadow DOM are the natural packaging technology for a widget, which makes that template the shortest path from this repo to a real embed. For the multi-team, independently-deployable variant of the same problem — shell plus remotes, shared runtimes, versioned contracts — see the **server-mfe** skill.
+Second, `stencil-wc-saga` builds each component as a standalone module (`dist-custom-elements`), the shortest path from this repo to a real embed. It still needs `externalRuntime: false` to load without a bundler, and Ionic adds `window.Ionic` and classes on `<html>`. `chota-wc-saga` is lighter, but its `customElements.define` calls have no `customElements.get` guard, so a second copy of the bundle throws. For the multi-team, independently-deployable variant of the same problem — shell plus remotes, shared runtimes, versioned contracts — see the **server-mfe** skill.
 
 ## Related Terminologies
 
@@ -155,5 +155,6 @@ Second, `chota-wc-saga` is built on Lit custom elements (`customElements.define(
 - [ ] Every `message` handler validates `event.origin` before reading `event.data`
 - [ ] Layout responds to container width, not viewport width
 - [ ] Public API is versioned, and `destroy()` removes listeners, timers, and observers
+- [ ] A test mounts the pasted v1 snippet in a hostile host page, uses it, removes it, and finds `window`, `html`, `body` and `localStorage` as they were
 
 **Source**: `/docs/server/widget.md`

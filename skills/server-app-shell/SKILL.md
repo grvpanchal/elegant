@@ -1,40 +1,44 @@
 ---
 name: server-app-shell
-description: App Shell architecture — the cached HTML/CSS/JS skeleton (header, nav, footer) served instantly via Service Worker while dynamic content streams in. Use when building PWAs, wiring service-worker caches, inlining critical CSS, or adding offline fallbacks and skeleton loading states.
-when_to_use: Designing the root layout and service-worker cache strategy for a PWA; separating static shell from dynamic content; adding offline fallback pages; optimising first-paint with inlined critical CSS.
+description: App Shell architecture — what every route shares and can draw before data arrives (providers, header, nav, error and loading boundaries), optionally cached by a service worker. Use when changing the root layout or App.jsx, adding a global provider, placing error or Suspense boundaries, or caching the shell for a PWA.
+when_to_use: Changing App.jsx, the root layout or the entry file; deciding whether a provider belongs at the root or in one page; placing error and Suspense boundaries; reviewing a feature diff that touches the shell; deciding whether to cache the shell for a PWA.
 paths:
   - "**/shell/**/*.{jsx,tsx,js,ts}"
   - "**/layout/**/*.{jsx,tsx}"
   - "**/app/**/*.{jsx,tsx}"
+  - "**/App.{jsx,tsx,js,ts,vue}"
+  - "**/app.{component,config}.ts"
 ---
 
 # App Shell
 
 ## What is an App Shell?
 
-App Shell is the minimal HTML/CSS/JS for your UI framework—header, navigation, footer—cached by Service Worker for instant loading (<200ms). Dynamic content loads separately. Core to PWA architecture.
+App Shell is what every route shares and can draw before data arrives: providers, header, navigation, error and loading boundaries. In the templates it is `App.jsx`, or `app.config.ts` with `app.component.ts`. Caching it with a service worker is a separate decision, made for a PWA.
 
 ## Key Principles
 
-1. **Separate Static Shell from Dynamic Content**: Shell (nav, layout, critical CSS) cached forever. Content fetched per request via API.
+1. **Separate Static Shell from Dynamic Content**: The shell is the same for every user and URL. Content is fetched by the page that shows it.
 
-2. **Service Worker Caching**: First visit caches shell assets. Subsequent loads serve from cache instantly, fetch only data.
+2. **Never Wait**: Every provider renders its children on the first render. "Not known yet" is a value it passes down.
 
 3. **Instant Perceived Load**: Show shell immediately with skeleton content. Fill with data as it arrives.
 
 ## Best Practices
 
 ✅ **DO**:
-- Cache shell assets with Service Worker
+- Put ErrorBoundary and Suspense around the page, below the header
+- Import `theme.css` after `chota.css`, and keep the provider order
 - Inline critical CSS in `<head>`
 - Use skeleton screens while content loads
-- Version shell assets for cache invalidation
+- If you cache the shell, serve HTML and hashed scripts from the same build
 - Prioritize above-fold content
 
 ❌ **DON'T**:
 - Include personalized content in shell
-- Skip Service Worker registration
-- Forget offline fallback page
+- Return a spinner from a provider while a request is pending
+- Mount a provider at the root for one page's state
+- Edit the shell as part of a feature task
 - Cache API responses with shell (different strategy)
 - Block render on non-critical resources
 
@@ -44,15 +48,17 @@ App Shell is the minimal HTML/CSS/JS for your UI framework—header, navigation,
 
 ```jsx
 // AppShell.jsx
-const AppShell = ({ children }) => (
+const AppShell = ({ path, children }) => (
   <div className="app-shell">
     <Header />          {/* Static - cached */}
     <Navigation />      {/* Static - cached */}
     
     <main className="app-shell__content">
-      <Suspense fallback={<ContentSkeleton />}>
-        {children}      {/* Dynamic - loaded per route */}
-      </Suspense>
+      <ErrorBoundary resetKeys={[path]} fallback={<PageError />}>
+        <Suspense fallback={<ContentSkeleton />}>
+          {children}      {/* Dynamic - loaded per route */}
+        </Suspense>
+      </ErrorBoundary>
     </main>
     
     <Footer />          {/* Static - cached */}
@@ -60,44 +66,22 @@ const AppShell = ({ children }) => (
 );
 ```
 
-### Service Worker Caching
+### Service Worker Caching (PWA only)
 
 ```javascript
-// sw.js
-const SHELL_CACHE = 'app-shell-v1';
-const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/styles/main.css',
-  '/scripts/app.js',
-  '/images/logo.svg'
-];
+// sw.js, built with vite-plugin-pwa (injectManifest)
+import { precacheAndRoute, createHandlerBoundToURL } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
 
-// Cache shell on install
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL_ASSETS))
-  );
-});
+// The build writes this list. Never type a file name into it: hashed names change on every deploy.
+precacheAndRoute(self.__WB_MANIFEST);
 
-// Serve shell from cache
-self.addEventListener('fetch', (event) => {
-  // Shell assets: cache-first
-  if (SHELL_ASSETS.includes(new URL(event.request.url).pathname)) {
-    event.respondWith(
-      caches.match(event.request).then(response => 
-        response || fetch(event.request)
-      )
-    );
-  }
-  // API calls: network-first
-  else if (event.request.url.includes('/api/')) {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/offline.html'))
-    );
-  }
-});
+// Page loads get the precached shell, so the HTML always matches its scripts.
+// API calls are not page loads. They go to the network, and errors go to the app.
+registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//] }));
 ```
+
+A new version waits until the user accepts it. See `server-pwa` for the update flow.
 
 ### Critical CSS Inlining
 
@@ -150,11 +134,11 @@ const OfflinePage = () => (
 
 ## Quality Gates
 
-- [ ] Shell cached by Service Worker
-- [ ] Critical CSS inlined
+- [ ] Header visible while every request hangs
+- [ ] Header still there when the page crashes
+- [ ] Header is the same DOM node after navigation
+- [ ] No early return in a provider: `grep -rnE "fetch\(|await |[lL]oading" src/App.jsx src/utils/providers`
 - [ ] Skeleton screens for loading
-- [ ] Offline fallback page
-- [ ] Shell loads in <200ms
-- [ ] Assets versioned for cache invalidation
+- [ ] If cached: nothing personal in it, versioned assets, offline fallback page
 
 **Source**: `/docs/server/app-shell.md`

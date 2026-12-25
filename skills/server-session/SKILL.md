@@ -29,18 +29,20 @@ HTTP forgets you the moment a response is sent. A session is the continuity laye
 ## Best Practices
 
 ✅ **DO**:
-- Set `httpOnly`, `Secure`, `SameSite=Lax|Strict`, a narrow `Path`, and an explicit `Max-Age` on session cookies
+- Name the session cookie with the `__Host-` prefix and set `httpOnly`, `Secure`, `SameSite=Lax|Strict`, `Path=/` and an explicit `Max-Age`; clear it with the same attributes, or the browser ignores the deletion
 - Store session state server-side (Redis/DB) when you need revocation, or rotate refresh tokens if you don't
 - Regenerate the session id on login, and on any privilege elevation
 - Combine an idle timeout (e.g. 30 min) with an absolute cap (e.g. 12 h / 30 days)
-- Pair `SameSite=Lax` cookies with a CSRF token on state-changing requests
-- Broadcast login/logout to other tabs (`BroadcastChannel`, `storage` event fallback)
+- Pair `SameSite` cookies with a server check on state-changing requests: `Sec-Fetch-Site: same-origin`, or a CSRF token (`SameSite` lets sibling subdomains through)
+- Send `Cache-Control: no-store` on every response that depends on the session
+- Broadcast login/logout to other tabs (`BroadcastChannel`)
 
 ❌ **DON'T**:
 - Put access or refresh tokens in `localStorage`
 - Accept a session id supplied by the client as-is after login
 - Let logout stop at `accessToken = null` — revoke it on the server
-- Fire one refresh request per in-flight 401 (dedupe with a cached promise)
+- Fire one refresh request per in-flight 401 (dedupe with a cached promise in the tab, and `navigator.locks` across tabs)
+- Start the client from `isAuthenticated = false`: until the server answers, the status is unknown
 - Trust a client-reported "last activity" timestamp for timeout enforcement
 - Encode secrets or PII into a JWT payload — it is signed, not encrypted
 
@@ -53,14 +55,14 @@ HTTP forgets you the moment a response is sent. A session is the continuity laye
 app.post("/api/login", async (req, res) => {
   const user = await verifyCredentials(req.body);
 
-  await store.destroy(req.cookies.sid);          // kill any pre-login session (fixation)
+  await store.destroy(req.cookies["__Host-sid"]); // kill any pre-login session (fixation)
   const sid = crypto.randomUUID();               // fresh, unguessable identifier
   await store.set(sid, { userId: user.id, createdAt: Date.now(), lastSeen: Date.now() });
 
-  res.cookie("sid", sid, {
+  res.cookie("__Host-sid", sid, {
     httpOnly: true,      // unreadable from JavaScript
     secure: true,        // HTTPS only
-    sameSite: "lax",     // CSRF mitigation; pair with a CSRF token for forms
+    sameSite: "lax",     // partial CSRF defence; also check Sec-Fetch-Site
     path: "/",
     maxAge: 12 * 60 * 60 * 1000,
   });
@@ -76,11 +78,17 @@ class AuthSession {
   #refreshing = null;       // dedupes concurrent refreshes
 
   async refresh() {
-    this.#refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
-      .then((r) => { if (!r.ok) throw new Error("refresh failed"); return r.json(); })
-      .then(({ accessToken }) => (this.#accessToken = accessToken))
-      .finally(() => { this.#refreshing = null; });
+    this.#refreshing ??= navigator.locks                    // one refresh per browser
+      .request("refresh-token", () => this.#requestToken())
+      .finally(() => { this.#refreshing = null; });         // one per tab
     return this.#refreshing;
+  }
+
+  async #requestToken() {
+    const r = await fetch("/api/auth/refresh", { method: "POST", credentials: "include" });
+    if (!r.ok) throw new Error("refresh failed");
+    ({ accessToken: this.#accessToken } = await r.json());
+    return this.#accessToken;
   }
 
   async token() {
@@ -98,15 +106,15 @@ const IDLE = 30 * 60 * 1000;
 const ABSOLUTE = 12 * 60 * 60 * 1000;
 
 export async function requireSession(req, res, next) {
-  const s = await store.get(req.cookies.sid);
+  const sid = req.cookies["__Host-sid"];
+  const s = await store.get(sid);
   const now = Date.now();
   if (!s || now - s.lastSeen > IDLE || now - s.createdAt > ABSOLUTE) {
-    await store.destroy(req.cookies.sid);
-    res.clearCookie("sid");
+    await store.destroy(sid);
+    res.clearCookie("__Host-sid", { path: "/", secure: true, httpOnly: true, sameSite: "lax" });
     return res.status(401).json({ error: "session_expired" });
   }
-  s.lastSeen = now;                 // sliding window advances on real requests
-  await store.set(req.cookies.sid, s);
+  await store.touch(sid, now);      // sliding window; must never re-create a deleted record
   req.user = s.userId;
   next();
 }
@@ -121,12 +129,10 @@ const channel = new BroadcastChannel("auth");
 channel.onmessage = (e) => { if (e.data === "LOGOUT") location.assign("/login"); };
 
 export async function logout() {
-  try {
-    await fetch("/api/auth/logout", { method: "POST", credentials: "include" }); // revokes + clears cookie
-  } finally {
-    channel.postMessage("LOGOUT");   // other tabs drop their in-memory token
-    location.assign("/login");
-  }
+  const res = await fetch("/api/auth/logout", { method: "POST" }); // revokes + clears cookie
+  if (!res.ok) throw new Error("Still signed in");                 // show it, never pretend
+  channel.postMessage("LOGOUT");   // other tabs drop their in-memory token
+  location.assign("/login");       // a full load also empties the store
 }
 ```
 
@@ -159,7 +165,7 @@ When you replace the mock with a real backend, do it at this seam and keep the a
 - [ ] No token or session secret is written to `localStorage`/`sessionStorage`
 - [ ] Session identifier is regenerated on login and privilege change
 - [ ] Both idle and absolute timeouts are enforced server-side
-- [ ] Logout revokes the session/refresh-token server-side and clears the cookie
-- [ ] Concurrent 401s share a single refresh, and logout propagates across tabs
+- [ ] Logout revokes the session/refresh-token server-side and clears the cookie: the old cookie value, sent again, gets a 401
+- [ ] Concurrent 401s share a single refresh across all tabs, and logout propagates to them
 
 **Source**: `/docs/server/session.md`

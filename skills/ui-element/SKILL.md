@@ -11,7 +11,7 @@ paths:
 
 ## What is an Element?
 
-Elements are lightweight objects describing what should appear on screen. In React, an element is `{ type: 'button', props: {...} }`—the bridge between declarative component code and imperative DOM operations.
+An element is a tagged node in the page, and its tag decides the role, focus and keyboard behaviour it starts with. In React the word also names the description a render returns, `{ type: 'button', props: {...} }`, which React turns into that node.
 
 ## Key Principles
 
@@ -24,12 +24,14 @@ Elements are lightweight objects describing what should appear on screen. In Rea
 ## Best Practices
 
 ✅ **DO**:
-- Understand JSX compiles to `createElement()` calls
+- Choose the native element by what the user does: `button` acts, `a href` navigates, `form` submits, `dialog` interrupts
+- Understand JSX compiles to `jsx()` calls from `react/jsx-runtime` (`createElement()` is the form without JSX)
 - Return elements from component render functions
 - Use element composition for flexible APIs
 - Understand element tree = virtual DOM
 
 ❌ **DON'T**:
+- Put `role="button"` or a click handler on a `div`, `span` or heading: a role adds no focus and no keys
 - Confuse elements with DOM nodes
 - Mutate element objects after creation
 - Manually create elements when JSX works
@@ -43,22 +45,21 @@ Elements are lightweight objects describing what should appear on screen. In Rea
 // JSX creates element objects
 const element = <button className="btn">Click</button>;
 
-// Compiles to:
-const element = React.createElement(
+// The same without JSX:
+const element = createElement(
   'button',
   { className: 'btn' },
   'Click'
 );
 
-// Resulting object:
+// Resulting object (simplified; in React 19 a ref is an ordinary prop):
 {
   type: 'button',
   props: {
     className: 'btn',
     children: 'Click'
   },
-  key: null,
-  ref: null
+  key: null
 }
 
 // Component elements
@@ -86,7 +87,7 @@ class MyButton extends HTMLElement {
   }
   
   static get observedAttributes() {
-    return ['label', 'disabled'];
+    return ['label'];
   }
   
   attributeChangedCallback(name, oldVal, newVal) {
@@ -94,9 +95,10 @@ class MyButton extends HTMLElement {
   }
   
   render() {
-    this.shadowRoot.innerHTML = `
-      <button>${this.getAttribute('label') || 'Click'}</button>
-    `;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = this.getAttribute('label') || 'Click';
+    this.shadowRoot.replaceChildren(button);
   }
 }
 
@@ -110,9 +112,9 @@ customElements.define('my-button', MyButton);
 
 ```javascript
 // Custom element lifecycle states:
-// - undefined: Not registered yet
-// - failed: Registration failed
-// - uncustomized: Valid name, not defined yet
+// - undefined: Not registered yet (renders its content, reports no error)
+// - failed: Its constructor threw
+// - uncustomized: An ordinary built-in element
 // - custom: Successfully defined and registered
 
 // Check if element is defined
@@ -133,6 +135,8 @@ customElements.whenDefined('my-button').then(() => {
 - [ ] Understand element vs component vs DOM node
 - [ ] JSX usage over manual createElement
 - [ ] Elements treated as immutable
-- [ ] Custom elements properly registered
+- [ ] Custom elements properly registered: `document.querySelectorAll(':not(:defined)')` is empty (web component projects)
+- [ ] `grep -rn 'role="button"' src/ui --include='*.component.*'` finds nothing new
+- [ ] Every control is reached with Tab and answers its native keys (Enter and Space for a button); a custom element that wraps a form control sets `formAssociated`
 
 **Source**: `/docs/ui/element.md`

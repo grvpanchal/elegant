@@ -2,615 +2,417 @@
 title: Reducers
 layout: doc
 slug: reducer
+reviewed: 2026-12-24
 ---
 
 # Reducer
 
-> - Pure function mapping (state, action) → newState
-> - Foundation of predictable state management
-> - Enables time-travel debugging and state reproducibility
-
-## Detailed Description
-
-A reducer in state management is a pure function that takes the current state and an action as arguments, and returns a new state. Reducers are fundamental to managing state in libraries like Redux, but the concept is applicable to other state management solutions as well. It's particularly useful for handling CRUD (Create, Read, Update, Delete) operations in a predictable manner.
-
-The term "reducer" comes from the JavaScript `Array.reduce()` method—just as `reduce` transforms an array into a single value by applying a function to each element, Redux reducers transform a sequence of actions into the current state. Each action is like an event in time, and the reducer determines how that event changes the state.
-
-Key characteristics of reducers:
-1. **Pure functions** - No side effects, same inputs always produce same outputs
-2. **Immutable updates** - Always return new state objects, never mutate existing state
-3. **Predictable transformations** - Determine how state changes in response to actions
-4. **Composable** - Complex reducers built from simpler reducer functions
-5. **Testable** - Pure functions are trivial to unit test
+> - Takes the current state and an action, returns the next state, touches nothing else
+> - New objects along the changed path, the same references everywhere else
+> - Easy to prove correct, as long as the test freezes the input
 
 ## Key Insight
 
-Reducers transform Redux from "just another state container" into a predictable state machine—every state transition is a pure function, meaning given the same state and action, you'll always get the exact same result. This purity unlocks time-travel debugging, hot reloading, and deterministic testing that's impossible with mutable state. Think of reducers as the "laws of physics" for your application state: they define how your state universe evolves, and unlike messy imperative code, these laws can be tested, replayed, and proven correct.
+A reducer is a pure function that takes the current state and an action, and returns the next state. It is the only code that decides how its slice changes. It needs no store, no mock and no browser, so you can check all of it by calling it.
+
+That makes it the best file in the state layer to hand to an agent, with one warning. Two failures are easy to miss: changing the old state in place and making up a value inside. Both return an answer that looks right, so a test that reads only the result lets them through.
+
+## Detailed Description
+
+The name comes from `Array.reduce`. Take the initial state, apply the reducer to each action in turn, and you arrive at the current state. Redux DevTools relies on this: to show you an earlier moment, it can run the reducer over the recorded actions again.
+
+### Where it sits
+
+A slice keeps its reducer in `src/state/<slice>/<slice>.reducer.js`, or under `src/app/state` in the Angular template. The root reducer combines them, one key per slice.
+
+- **It may import** the slice's initial state, its action types and small pure helpers. The saga templates use `toggleCheckedState` from `todo.helper.js`.
+- **It may not import** the API client, the store or a component.
+
+The Pinia and Zustand templates have no reducer: their [store](store.html) actions change the state themselves. React's `useReducer` takes the same kind of function for state that one component owns, and the same rules apply.
+
+### What "pure" rules out
+
+The result may depend on `state` and `action`, and on nothing else. That excludes requests, storage, the clock, random values and a counter at the top of the file. Each of them has another home:
+
+- **Ids and timestamps** arrive in the payload. In the classic template the `createTodo` [action creator](actions.html) adds the id. In the saga templates `addTodos` does it before dispatching the success action.
+- **Requests and storage** belong to [operations](operations.html). The reducer only sees the actions they send.
+- **Values you can compute**, such as the visible todos, belong to [selectors](selectors.html).
+
+### New objects along the changed path
+
+Subscribers compare references to find out what changed. So a case returns a new object for everything between the slice and the changed field, and the old reference for the rest. Toggle one todo, and the state, the list and that todo are new. The other todos are the same objects as before.
+
+Copying everything with `structuredClone` avoids mutation and is still wrong. Every reference is new, so everything that reads an object or a list believes its data changed.
+
+`createSlice` runs each case through Immer, so assigning to `state` is safe there. One limit remains: a case either changes the draft or returns a new value, never both.
+
+### Who works out the new value
+
+The action says what happened, and the reducer decides what that means. `TOGGLE_TODO` names a todo, and the reducer flips `completed`.
+
+Be careful with `return { ...state, ...action.payload }`. It is short, and it gives control of the state's shape to whoever dispatched. Each Redux and NgRx template does it once, in the config slice, where any setting may change. For todos, name the fields.
+
+### Every slice sees every action
+
+`combineReducers` sends each action to all the slices. Two things follow:
+
+- **`default` returns `state` itself.** A copy would announce a change that did not happen. A missing `default` returns `undefined`, and `combineReducers` throws. `createSlice` and NgRx's `createReducer` handle this for you.
+- **Several slices may answer one action.** A single `LOGOUT` can empty the todos and reset the settings. You do not need one dispatch per slice.
+
+### What an agent gets wrong here
+
+`todo.completed = true` is correct inside `createSlice` and a bug inside a plain `switch`. Both files are called `todo.reducer.js`. The Redux documentation recommends the first style, so that is what you tend to get from an agent that has not seen your slice. In the wrong file it raises no error.
+
+The other gap is the case nobody mentioned. Ask for "load the todos" and you get a request case and a success case. The failure case is in your list of action types, not in your sentence.
 
 ## Code Examples
 
-### Basic Example: Todo reducer across state libraries
+### Basic Example: the same slice in four libraries
 
-The same "todo slice" implemented four different ways, pulled from the actual templates. Notice that Classic Redux and Redux Saga use the same switch/case reducer (Saga adds request/success/error branches); RTK compresses the same effect into `createSlice` with Immer-backed mutating-looking code; NgRx uses `createReducer(on(...))`. Pinia doesn't have a reducer at all — its "actions" mutate the store state directly — so it isn't listed here.
+The first two tabs show changes that happen at once. The last two show the three cases of a request.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
 Classic Redux
 ```javascript
 // templates/chota-react-redux/src/state/todo/todo.reducer.js
-import intialTodoState from "./todo.initial";
-import { CREATE_TODO, DELETE_TODO, EDIT_TODO, TOGGLE_TODO, UPDATE_TODO } from "./todo.type";
-
+// ...
 const todo = (state = intialTodoState, action) => {
   let todoItems = [];
+
   switch (action.type) {
     case CREATE_TODO:
       return {
         ...state,
         todoItems: [
           ...state.todoItems,
-          { id: action.payload.id, text: action.payload.text, completed: false },
+          {
+            id: action.payload.id,
+            text: action.payload.text,
+            completed: false,
+          },
         ],
       };
-    case EDIT_TODO:
-      return { ...state, currentTodoItem: action.payload };
-    case UPDATE_TODO:
-      todoItems = state.todoItems.map((t) =>
-        t.id === action.payload.id ? { ...t, text: action.payload.text } : t);
-      return { ...state, todoItems, currentTodoItem: intialTodoState.currentTodoItem };
+    // ... EDIT_TODO, UPDATE_TODO
     case TOGGLE_TODO:
-      todoItems = state.todoItems.map((t) =>
-        t.id === action.payload.id ? { ...t, completed: !t.completed } : t);
-      return { ...state, todoItems };
-    case DELETE_TODO:
-      todoItems = state.todoItems.filter((t) => t.id !== action.payload.id);
-      return { ...state, todoItems };
+      todoItems = state.todoItems.map((todo) => {
+        return todo.id === action.payload.id
+          ? { ...todo, completed: !todo.completed }
+          : todo
+      });
+      return {
+        ...state,
+        todoItems,
+      };
+    // ... DELETE_TODO
     default:
       return state;
   }
 };
-export default todo;
 ```
 
 Redux Toolkit
 ```javascript
 // templates/chota-react-rtk/src/state/todo/todo.reducer.js
-// createSlice + Immer lets you write mutating-looking code that still
-// produces an immutable update under the hood. The slice also auto-emits
-// action creators and types.
-import { createSlice } from "@reduxjs/toolkit";
-import intialTodoState from "./todo.initial";
-
-let nextTodoId = 0;
+// ...
 export const todoSlice = createSlice({
   name: "todo",
   initialState: intialTodoState,
   reducers: {
-    createTodo: (state, action) => {
-      state.todoItems.push({ text: action.payload, completed: false, id: nextTodoId++ });
+    // ... createTodo: see mistake 2 below
+    editTodo: (state, action) => {
+      state.currentTodoItem = action.payload;
     },
-    editTodo: (state, action) => { state.currentTodoItem = action.payload; },
-    updateTodo: (state, action) => {
-      state.todoItems = state.todoItems.map((t) =>
-        t.id === action.payload.id ? { ...t, text: action.payload.text } : t);
-      state.currentTodoItem = intialTodoState.currentTodoItem;
-    },
+    // ... updateTodo
     toggleTodo: (state, action) => {
-      state.todoItems = state.todoItems.map((t) =>
-        t.id === action.payload.id ? { ...t, completed: !t.completed } : t);
+      state.todoItems = state.todoItems.map((todo) => {
+        return todo.id === action.payload.id
+          ? { ...todo, completed: !todo.completed }
+          : todo;
+      });
     },
+    // ... deleteTodo
   },
 });
-export const { createTodo, editTodo, updateTodo, toggleTodo } = todoSlice.actions;
+
 export default todoSlice.reducer;
 ```
 
 Redux Saga
 ```javascript
 // templates/chota-react-saga/src/state/todo/todo.reducer.js
-// Same switch/case shape as Classic Redux, plus *_SUCCESS / *_ERROR branches
-// because sagas dispatch those after completing async work. The React-Saga
-// and WC-Saga templates share this exact reducer — the saga pattern is
-// framework-agnostic.
-import intialTodoState from "./todo.initial";
-import {
-  CREATE_TODO, CREATE_TODO_SUCCESS, CREATE_TODO_ERROR,
-  READ_TODO, READ_TODO_SUCCESS, READ_TODO_ERROR,
-  TOGGLE_TODO, TOGGLE_TODO_SUCCESS, TOGGLE_TODO_ERROR,
-  /* ...DELETE_*, UPDATE_*, EDIT_TODO... */
-} from "./todo.type";
-
+// ...
 const todo = (state = intialTodoState, action) => {
+  let todoItems = [];
+
   switch (action.type) {
+    // Standard Content Loading
     case READ_TODO:
-      return { ...state, isLoading: true, isContentLoading: true };
-    case READ_TODO_SUCCESS:
-      return { ...state, isLoading: false, isContentLoading: false, todoItems: action.payload };
-    case READ_TODO_ERROR:
-      return { ...state, isLoading: false, isContentLoading: false, error: action.error };
-    case CREATE_TODO:
-      return { ...state, isLoading: true, isActionLoading: true };
-    case CREATE_TODO_SUCCESS:
       return {
-        ...state, isLoading: false, isActionLoading: false,
-        todoItems: [...state.todoItems, action.payload],
+        ...state,
+        isLoading: true,
+        isContentLoading: true,
       };
-    // ...same pattern for TOGGLE_/UPDATE_/DELETE_ triples
+    case READ_TODO_SUCCESS:
+      return {
+        ...state,
+        isLoading: false,
+        isContentLoading: false,
+        todoItems: action.payload,
+      };
+    case READ_TODO_ERROR:
+      return {
+        ...state,
+        isLoading: false,
+        isContentLoading: false,
+        error: action.error,
+      };
+    // ... three cases each for create, update, toggle and delete, the last two with an undo
     default:
       return state;
   }
 };
-export default todo;
 ```
 
 NgRx
 ```typescript
 // templates/chota-angular-ngrx/src/app/state/todo/todo.reducer.ts
-import { createReducer, on } from '@ngrx/store';
-import initialTodoState from './todo.initial';
-import {
-  createTodo, editTodo, updateTodo, toggleTodo, deleteTodo, loadTodos,
-  loadTodosRequest, loadTodosSuccess, loadTodosFail,
-  addTodoRequest, addTodoSuccess, addTodoFail,
-} from './todo.actions';
-
+// ...
 export const todoReducer = createReducer(
   initialTodoState,
 
-  on(loadTodosRequest, (state) => ({ ...state, isContentLoading: true, error: '' })),
-  on(loadTodosSuccess, (state) => ({ ...state, isContentLoading: false })),
-  on(loadTodosFail, (state, { error }) => ({ ...state, isContentLoading: false, error })),
-  on(loadTodos, (state, { todos }) => ({ ...state, todoItems: todos })),
-
-  on(addTodoRequest, (state) => ({ ...state, isActionLoading: true, error: '' })),
-  on(addTodoSuccess, (state) => ({ ...state, isActionLoading: false })),
-  on(addTodoFail, (state, { error }) => ({ ...state, isActionLoading: false, error })),
-
-  on(createTodo, (state, { id, text }) => ({
+  on(loadTodosRequest, (state) => ({
     ...state,
-    todoItems: [...state.todoItems, { id, text, completed: false }],
+    isContentLoading: true,
+    error: '',
   })),
-
-  on(editTodo, (state, payload) => ({ ...state, currentTodoItem: payload })),
-
-  on(toggleTodo, (state, { id }) => ({
+  on(loadTodosSuccess, (state) => ({
     ...state,
-    todoItems: state.todoItems.map((t) =>
-      t.id === id ? { ...t, completed: !t.completed } : t),
+    isContentLoading: false,
   })),
+  on(loadTodosFail, (state, { error }) => ({
+    ...state,
+    isContentLoading: false,
+    error,
+  })),
+  on(loadTodos, (state, { todos }) => ({
+    ...state,
+    todoItems: todos,
+  })),
+  // ... add, update, toggle and delete
 );
 ```
 
 {::nomarkdown}</div>{:/}
 
-Across all four tabs the *contract* is the same: given the previous state and an action, return a new state. The surface differs in whether you write the switch yourself (Classic Redux / Saga), let a library auto-generate the switch from handlers (NgRx, RTK), or dispense with the whole pattern in favour of store-method mutations (Pinia — see the `Store` docs).
+Compare the request cases in the last two tabs. NgRx clears `error` when a request starts. The saga reducer never clears it, so the alert from a failed save is still there after the next save succeeds. Copy the NgRx version.
 
-### Practical Example: CRUD Operations Reducer
+### Advanced Example: one test for three failures
+
+`todo.type.js` already lists every action the reducer must handle, so let it drive the test.
 
 ```javascript
-// todosReducer.js - Real-world CRUD patterns
-const initialState = {
-  items: [],
-  loading: false,
-  error: null,
-  filter: 'all'  // 'all' | 'active' | 'completed'
+import todo from "./todo.reducer";
+import initialTodoState from "./todo.initial";
+import * as types from "./todo.type";
+
+const deepFreeze = (value) => {
+  if (value && typeof value === "object") Object.values(value).forEach(deepFreeze);
+  return Object.freeze(value);
 };
 
-function todosReducer(state = initialState, action) {
-  switch (action.type) {
-    // CREATE
-    case 'todos/add':
-      return {
-        ...state,
-        items: [
-          ...state.items,
-          {
-            id: action.payload.id,
-            text: action.payload.text,
-            completed: false,
-            createdAt: Date.now()
-          }
-        ]
-      };
-    
-    // READ (set from API)
-    case 'todos/fetchStart':
-      return { ...state, loading: true, error: null };
-    
-    case 'todos/fetchSuccess':
-      return {
-        ...state,
-        items: action.payload,
-        loading: false
-      };
-    
-    case 'todos/fetchFailure':
-      return {
-        ...state,
-        loading: false,
-        error: action.payload
-      };
-    
-    // UPDATE
-    case 'todos/toggle':
-      return {
-        ...state,
-        items: state.items.map(todo =>
-          todo.id === action.payload
-            ? { ...todo, completed: !todo.completed }
-            : todo
-        )
-      };
-    
-    case 'todos/update':
-      return {
-        ...state,
-        items: state.items.map(todo =>
-          todo.id === action.payload.id
-            ? { ...todo, ...action.payload.updates }
-            : todo
-        )
-      };
-    
-    // DELETE
-    case 'todos/delete':
-      return {
-        ...state,
-        items: state.items.filter(todo => todo.id !== action.payload)
-      };
-    
-    case 'todos/clearCompleted':
-      return {
-        ...state,
-        items: state.items.filter(todo => !todo.completed)
-      };
-    
-    // FILTER (UI state)
-    case 'todos/setFilter':
-      return {
-        ...state,
-        filter: action.payload
-      };
-    
-    default:
-      return state;
-  }
-}
-
-// Action creators
-const addTodo = (id, text) => ({ type: 'todos/add', payload: { id, text } });
-const toggleTodo = (id) => ({ type: 'todos/toggle', payload: id });
-const deleteTodo = (id) => ({ type: 'todos/delete', payload: id });
-```
-
-### Advanced Example: Reducer Composition
-
-```javascript
-// Composing reducers for complex state
-import { combineReducers } from 'redux';
-
-// Individual slice reducers
-function authReducer(state = { user: null, token: null }, action) {
-  switch (action.type) {
-    case 'auth/login':
-      return {
-        user: action.payload.user,
-        token: action.payload.token
-      };
-    
-    case 'auth/logout':
-      return { user: null, token: null };
-    
-    default:
-      return state;
-  }
-}
-
-function productsReducer(state = { items: [], selectedId: null }, action) {
-  switch (action.type) {
-    case 'products/load':
-      return { ...state, items: action.payload };
-    
-    case 'products/select':
-      return { ...state, selectedId: action.payload };
-    
-    default:
-      return state;
-  }
-}
-
-function cartReducer(state = { items: [] }, action) {
-  switch (action.type) {
-    case 'cart/add':
-      const existing = state.items.find(i => i.productId === action.payload.productId);
-      
-      if (existing) {
-        // Update quantity
-        return {
-          items: state.items.map(i =>
-            i.productId === action.payload.productId
-              ? { ...i, quantity: i.quantity + action.payload.quantity }
-              : i
-          )
-        };
-      } else {
-        // Add new item
-        return {
-          items: [...state.items, action.payload]
-        };
-      }
-    
-    case 'cart/remove':
-      return {
-        items: state.items.filter(i => i.productId !== action.payload)
-      };
-    
-    case 'cart/clear':
-      return { items: [] };
-    
-    default:
-      return state;
-  }
-}
-
-// Combine into root reducer
-const rootReducer = combineReducers({
-  auth: authReducer,
-  products: productsReducer,
-  cart: cartReducer
+const state = deepFreeze({
+  ...initialTodoState,
+  todoItems: [{ id: "1", text: "Old", completed: false }],
 });
 
-// State shape:
-// {
-//   auth: { user, token },
-//   products: { items, selectedId },
-//   cart: { items }
-// }
+it.each(Object.values(types))("%s follows the reducer contract", (type) => {
+  const action = deepFreeze({ type, payload: { id: "1", text: "New" } });
+  const next = todo(state, action);
 
-// Advanced pattern: Reducer enhancers
-function withLogging(reducer) {
-  return (state, action) => {
-    console.log('Before:', state);
-    console.log('Action:', action);
-    const newState = reducer(state, action);
-    console.log('After:', newState);
-    return newState;
-  };
-}
-
-function withUndo(reducer) {
-  const initialState = {
-    past: [],
-    present: reducer(undefined, {}),
-    future: []
-  };
-  
-  return (state = initialState, action) => {
-    const { past, present, future } = state;
-    
-    switch (action.type) {
-      case 'UNDO':
-        if (past.length === 0) return state;
-        return {
-          past: past.slice(0, -1),
-          present: past[past.length - 1],
-          future: [present, ...future]
-        };
-      
-      case 'REDO':
-        if (future.length === 0) return state;
-        return {
-          past: [...past, present],
-          present: future[0],
-          future: future.slice(1)
-        };
-      
-      default:
-        const newPresent = reducer(present, action);
-        if (newPresent === present) return state;
-        
-        return {
-          past: [...past, present],
-          present: newPresent,
-          future: []
-        };
-    }
-  };
-}
-
-// Usage
-const enhancedReducer = withUndo(withLogging(todosReducer));
+  expect(next).not.toBe(state);
+  expect(todo(state, action)).toEqual(next);
+});
 ```
+
+Each part catches one failure:
+
+- **The frozen input** throws as soon as a case writes to the old state.
+- **`not.toBe(state)`** fails when a type has no case, because `default` returns the same reference.
+- **The second call** fails when a random id or a counter is made inside. It can miss a clock read, because both calls may land in the same millisecond. The grep below looks for that.
+
+It passes for the 5 types of the classic slice and the 16 of the saga slice. We then rewrote the classic reducer so that updating and toggling changed the todo in place and returned `{ ...state }`. The template's own 16 tests still passed. This one failed on both cases.
+
+With `createSlice`, take the types from the slice: `Object.values(todoSlice.actions).map((a) => a.type)`. For the filters slice, write the list by hand, because `filters.type.js` also exports the filter ids.
+
+## Context Engineering
+
+The contract of a reducer fits in two short files: what can happen, and what the state looks like. With both in view, there is little left to guess in the case bodies.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/state/todo/todo.type.js` (`todo.actions.ts` in NgRx, the slice itself in RTK) | The list of cases. Without it the failure cases go missing |
+| `src/state/todo/todo.initial.js` | Every field and flag a case may set, so none is invented |
+| `src/state/todo/todo.reducer.js` | Shows which style is right here: `switch`, `createSlice` or `createReducer` |
+| [`state-reducer`](/skills/state-reducer/SKILL.md) skill | The purity rules, loaded when a file under `state/` is open |
+
+**Leave out** the API client and the component that dispatches. With the response in view, the easy edit is to reshape it inside the success case, and then the reducer depends on the server's field names. The saga templates do that work in `mapTodoData`, before the success action is sent. Leave out slices written in another Redux style too.
+
+### A rule worth writing down
+
+```markdown
+## Reducers (src/state/*/*.reducer.js)
+- Import only the slice's initial state, action types and pure helpers.
+- No Date, Math.random, randomUUID, counter, fetch, storage or await.
+- Ids and timestamps arrive in action.payload.
+- Assign to state only inside createSlice. Elsewhere return new objects.
+- Every action type of the slice has a case. default returns state itself.
+- A request case sets its flag and clears error. Success and error reset the flag.
+- Take named fields from the payload. Only the config slice may spread it.
+- Test every type against a deep-frozen state.
+```
+
+### How to check the result
+
+- **Purity.** This prints nothing in five of the six templates that have reducers. In `chota-react-rtk` it prints one line, `id: nextTodoId++`, and that line is a defect:
+
+  ```bash
+  grep -rnE "Date|Math\.random|randomUUID|fetch\(|Storage|await |\+\+" \
+    src --include='*.reducer.[jt]s'
+  ```
+
+- **Contract.** The frozen-state test above passes once for every type in `todo.type.js`: 5 in the classic template, 16 in the saga ones.
+- **Diff.** A new action adds one type, one creator, one case and one test. If an existing case changed as well, ask why.
+- **Run time.** In development, Redux Toolkit's `configureStore` and NgRx both report mutated state by default. The classic and saga templates use `createStore`, which checks nothing, so there the frozen test is your only guard.
 
 ## Common Mistakes
 
-### 1. Mutating State Directly
-**Mistake:** Modifying state object instead of returning new object.
+### 1. A new state around an old item
+**Mistake:** Copying the outer object and changing the todo inside it.
 
 ```javascript
-// ❌ BAD: Mutating state
-function badReducer(state = { count: 0 }, action) {
-  switch (action.type) {
-    case 'INCREMENT':
-      state.count++;  // MUTATION! Redux won't detect change
-      return state;
-    
-    case 'ADD_ITEM':
-      state.items.push(action.payload);  // MUTATION!
-      return state;
-    
-    default:
-      return state;
-  }
-}
-// Redux uses shallow equality checks - mutations break change detection
-```
-
-```javascript
-// ✅ GOOD: Immutable updates
-function goodReducer(state = { count: 0, items: [] }, action) {
-  switch (action.type) {
-    case 'INCREMENT':
-      return { ...state, count: state.count + 1 };  // New object
-    
-    case 'ADD_ITEM':
-      return {
-        ...state,
-        items: [...state.items, action.payload]  // New array
-      };
-    
-    default:
-      return state;
-  }
-}
-```
-
-**Why it matters:** Mutations prevent Redux from detecting changes, breaking React re-renders, DevTools time-travel, and selector memoization. Always return new objects.
-
-### 2. Side Effects in Reducers
-**Mistake:** Performing async operations or side effects inside reducer.
-
-```javascript
-// ❌ BAD: Side effects in reducer
-function badReducer(state = {}, action) {
-  switch (action.type) {
-    case 'SAVE_DATA':
-      localStorage.setItem('data', action.payload);  // SIDE EFFECT!
-      return { ...state, saved: true };
-    
-    case 'FETCH_USER':
-      fetch('/api/user')  // ASYNC SIDE EFFECT!
-        .then(res => res.json())
-        .then(user => state.user = user);  // Also mutating!
-      return state;
-    
-    case 'LOG_ACTION':
-      console.log('Action:', action);  // SIDE EFFECT (logging)
-      return state;
-    
-    default:
-      return state;
-  }
+// ❌ BAD: the state is new, the todo is the old one, changed in place
+case TOGGLE_TODO: {
+  const item = state.todoItems.find((t) => t.id === action.payload.id);
+  item.completed = !item.completed;
+  return { ...state };
 }
 ```
 
 ```javascript
-// ✅ GOOD: Pure reducer, side effects in middleware
-function goodReducer(state = {}, action) {
-  switch (action.type) {
-    case 'SAVE_DATA':
-      return { ...state, data: action.payload, saved: true };
-    
-    case 'FETCH_USER_SUCCESS':
-      return { ...state, user: action.payload };
-    
-    case 'FETCH_USER_FAILURE':
-      return { ...state, error: action.payload };
-    
-    default:
-      return state;
-  }
-}
-
-// Side effects handled in middleware (e.g., Redux Thunk)
-const saveDataThunk = (data) => (dispatch) => {
-  localStorage.setItem('data', data);  // Side effect here
-  dispatch({ type: 'SAVE_DATA', payload: data });
-};
-
-const fetchUserThunk = () => async (dispatch) => {
-  try {
-    const res = await fetch('/api/user');
-    const user = await res.json();
-    dispatch({ type: 'FETCH_USER_SUCCESS', payload: user });
-  } catch (error) {
-    dispatch({ type: 'FETCH_USER_FAILURE', payload: error.message });
-  }
-};
+// ✅ GOOD: new state, new list, new todo, and only that todo
+case TOGGLE_TODO:
+  return {
+    ...state,
+    todoItems: state.todoItems.map((t) =>
+      t.id === action.payload.id ? { ...t, completed: !t.completed } : t
+    ),
+  };
 ```
 
-**Why it matters:** Reducers must be pure for time-travel debugging, testing, and predictability. Side effects belong in middleware or action creators.
+**Why it matters:** The value is correct, so a quick test passes. But `todoItems` is the same array as before, and a memoised selector or list keeps showing the old result. This is Immer style in a file where Immer is not running.
 
-### 3. Not Handling Default Case
-**Mistake:** Missing default case in switch statement.
+### 2. Making the id inside the reducer
+**Mistake:** Counting or generating a value in the case that stores it. Our own Redux Toolkit template does this.
 
 ```javascript
-// ❌ BAD: No default case
-function badReducer(state = { count: 0 }, action) {
-  switch (action.type) {
-    case 'INCREMENT':
-      return { count: state.count + 1 };
-    
-    case 'DECREMENT':
-      return { count: state.count - 1 };
-    // Missing default case!
-  }
-  // Returns undefined for unknown actions!
-}
-
-// Later:
-const state = badReducer({ count: 5 }, { type: 'UNKNOWN' });
-console.log(state);  // undefined - state destroyed!
+// ❌ BAD: templates/chota-react-rtk/src/state/todo/todo.reducer.js
+let nextTodoId = 0;
+export const todoSlice = createSlice({
+  // ...
+    createTodo: (state, action) => {
+      state.todoItems.push({
+        text: action.payload,
+        completed: false,
+        id: nextTodoId++,
+      });
+    },
 ```
 
 ```javascript
-// ✅ GOOD: Always return state in default
-function goodReducer(state = { count: 0 }, action) {
-  switch (action.type) {
-    case 'INCREMENT':
-      return { count: state.count + 1 };
-    
-    case 'DECREMENT':
-      return { count: state.count - 1 };
-    
-    default:
-      return state;  // CRITICAL: preserve state for unknown actions
-  }
-}
+// ✅ GOOD: prepare runs once, when the action is created
+import { createSlice, nanoid } from "@reduxjs/toolkit";
 
-const state = goodReducer({ count: 5 }, { type: 'UNKNOWN' });
-console.log(state);  // { count: 5 } - state preserved
+export const todoSlice = createSlice({
+  name: "todo",
+  initialState: intialTodoState,
+  reducers: {
+    createTodo: {
+      prepare: (text) => ({ payload: { id: nanoid(), text } }),
+      reducer: (state, action) => {
+        state.todoItems.push({ ...action.payload, completed: false });
+      },
+    },
+  },
+});
 ```
 
-**Why it matters:** Redux dispatches initialization actions and other internal actions. Without default case, state becomes undefined, breaking the entire app.
+**Why it matters:** Run the same actions again and the todo gets a different id. A later `toggleTodo` that carries the first id then matches nothing. With `prepare`, the id is part of the recorded action.
+
+### 3. A request that can only succeed
+**Mistake:** Writing the two cases from the happy path.
+
+```javascript
+// ❌ BAD: a failed request leaves the skeleton on screen for good
+case READ_TODO:
+  return { ...state, isContentLoading: true };
+case READ_TODO_SUCCESS:
+  return { ...state, isContentLoading: false, todoItems: action.payload };
+```
+
+```javascript
+// ✅ GOOD: every way out resets the flag, and a new attempt clears the old error
+case READ_TODO:
+  return { ...state, isContentLoading: true, error: "" };
+case READ_TODO_SUCCESS:
+  return { ...state, isContentLoading: false, todoItems: action.payload };
+case READ_TODO_ERROR:
+  return { ...state, isContentLoading: false, error: action.error };
+```
+
+**Why it matters:** The unhandled action falls through to `default`, which is legal, so nothing warns you. On a developer's machine the request rarely fails, so nobody sees the skeleton that never leaves.
 
 ## Quick Quiz
 
 {% include quiz.html id="reducer-1"
-   question="Why must reducers be pure functions?"
-   options="A|It's required by TypeScript;;B|Purity is just a style preference;;C|Pure functions are faster at runtime;;D|Reducers must be deterministic given (state, action), with no mutations or side effects, so that: Redux dev-tools can time-travel by replaying actions, Redux can rely on reference equality to know what changed, SSR returns consistent output, and tests only need inputs to assert outputs"
-   correct="D"
-   explanation="Impurity (mutation, side effects, random, now()) breaks time travel, reference equality checks, and predictability — the core guarantees Redux is built on." %}
+   question="An agent writes <code>state.todoItems.push(action.payload)</code> in a reducer. When is that correct?"
+   options="A|When the case returns state on the next line;;B|When the file uses createSlice;;C|When the list was empty before;;D|Never"
+   correct="B"
+   explanation="Inside <code>createSlice</code>, <code>state</code> is an Immer draft and the push becomes an immutable update. In a plain <code>switch</code> the same line changes the old array, and returning <code>state</code> hides the change from every subscriber." %}
 
 {% include quiz.html id="reducer-2"
-   question="What's the idiomatic way to update a deeply-nested property immutably?"
-   options="A|JSON.parse(JSON.stringify(state));;B|Reassign state.x.y directly;;C|Mutate it in place and call setState;;D|Return a new outer object with spread, a new middle object with spread, a new inner object with the changed field — or use Immer (or RTK which uses Immer under the hood) to write mutating-looking code that produces an immutable update"
-   correct="D"
-   explanation="Manual spreads get verbose quickly, which is why RTK's createSlice is so popular — it lets you write state.todo.items.push(x) and Immer produces the immutable result." %}
+   question="A generated reducer passes all its tests, but a toggled todo does not redraw. What did the tests most likely miss?"
+   options="A|That the input state was left unchanged;;B|That the action type was spelled correctly;;C|That the initial state has the right fields and default values;;D|That the store was created"
+   correct="A"
+   explanation="A case that changes the todo in place returns the right value, so a test on the result passes. Freeze the input state and the write throws." %}
 
 {% include quiz.html id="reducer-3"
-   question="What does combineReducers do?"
-   options="A|Takes an object of slice reducers { todo, filters, config } and returns a single root reducer that calls each slice reducer with its slice of state and the same action, then assembles the results into { todo, filters, config }. That's how you scale from one reducer to many;;B|Nothing — decorative;;C|Deprecated in Redux 5;;D|Merges two states into one reducer"
-   correct="A"
-   explanation="It's pure scaffolding that lets each slice own its key in the state tree. RTK's configureStore accepts the same object form." %}
+   question="Each new todo needs a <code>createdAt</code> timestamp. Where do you read the clock?"
+   options="A|In the case that adds the todo, because that is where it is stored;;B|In the selector that lists the todos;;C|In the component that shows the date;;D|In the action creator, or in the operation that dispatches"
+   correct="D"
+   explanation="The time becomes part of the action, so running the action again gives the same state. Read inside the reducer, it would change on every replay." %}
 
 {% include quiz.html id="reducer-4"
-   question="How should reducers handle async work (fetches, timeouts, etc.)?"
-   options="A|Reducers should call setTimeout;;B|Redux can't do async;;C|Reducers should do the fetch themselves;;D|Reducers stay pure and only react to actions. The async work lives in thunks / sagas / epics / listeners, which dispatch request/success/fail actions that the reducer handles predictably — often into an { status, data, error } shape"
-   correct="D"
-   explanation="Keep reducers deterministic. Async -> actions -> reducer. The request/success/fail triple is the shared pattern across the Redux family." %}
+   question="You ask an agent to add loading of comments to the state layer. Which file makes a forgotten failure case least likely?"
+   options="A|The component that will show the comments;;B|The API client with its base URL and error handling;;C|The action types file, with request, success and error listed"
+   correct="C"
+   explanation="Each type needs a case, so the list is the specification. The API client shows how a request fails, not which state must follow, and it invites the reducer to reshape the response." %}
 
 {% include quiz.html id="reducer-5"
-   question="Which of these is a legitimate reducer composition pattern?"
-   options="A|Nothing — all reducers must be one giant switch;;B|Just copy-paste reducers;;C|combineReducers for slice composition, calling a shared sub-reducer for a nested shape, a higher-order reducer that wraps another reducer to add behavior (e.g. undo/redo, reset-on-logout), and RTK's extraReducers letting slices respond to other slices' actions;;D|Reducer composition is impossible"
-   correct="C"
-   explanation="Reducers are functions — they compose. combineReducers, sub-reducers, higher-order wrappers, and cross-slice listeners are the standard tools for keeping each reducer focused." %}
+   question="What should a reducer return for an action type it does not handle?"
+   options="A|A fresh copy of the state, so that nobody can mutate it;;B|The same state reference;;C|undefined;;D|The initial state"
+   correct="B"
+   explanation="Every slice receives every action, so this is the usual case. The same reference says that nothing changed. A copy would make subscribers work for nothing, and <code>undefined</code> makes <code>combineReducers</code> throw." %}
 
 ## References
 
-- [Redux: Reducers](https://redux.js.org/tutorials/fundamentals/part-3-state-actions-reducers) — the canonical introduction to the `(state, action) => newState` contract.
-- [Redux Style Guide: Reducers](https://redux.js.org/style-guide/#reducers) — official guidance on purity, immutability, and the default-case rule.
-- [Redux Toolkit: `createSlice`](https://redux-toolkit.js.org/api/createSlice) and [`createReducer`](https://redux-toolkit.js.org/api/createReducer) — Immer-backed reducers that let you write mutating-looking code safely.
-- [NgRx: `createReducer` and `on`](https://ngrx.io/guide/store/reducers) — typed reducers for Angular feature slices.
-- [Immer](https://immerjs.github.io/immer/) — the structural-sharing library RTK and many hand-rolled reducers use to keep updates immutable without endless spreads.
-- [Dan Abramov — "Writing a Tiny Redux"](https://egghead.io/courses/getting-started-with-redux) — builds a reducer-driven store from scratch and shows why purity is load-bearing.
+- [Redux Fundamentals, Part 3: State, Actions, and Reducers](https://redux.js.org/tutorials/fundamentals/part-3-state-actions-reducers#rules-of-reducers), Redux documentation, updated September 2026: the rules of reducers
+- [Redux Style Guide: Reducers Must Not Have Side Effects](https://redux.js.org/style-guide/#reducers-must-not-have-side-effects) and [Reducers Should Own the State Shape](https://redux.js.org/style-guide/#reducers-should-own-the-state-shape), updated September 2026
+- [Writing Reducers with Immer](https://redux-toolkit.js.org/usage/immer-reducers), Redux Toolkit: what you may and may not do with a draft
+- [createSlice: customising action creators](https://redux-toolkit.js.org/api/createSlice#customizing-generated-action-creators), Redux Toolkit: the `prepare` callback
+- [Runtime checks](https://ngrx.io/guide/store/configuration/runtime-checks), NgRx: the immutability check that is on by default
+- [Extracting State Logic into a Reducer](https://react.dev/learn/extracting-state-logic-into-a-reducer), React documentation: when `useReducer` is enough
+- [Actions](actions.html): the messages a reducer answers
+- [Operations](operations.html): where the side effects go

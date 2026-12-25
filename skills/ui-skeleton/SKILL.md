@@ -20,12 +20,14 @@ Skeletons are loading placeholders that mimic the structure of upcoming contentâ
 
 2. **Progressive Disclosure**: Replace skeleton with real content as data loadsâ€”don't wait for everything. Partial content is better than full skeleton.
 
-3. **Reduce Perceived Latency**: Skeletons make waiting feel 30% shorter than spinners. Users process "content is coming" faster than "loading..."
+3. **Reduce Perceived Latency**: A preview of the layout can make a wait feel shorter than a spinner does. That is a bonus. What you can check is the space: nothing moves when the content arrives.
 
 ## Best Practices
 
 âœ… **DO**:
-- Match skeleton dimensions to actual content
+- Match skeleton dimensions to actual content: reuse the real row's class, and draw as many rows as the page size
+- Give each component that waits for data four states: loading, loaded, empty, error
+- Set `aria-hidden="true"` on the skeleton and `aria-busy="true"` on its region
 - Use subtle pulse/shimmer animation
 - Create component-specific skeletons (CardSkeleton, ListSkeleton)
 - Replace progressively as data arrives
@@ -35,7 +37,8 @@ Skeletons are loading placeholders that mimic the structure of upcoming contentâ
 - Use generic spinners where skeletons fit
 - Create skeletons that don't match final layout
 - Animate aggressively (distracting)
-- Show skeleton for fast-loading content (<200ms)
+- Flash a skeleton for fast-loading content (<200ms): delay its colour in CSS, and never `return null` while waiting
+- Swap rows that are already on screen for a skeleton during a refresh
 - Cause layout shift when content replaces skeleton
 
 ## Code Patterns
@@ -45,7 +48,7 @@ Skeletons are loading placeholders that mimic the structure of upcoming contentâ
 ```jsx
 // CardSkeleton.jsx
 const CardSkeleton = () => (
-  <div className="card-skeleton">
+  <div className="card-skeleton" aria-hidden="true">
     <div className="skeleton-image skeleton-pulse" />
     <div className="skeleton-content">
       <div className="skeleton-title skeleton-pulse" />
@@ -56,8 +59,9 @@ const CardSkeleton = () => (
 );
 
 // Usage with loading state
-const ProductCard = ({ product, loading }) => {
-  if (loading) return <CardSkeleton />;
+const ProductCard = ({ product, status }) => {
+  if (status === "loading") return <CardSkeleton />;
+  if (status === "error") return <LoadError />;
   return <Card product={product} />;
 };
 ```
@@ -65,15 +69,16 @@ const ProductCard = ({ product, loading }) => {
 ```css
 /* Skeleton animation */
 .skeleton-pulse {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
-  background-size: 200% 100%;
-  animation: pulse 1.5s infinite;
+  background: color-mix(in srgb, var(--font-color) 15%, var(--bg-color));
+  animation: wait 0s 200ms backwards; /* space at once, colour after 200ms */
 }
 
-@keyframes pulse {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-pulse { animation: wait 0s 200ms backwards, pulse 1s 200ms infinite alternate; }
 }
+
+@keyframes wait { from { opacity: 0; } }
+@keyframes pulse { to { opacity: 0.4; } }
 ```
 
 ### Avoid
@@ -103,8 +108,10 @@ const CardSkeleton = () => (
 
 - [ ] Skeleton matches final content structure
 - [ ] Subtle animation (not distracting)
-- [ ] No layout shift on content load
-- [ ] Used for content taking >200ms
+- [ ] No layout shift on content load: the Loading story is as tall as Default with a full page of rows
+- [ ] Stories exist for Default, Loading, Empty and Error
+- [ ] Space is taken at once, and the shape shows after 200ms
+- [ ] Pulse runs only under `prefers-reduced-motion: no-preference`
 - [ ] Component-specific (not generic)
 
 **Source**: `/docs/ui/skeleton.md`

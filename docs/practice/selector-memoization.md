@@ -19,12 +19,12 @@ What is the primary purpose of using reselect's createSelector?
    explanation="Option A is incorrect because createSelector does not handle persistence; that is done by middleware like redux-persist. Option C is incorrect because async actions are handled by redux-thunk or redux-saga, not selectors. Option D is incorrect because binding action creators is done by connect or useDispatch, not selectors. Option B correctly describes memoization: the selector runs only when its inputs change, preventing expensive recalculations on every state change."
  %}
 
-Which of the following will cause a memoized selector to recompute even if its input selectors return the same references?
+The todo list holds the same values as before, yet a memoized selector over it recomputes. Which of these can cause that?
 {% include quiz.html id="selector-memoization-2"
-   question="Which of the following will cause a memoized selector to recompute even if its input selectors return the same references?"
-   options="A|The state tree is deeply cloned but leaf values are unchanged;;B|A parent component re-renders due to a context change;;C|The selector's result function is invoked with different arguments;;D|The store is replaced with a new instance but has the same shape"
+   question="The todo list holds the same values as before, yet a memoized selector over it recomputes. Which of these can cause that?"
+   options="A|The state tree is deeply cloned but leaf values are unchanged;;B|A parent component re-renders due to a context change;;C|An action changes a different slice of the state;;D|The selector is called twice with the same state object"
    correct="A"
-   explanation="Option B is incorrect because a context change does not affect selector inputs unless the selector reads from context; selectors typically read from Redux state, not React context. Option C is incorrect because createSelector selectors do not take arguments; they receive the whole state as argument from connect/useSelector. Option D is incorrect because if the store instance changes but the state shape is identical, the input selectors will still return the same state reference (if the store replacement returns the same state object) – but typically a new store instance means a new state reference, so the selector would recompute; however, the question asks about input selectors returning the same references, which would not happen if the store is replaced. Option A is correct: if the state tree is deeply cloned, the input selectors (which typically return references to nested objects) will return new references, causing the memoized selector to recompute even if the leaf values are unchanged."
+   explanation="createSelector compares the results of its input selectors by reference, not by value. A deep clone gives every nested object a new reference, so the input selector returns a new list and the result function runs again. In options B and D the state is the same object, so the cached result is returned. In option C the root state is new, but the input selector still returns the same list."
  %}
 
 ## Related

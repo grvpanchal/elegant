@@ -1,7 +1,7 @@
 ---
 name: ui-molecule
 description: Atomic-design guidance for Molecules — functional groups of atoms (SearchBar = input + button + icon; FormField = label + input + error) with a single cohesive purpose. Use when authoring or reviewing components under ui/molecules, composing atoms, or deciding atom vs molecule vs organism.
-when_to_use: Creating or reviewing molecule-level components; deciding whether a component is a molecule vs. an organism (no store connection = molecule); composing atoms without recreating their functionality; keeping molecules purely presentational.
+when_to_use: Creating or reviewing molecule-level components; deciding whether a component is a molecule or an organism (one job, or a section people name); composing atoms without recreating their functionality; keeping molecules purely presentational.
 paths:
   - "**/ui/molecules/**/*.{jsx,tsx,vue,js,ts}"
   - "**/components/molecules/**/*"
@@ -28,7 +28,9 @@ Molecules are functional UI groups composed of multiple atoms working together f
 - Import and compose atoms from your atom library
 - Keep molecules under 100 lines of code
 - Handle layout/spacing between atoms
-- Communicate via callbacks (onSearch, onSubmit, onChange)
+- Communicate via callbacks that carry a value (`onSearch(text)`), never the raw DOM event
+- Keep the half-typed draft (or an open/closed flag) in local state; everything else arrives as props
+- Check blank and format here; leave duplicates, limits and permissions to state or the server
 - Maintain consistent atom usage across similar molecules
 
 ❌ **DON'T**:
@@ -43,27 +45,21 @@ Molecules are functional UI groups composed of multiple atoms working together f
 ### Recommended
 
 ```jsx
-// SearchBar.jsx - Molecule composing atoms
-import Input from '../atoms/Input';
-import Button from '../atoms/Button';
-import Icon from '../atoms/Icon';
+// ui/molecules/SearchBar/SearchBar.component.jsx - Molecule composing atoms
+import { useState } from 'react';
+import Input from '../../atoms/Input/Input.component';
+import Button from '../../atoms/Button/Button.component';
 
-const SearchBar = ({ value, onChange, onSearch, placeholder }) => {
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') onSearch(value);
-  };
+const SearchBar = ({ onSearch, placeholder }) => {
+  const [text, setText] = useState('');
+  const submit = (e) => { e.preventDefault(); onSearch(text.trim()); };
 
   return (
-    <div className="search-bar">
-      <Icon name="search" />
-      <Input
-        value={value}
-        onChange={onChange}
-        onKeyPress={handleKeyPress}
-        placeholder={placeholder}
-      />
-      <Button label="Search" onClick={() => onSearch(value)} />
-    </div>
+    <form onSubmit={submit}>
+      <Input name="Search" value={text} placeholder={placeholder}
+             onChange={(e) => setText(e.target.value)} />
+      <Button className="button primary" type="submit">Search</Button>
+    </form>
   );
 };
 ```
@@ -93,11 +89,12 @@ const SearchBar = ({ query, onQueryChange, onSearch }) => (
 
 ## Quality Gates
 
-- [ ] Composed of existing atoms (not recreating)
+- [ ] Composed of existing atoms (not recreating): no raw `input`, `button`, `select`, `textarea` or `a`
 - [ ] Single cohesive purpose
-- [ ] No state management connections
+- [ ] No state management connections: nothing imported from `state/`, `containers/` or `organisms/` except types
 - [ ] No data fetching
 - [ ] Handles layout between child atoms
 - [ ] Uses callbacks for communication
+- [ ] Atoms are wired together: a test finds the field by role and label, and both Enter and the button submit
 
 **Source**: `/docs/ui/molecule.md`

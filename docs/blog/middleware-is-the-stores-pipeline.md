@@ -80,8 +80,8 @@ middleware catches the function, so the reducer only ever sees plain actions.
 Because each stage wraps the next, the order you compose them in changes
 behaviour. Put a logger *before* the thunk and you log the raw function action;
 put it *after* and you log the plain actions the thunk dispatches — very different
-logs. Put crash reporting last so it wraps everything, and analytics where it can
-see the resolved actions. This is not incidental; `applyMiddleware(a, b, c)`
+logs. Put crash reporting first so it wraps everything, and analytics after the thunk,
+where it can see the resolved actions. This is not incidental; `applyMiddleware(a, b, c)`
 builds `a(b(c(reducer)))`, and reversing the arguments reverses who sees what
 first. The apply-middleware and middleware-order exercises make you feel this
 directly — the same three stages in a different order produce a different trace,

@@ -35,13 +35,13 @@ layout (`src/ui`, `src/state`, and the server/routing concerns).
 | [`ui-atomic-design`](./ui-atomic-design/SKILL.md) | The five-level component hierarchy (Atoms → Molecules → Organisms → Templates → Pages) as a shared vocabulary and folder convention. |
 | [`ui-atom`](./ui-atom/SKILL.md) | Atoms — the smallest single-purpose building blocks (buttons, inputs, icons, labels). |
 | [`ui-molecule`](./ui-molecule/SKILL.md) | Molecules — functional groups of atoms (SearchBar, FormField) with one cohesive purpose. |
-| [`ui-organism`](./ui-organism/SKILL.md) | Organisms — complex feature-level sections that compose molecules and connect to state. |
+| [`ui-organism`](./ui-organism/SKILL.md) | Organisms — whole sections that compose molecules and draw every state from props. |
 | [`ui-template`](./ui-template/SKILL.md) | Templates — page-level wireframes arranging organisms into layout slots, no data fetching. |
 | [`ui-skeleton`](./ui-skeleton/SKILL.md) | Skeleton loading placeholders that mirror final content and prevent layout shift. |
 | [`ui-component`](./ui-component/SKILL.md) | General component design — encapsulation, single-responsibility, props-in/events-out. |
 | [`ui-element`](./ui-element/SKILL.md) | Component vs Element vs DOM node, and custom-element registration. |
-| [`ui-dom`](./ui-dom/SKILL.md) | DOM manipulation essentials — querySelector, textContent vs innerHTML, fragment batching. |
-| [`ui-events`](./ui-events/SKILL.md) | DOM event handling — capture/bubble, delegation, preventDefault vs stopPropagation, cleanup. |
+| [`ui-dom`](./ui-dom/SKILL.md) | DOM access — output of state, refs vs querySelector, textContent vs innerHTML, layout reads before writes. |
+| [`ui-events`](./ui-events/SKILL.md) | Event design — payload per layer, bubbling, preventDefault vs stopPropagation, cleanup. |
 | [`ui-attributes`](./ui-attributes/SKILL.md) | HTML attribute semantics — boolean attributes, attribute-vs-property, `data-*`, ARIA. |
 | [`ui-props`](./ui-props/SKILL.md) | Component props design — read-only data, unidirectional flow, typed interfaces, defaults. |
 | [`ui-accessibility`](./ui-accessibility/SKILL.md) | Web accessibility — semantic HTML, ARIA, keyboard nav, focus management, WCAG POUR. |
@@ -72,11 +72,11 @@ layout (`src/ui`, `src/state`, and the server/routing concerns).
 | [`server-index-file`](./server-index-file/SKILL.md) | Index files as entry-point contracts — `index.html`, module resolution, `package.json` `main`. |
 | [`server-router`](./server-router/SKILL.md) | Client-side routing — route tables, dynamic segments, guards, lazy chunks, scroll/focus. |
 | [`server-links`](./server-links/SKILL.md) | Links — link-vs-button semantics, router navigation, `rel` safety, prefetching, `aria-current`. |
-| [`server-forms`](./server-forms/SKILL.md) | Forms — controlled inputs, validation strategy, submit guards, accessible error messaging. |
+| [`server-forms`](./server-forms/SKILL.md) | Forms — shared field names, validation on submit and on the server, accessible error messages. |
 | [`server-ssr`](./server-ssr/SKILL.md) | Server-Side Rendering — HTML generation, hydration, prefetching, mismatch debugging. |
-| [`server-ssg`](./server-ssg/SKILL.md) | Static Site Generation — build-time pre-rendering, getStaticPaths, ISR revalidation. |
+| [`server-ssg`](./server-ssg/SKILL.md) | Static Site Generation — build-time pre-rendering, static paths, how old a page may get. |
 | [`server-seo`](./server-seo/SKILL.md) | Technical SEO — per-route metadata, Open Graph, JSON-LD, canonicals, sitemaps, Core Web Vitals. |
-| [`server-app-shell`](./server-app-shell/SKILL.md) | App Shell architecture — cached skeleton served via Service Worker, offline fallbacks. |
+| [`server-app-shell`](./server-app-shell/SKILL.md) | App Shell — what every route shares: providers, header, error and loading boundaries. |
 | [`server-pwa`](./server-pwa/SKILL.md) | Progressive Web Apps — manifest and icons, service-worker lifecycle, cache strategies, push. |
 | [`server-images`](./server-images/SKILL.md) | Image optimisation — responsive `srcset`/`sizes`, `<picture>` formats, lazy loading, LCP/CLS. |
 | [`server-localization`](./server-localization/SKILL.md) | Localization — translation catalogues, ICU plurals, `Intl` formatting, RTL, locale bundles. |
@@ -84,8 +84,8 @@ layout (`src/ui`, `src/state`, and the server/routing concerns).
 | [`server-authentication`](./server-authentication/SKILL.md) | Authentication — JWT access+refresh flows, secure storage, route guards. |
 | [`server-session`](./server-session/SKILL.md) | Sessions — cookie vs token sessions, `httpOnly`/`SameSite` attributes, timeouts, rotation. |
 | [`server-proxy`](./server-proxy/SKILL.md) | Proxy configuration — dev-server proxies for CORS and production reverse proxies. |
-| [`server-protocol`](./server-protocol/SKILL.md) | HTTPS/TLS guidance — mandatory HTTPS, HSTS, certs, security headers. |
-| [`server-mfe`](./server-mfe/SKILL.md) | Micro-frontend architecture — independently deployable modules, shared runtimes, event bus. |
+| [`server-protocol`](./server-protocol/SKILL.md) | Protocols — HTTP, SSE or WebSocket, methods, cache and security headers, HTTPS. |
+| [`server-mfe`](./server-mfe/SKILL.md) | Micro-frontend architecture — independently deployable modules, shared runtimes, versioned contracts. |
 | [`server-widget`](./server-widget/SKILL.md) | Widgets — embeddable self-contained UI, style isolation, embed snippet, versioned public API. |
 
 ## Using these skills

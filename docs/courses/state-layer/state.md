@@ -12,28 +12,31 @@ insight: "State is the memory of your application. The first design decision is 
 
 ## Four homes for a value
 
-The [State]({{ '/state/state.html' | relative_url }}) doc names three kinds of state, and the `state-state` skill adds a fourth:
+The [State]({{ '/state/state.html' | relative_url }}) doc and the `state-state` skill give a changing value one of four homes:
 
 - **Local** state belongs to one component: an input's value, or whether a dropdown is open.
-- **Global** state is shared across unrelated components or routes: the signed-in user, the theme, a cart. This is what the store is for.
+- **Global** (shared) state is needed by several containers: the signed-in user, the theme, a cart. This is what the store is for.
 - **Server** state is data fetched from an API that has to stay in sync, which brings loading, caching and stale copies with it.
 - **URL** state is shareable and bookmarkable: the page, the filters, the sort order.
 
-The skill's decision tree is short enough to paste into a prompt. If unrelated components need the value, it is global. Otherwise, if it comes from an API, it is server state. Otherwise, if it should survive a shared link, it goes in the URL. Anything left is local.
+A value you can compute has no home, because it is never stored.
+
+The skill's decision tree is short enough to paste into a prompt. Take the first yes and stop. Can it be computed? Derive it. Does the server own it? Keep one copy, with its loading and error state. Should a reload, a shared link or the Back button restore it? Put it in the URL. Do several containers need it? Give it a slice. Anything left is local. Sharing comes late on purpose: API data is usually needed in several places, so if you ask about sharing first, every response looks like shared state.
 
 ## What the templates chose
 
-Open `templates/chota-react-redux/src/state/` to see those decisions made. `rootReducer.js` combines three slices: `todo`, `filters` and `config`. The todo slice's initial state (`todo/todo.initial.js`) holds `todoItems` with its lifecycle flags `isLoading`, `isActionLoading`, `isContentLoading` and `error`. That is server state, stored next to its loading and error flags. The visibility filter gets its own `filters` slice because the filter buttons and the list both read it. If the filtered view had to survive a refresh or a shared link, the decision tree would send it to the URL instead.
+Open `templates/chota-react-saga/src/state/` to see those decisions made. `rootReducer.js` combines three slices: `todo`, `filters` and `config`. The todo slice's initial state (`todo/todo.initial.js`) holds `todoItems` with its lifecycle flags `isLoading`, `isActionLoading`, `isContentLoading` and `error`. That is server state, stored next to its loading and error flags. In `chota-react-redux` the same field has no API behind it, so there the store owns the list. The visibility filter gets its own `filters` slice because the filter buttons and the list both read it. If the filtered view had to survive a refresh or a shared link, the decision tree would send it to the URL instead.
 
-## The three mistakes agents make
+## The four mistakes agents make
 
 The doc's Common Mistakes are what an agent writes when nobody steers it:
 
-1. **Storing derived data.** It keeps `itemCount` beside `items` and updates both. Compute `items.length` instead: with a single source of truth, the two can never drift apart.
-2. **Mutating state directly.** It writes `user.age = 31; setUser(user)`. React and most state libraries detect a change by comparing references, so this update silently disappears.
-3. **Putting everything in global state.** It adds `modal1Open`, `dropdown1Expanded` and `inputFocused` to the store. Every subscriber now re-renders, and every component becomes harder to reuse.
+1. **A slice field for one component's business.** It adds `isDeleteDialogOpen` to the store, and the dialog is still open when the user comes back.
+2. **An effect that keeps a copy in step.** It stores the filtered list beside the full one. Compute it instead, and the two can never drift apart.
+3. **One entity in two caches.** It fetches with a query library, then copies the response into a slice.
+4. **A prop copied into state.** It seeds a draft from a prop and adds an effect to notice when the prop changes.
 
-The second mistake is why the practice question has you clone data at the store's edge. When data comes from outside, copy it once on the way in, and never keep a reference that other code can still mutate.
+Wherever a value lives, replace it instead of changing it in place, because React and Redux compare references. That is why the practice question has you clone data at the store's edge. When data comes from outside, copy it once on the way in, and never keep a reference that other code can still mutate.
 
 ## Brief an agent with it
 

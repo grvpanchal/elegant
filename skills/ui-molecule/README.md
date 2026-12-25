@@ -8,7 +8,7 @@ Atomic-design guidance for Molecules — functional groups of atoms (SearchBar =
 
 ## When to use
 
-Creating or reviewing molecule-level components; deciding whether a component is a molecule vs. an organism (no store connection = molecule); composing atoms without recreating their functionality; keeping molecules purely presentational.
+Creating or reviewing molecule-level components; deciding whether a component is a molecule or an organism (one job, or a section people name); composing atoms without recreating their functionality; keeping molecules purely presentational.
 
 ## Install
 

@@ -87,7 +87,7 @@ serving **HTML with `no-cache`** so it always revalidates. A deploy changes the
 asset filenames, the fresh HTML references the new names, and users get the update
 instantly *and* keep every unchanged asset from cache. The contract is only
 dangerous when you sign it by accident; sign it deliberately — long for hashed
-assets, revalidate for HTML, `no-store` for anything private — and caching becomes
-pure upside. The cache-headers-basics exercise walks through choosing the right
+assets, revalidate for HTML, `private, no-cache` for one user's data and `no-store` when
+it is sensitive — and caching becomes pure upside. The cache-headers-basics exercise walks through choosing the right
 clause per resource type, which is where this stops being header trivia and becomes
 a deploy strategy.

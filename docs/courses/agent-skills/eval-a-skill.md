@@ -30,13 +30,14 @@ The [Operations]({{ '/state/operations.html' | relative_url }}) doc puts it in o
 line: reducers are the *what*, operations are the *how*. Every `await` and
 `try/catch` moves into operations, so reducers stay pure. The `state-operations`
 skill adds explicit loading, success and error tracking, optimistic updates with
-rollback, debouncing, and cancellation — and its quality gates include "race
-conditions handled" and "request cancellation on unmount".
+rollback, debouncing, and a choice of what a second call does — and its quality
+gates include "race conditions handled" and "each write tested with two
+overlapping calls".
 
-The doc's common mistakes are ready-made cases: API calls inside reducers, not
-cancelling when the component unmounts, and catching errors but never
-dispatching the FAIL action. Each one is checkable by running the agent's output
-against tests, as the bank's coding questions do. One possible case shape:
+The doc's common mistakes are ready-made cases: `takeLatest` copied onto a
+write, a `catch` that logs and never dispatches the error action, and a toast
+opened from inside the operation. Each one is checkable by running the agent's
+output against tests, as the bank's coding questions do. One possible case shape:
 
 ```json
 {"id": "fail-dispatched",

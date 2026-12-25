@@ -1,7 +1,7 @@
 ---
 name: ui-dom
-description: DOM manipulation essentials — querySelector, textContent vs innerHTML (XSS risk), DocumentFragment batching to avoid reflow, and why direct DOM mutation inside React/Vue breaks reconciliation. Use when writing vanilla JS helpers, deciding between refs and querySelector, or debugging framework-vs-DOM conflicts.
-when_to_use: Writing vanilla-JS DOM code; batching inserts via DocumentFragment; using refs instead of querySelector inside React/Vue; avoiding innerHTML with untrusted input; understanding HTML source vs live DOM.
+description: DOM access rules — the DOM is output of state, refs vs querySelector, textContent vs innerHTML (XSS risk), reading layout before writing it, and why direct DOM mutation inside React/Vue breaks reconciliation. Use when writing vanilla JS helpers, deciding between refs and querySelector, or debugging framework-vs-DOM conflicts.
+when_to_use: Writing vanilla-JS DOM code; separating layout reads from writes; using refs instead of querySelector inside React/Vue; avoiding innerHTML with untrusted input; understanding HTML source vs live DOM.
 paths:
   - "**/components/**/*.{jsx,tsx,vue,js,ts}"
   - "**/ui/**/*.{jsx,tsx,vue,js,ts}"
@@ -17,24 +17,24 @@ The DOM (Document Object Model) is the browser's in-memory tree structure repres
 
 1. **HTML vs DOM**: HTML is source code; DOM is the running program. "View Source" shows HTML, "Inspect Element" shows current DOM (which frameworks like React heavily modify).
 
-2. **Live Updates**: DOM changes immediately reflect on screen. Modify `element.textContent` and users see the change instantly.
+2. **Output, not source of truth**: In a component app, state decides what the DOM holds and the framework writes it. A framework compares a render with its own previous render, not with the page, so a manual change survives by accident, disappears later, or makes React throw.
 
 3. **Tree Structure**: DOM mirrors HTML nesting—elements have parents, children, siblings. Traversal follows this tree.
 
 ## Best Practices
 
 ✅ **DO**:
-- Use `querySelector`/`querySelectorAll` for selection
+- In a component, take a node from a ref or the event target; keep `querySelector` for code with no framework and for tests
 - Prefer `textContent` over `innerHTML` for text (security)
-- Batch DOM operations to minimize reflows
-- Use document fragments for multiple insertions
-- Let frameworks handle DOM when using React/Vue/Angular
+- Do all layout reads first, then all writes; the browser already batches the writes
+- Keep writes outside the root (the class on `body`) in one container that follows state, like `ConfigContainer`
+- Limit real DOM access to focus, scroll, measurement, portals and third-party widgets in an empty element
 
 ❌ **DON'T**:
 - Directly manipulate DOM when using frameworks (breaks reconciliation)
-- Use `innerHTML` with user input (XSS vulnerability)
-- Read layout properties in loops (causes reflows)
-- Forget that DOM operations are expensive
+- Use `innerHTML`, `dangerouslySetInnerHTML`, `v-html` or `unsafeHTML` with unsanitised input (XSS vulnerability)
+- Read layout properties in a loop that also writes (one forced layout per pass)
+- Read the DOM for something the store or props already know
 - Mix framework virtual DOM with direct DOM manipulation
 
 ## Code Patterns
@@ -63,7 +63,7 @@ newDiv.textContent = 'Hello';
 newDiv.className = 'card';
 parent.appendChild(newDiv);
 
-// Efficient batch insertion
+// Build off-screen, insert once (plain appends in a loop also cost one layout)
 const fragment = document.createDocumentFragment();
 items.forEach(item => {
   const li = document.createElement('li');
@@ -88,7 +88,7 @@ const MyComponent = () => {
 };
 
 // ❌ WRONG in React
-document.querySelector('.my-input').value = 'text';  // Breaks React!
+document.querySelector('.my-input').value = 'text';  // State never learns about it
 
 // ✅ CORRECT in React
 const [value, setValue] = useState('');
@@ -106,8 +106,8 @@ const [value, setValue] = useState('');
 
 - [ ] Let frameworks manage DOM when using them
 - [ ] Use refs for necessary direct DOM access
-- [ ] Batch operations for performance
-- [ ] Avoid innerHTML with untrusted content
-- [ ] Understand virtual DOM vs real DOM
+- [ ] No layout read inside a loop that writes
+- [ ] No innerHTML, dangerouslySetInnerHTML, v-html or unsafeHTML without a sanitiser on that line
+- [ ] `grep -rnE "document\.|querySelector|[iI]nnerHTML" src` (tests excluded) lists only the mount, `ConfigContainer` and exits with a stated reason
 
 **Source**: `/docs/ui/dom.md`

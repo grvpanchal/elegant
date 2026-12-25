@@ -64,8 +64,8 @@ export function FormField({ label, id, error, ...inputProps }) {
   return (
     <div className="field">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} aria-invalid={!!error} {...inputProps} />
-      {error && <span className="field__error">{error}</span>}
+      <Input id={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} {...inputProps} />
+      {error && <span id={`${id}-error`} className="field__error">{error}</span>}
     </div>
   );
 }

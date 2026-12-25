@@ -47,7 +47,7 @@ export default function Image({ src, alt, width, height, sizes = "100vw", priori
       height={height}
       style={{ aspectRatio: `${width} / ${height}`, width: "100%", height: "auto" }}
       loading={priority ? "eager" : "lazy"}
-      fetchpriority={priority ? "high" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       decoding="async"
     />
   );

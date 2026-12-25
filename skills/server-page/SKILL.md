@@ -1,9 +1,9 @@
 ---
 name: server-page
-description: Page components — the thin route-level composition layer that binds a route to a layout template and the containers it hosts. In the elegant SPA templates a page is pure composition (no data fetching); in a Next.js app it additionally invokes getServerSideProps/getStaticProps. Use when creating a new route, composing containers inside a layout, or reviewing whether a page is doing template-level work it shouldn't.
-when_to_use: Adding a new route/page file; composing containers inside a layout template; (Next.js only) deciding between getServerSideProps, getStaticProps, and ISR; keeping pages thin and templates dumb.
+description: Page components — the thin route-level composition layer that binds a route to a layout template and the containers it hosts. In the elegant SPA templates a page is pure composition (no data fetching); in a Next.js App Router page it also awaits params, sets the metadata and answers notFound(). Use when creating a new route, composing containers inside a layout, or reviewing whether a page is doing template-level work it shouldn't.
+when_to_use: Adding a new route/page file; composing containers inside a layout template; setting the title and the not-found answer for a route; reading path parameters and passing them to containers; keeping pages thin and templates dumb.
 paths:
-  - "**/pages/**/*.{jsx,tsx,vue}"
+  - "**/{pages,views}/**/*.{js,jsx,ts,tsx,vue}"
   - "**/app/**/*.{jsx,tsx}"
 ---
 
@@ -11,7 +11,7 @@ paths:
 
 ## What is a Page?
 
-A page is the thin composition layer that maps a route to a layout template and the containers that fill it. In the elegant SPA templates a page composes containers inside a layout — it does **not** fetch data (the templates are client-side SPAs with no `getServerSideProps`/`getStaticProps`); state reaches the UI through containers. In a Next.js app, a page additionally becomes the data-fetching boundary (`getServerSideProps`/`getStaticProps`) — the pattern below covers both.
+A page is the thin composition layer that maps a route to a layout template and the containers that fill it. In the elegant SPA templates a page composes containers inside a layout — it does **not** fetch data; state reaches the UI through containers. (`HomePage` in `chota-angular-ngrx` dispatches its load action itself: an exception, not the pattern.) In a Next.js app a page also awaits the record that decides its title or its 404.
 
 ```jsx
 // src/pages/index.jsx (elegant SPA) — route-level composition of containers in a layout
@@ -35,14 +35,14 @@ export default function HomePage() {
 
 1. **Template + Containers = Page**: Templates define structure (slots/layout); pages fill those slots with containers (elegant SPA) or fetched data (Next.js). Same template, different pages.
 
-2. **Data Fetching Boundary (Next.js)**: In a Next.js app, pages are where `getServerSideProps`/`getStaticProps` live — pages fetch, templates render. The elegant SPA templates have no such hooks; data flows in via containers instead.
+2. **Data Fetching Boundary (Next.js)**: In the App Router the page is an async component: `await params`, load the record, call `notFound()` when it is missing, export `generateMetadata`. `getServerSideProps` and `getStaticProps` belong to the older `pages/` directory. Never mix the two. In the elegant SPA templates data flows in via containers instead.
 
-3. **Route Mapping**: Pages correspond to URLs. `/products/[id].js` creates pages for `/products/1`, `/products/2`, etc.
+3. **Route Mapping**: One page file serves every URL its pattern matches, and in a client-side router it stays mounted when only the parameter changes. Only the page reads path parameters; it passes them down as props, with `key={id}` on the container.
 
 ## Best Practices
 
 ✅ **DO**:
-- Keep pages thin—data fetching + template composition
+- Keep pages thin: read the path parameters, choose the template, place the containers
 - Use appropriate rendering strategy (SSR/SSG/ISR) per page
 - Handle 404/error cases in data fetching
 - Pass only needed props to templates
@@ -50,109 +50,65 @@ export default function HomePage() {
 
 ❌ **DON'T**:
 - Put complex UI logic in pages (that's template's job)
-- Fetch data in templates (fetch in pages)
+- Fetch data in templates, or use state and store hooks in pages (that's a container's job)
 - Duplicate template code across pages
 - Ignore SEO metadata (title, description)
 - Mix rendering strategies inappropriately
 
 ## Code Patterns
 
-### Page with SSR
+### Page in the elegant templates
 
 ```jsx
-// pages/products/[id].js
-import ProductTemplate from '@/templates/ProductTemplate';
-import { fetchProduct, fetchRelated } from '@/services/productService';
+// src/pages/TodoPage.jsx
+import { useParams } from 'react-router';
+import Layout from '../ui/templates/Layout/Layout.component';
+import TodoContainer from '../containers/TodoContainer';
 
-export default function ProductPage({ product, relatedProducts }) {
+export default function TodoPage() {
+  const { todoId } = useParams(); // a string; React Router keeps this page mounted
   return (
-    <ProductTemplate
-      product={product}
-      relatedProducts={relatedProducts}
-    />
-  );
-}
-
-export async function getServerSideProps({ params, res }) {
-  const product = await fetchProduct(params.id);
-  
-  if (!product) {
-    return { notFound: true };
-  }
-  
-  // Cache for 60 seconds
-  res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate');
-  
-  const relatedProducts = await fetchRelated(product.categoryId);
-  
-  return {
-    props: { product, relatedProducts }
-  };
-}
-```
-
-### Page with SSG + ISR
-
-```jsx
-// pages/blog/[slug].js
-import BlogTemplate from '@/templates/BlogTemplate';
-
-export default function BlogPostPage({ post, author }) {
-  return (
-    <BlogTemplate
-      post={post}
-      author={author}
-    />
-  );
-}
-
-export async function getStaticProps({ params }) {
-  const post = await fetchPost(params.slug);
-  const author = await fetchAuthor(post.authorId);
-  
-  return {
-    props: { post, author },
-    revalidate: 300  // Revalidate every 5 minutes
-  };
-}
-
-export async function getStaticPaths() {
-  const posts = await fetchRecentPosts(100);
-  
-  return {
-    paths: posts.map(post => ({ params: { slug: post.slug } })),
-    fallback: 'blocking'
-  };
-}
-```
-
-### SEO Metadata
-
-```jsx
-// pages/products/[id].js
-import Head from 'next/head';
-
-export default function ProductPage({ product }) {
-  return (
-    <>
-      <Head>
-        <title>{product.name} | My Store</title>
-        <meta name="description" content={product.description} />
-        <meta property="og:image" content={product.imageUrl} />
-      </Head>
-      <ProductTemplate product={product} />
-    </>
+    <Layout>
+      <TodoContainer key={todoId} todoId={todoId} />
+    </Layout>
   );
 }
 ```
+
+### Page in Next.js (App Router)
+
+```jsx
+// app/products/[id]/page.jsx
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
+import ProductTemplate from '@/ui/templates/ProductTemplate';
+import { fetchProduct } from '@/services/productService';
+
+const getProduct = cache(fetchProduct); // one load for the title and the body
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  return { title: product?.name ?? 'Not found', description: product?.description };
+}
+
+export default async function ProductPage({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  if (!product) notFound();
+  return <ProductTemplate product={product} />;
+}
+```
+
+Add `generateStaticParams` when the paths are known at build time. See `server-ssg` for how old such a page may get, and `server-ssr` for what may cross to the browser.
 
 ## Template vs Page
 
 | Template | Page |
 |----------|------|
 | Reusable layout | Specific instance |
-| Receives props | Fetches data |
-| No data fetching | `getServerSideProps`/`getStaticProps` |
+| Receives props | Reads path parameters, places containers |
+| No data fetching | Next.js: awaits the record behind its title or 404 |
 | Structure-focused | Content-focused |
 | `ProductTemplate` | `/products/iphone-15` |
 
@@ -165,10 +121,11 @@ export default function ProductPage({ product }) {
 
 ## Quality Gates
 
-- [ ] Pages fetch data, templates render
+- [ ] No state, store hook or request in a page: `grep -rnE "use(State|Effect|Selector|Dispatch)|fetch\(" src/pages` prints nothing
+- [ ] Following a link from one id to another changes the title, the content and the request
 - [ ] Appropriate rendering strategy chosen
-- [ ] 404/error cases handled
-- [ ] SEO metadata included
+- [ ] 404/error cases handled, and "not found" never shows while loading
+- [ ] Every page sets its own title (one string) and description
 - [ ] Props are minimal and focused
 
 **Source**: `/docs/server/page.md`

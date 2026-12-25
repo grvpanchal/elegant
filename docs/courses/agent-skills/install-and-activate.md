@@ -41,10 +41,9 @@ paths:
 In `templates/chota-react-redux` a feature's reducer lives at
 `src/state/todo/todo.reducer.js`, beside `todo.actions.js` and
 `todo.selectors.js`. It matches the first glob. So does every file in that
-folder — and `state-store` and `state-operations` declare the same
-`**/state/**` pattern. Editing one reducer can surface three state skills. That
-is fine: paths make skills *candidates*; each description says which one
-applies.
+folder — and all nine state skills declare the same `**/state/**` pattern.
+Editing one reducer can surface every one of them. That is fine: paths make
+skills *candidates*; each description says which one applies.
 
 The reverse case is the one that bites. If your project keeps reducers
 somewhere none of those globs reach, the skill never surfaces on its own. Name
@@ -52,9 +51,9 @@ it in the prompt instead.
 
 ## What the skill encodes
 
-The [Reducer]({{ '/state/reducer.html' | relative_url }}) doc calls reducers the
-"laws of physics" of your state: given the same state and action, you always
-get the same result. The skill turns that into three principles — pure
+The [Reducer]({{ '/state/reducer.html' | relative_url }}) doc defines a reducer
+as a pure function: given the same state and action, you always get the same
+result. The skill turns that into three principles — pure
 functions (no API calls, no `Date.now()`, no `Math.random()`), immutable
 updates, and returning current state for unknown actions. Purity is what makes
 the next step possible: a reducer can be graded by a script, with no browser and

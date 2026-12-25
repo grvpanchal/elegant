@@ -73,8 +73,9 @@ regresses, which is the only time you want to be interrupted.
 The practical rule that keeps you honest: query by what a *user* perceives — role,
 label, visible text — not by test ids, class names, or component internals. That is why
 testing-library's `getByRole`/`getByText` are designed the way they are: they nudge you
-toward behaviour and away from implementation, and as a bonus, `getByRole` fails if the
-element is not accessible, so a behaviour test quietly checks accessibility too. There
+toward behaviour and away from implementation, and as a bonus, `getByRole` with
+a name fails if the role or the name is missing, so a behaviour test quietly checks part of
+accessibility too. It does not check the keyboard: `<h1 role="button">` still matches. There
 is one honest exception — a pure function has no "implementation vs behaviour"
 distinction, so testing a reducer's return value directly is behaviour testing. But for
 components, assert on the rendered result and the user interaction, never the internal

@@ -24,7 +24,7 @@ In Vue 3, how do you declare a prop that is required and of type String?
    question="In Vue 3, how do you declare a prop that is required and of type String?"
    options="A|props: { name: String };;B|props: { name: { type: String, required: true } };;C|props: ['name'];;D|props: { name: { required: true, validator: (v) => typeof v === 'string' } }"
    correct="B"
-   explanation="Option A lacks the required flag, making the prop optional. Option C only declares the prop as an optional string without requiring it. Option D uses a validator to check the type but does not set required: true, so the prop remains optional. Only B explicitly sets both type and required."
+   explanation="Option A lacks the required flag, making the prop optional. Option C declares only a name, with no type and no required flag. Option D is required, but it checks the value with a validator and never declares a type. Only B explicitly sets both type and required."
  %}
 
 ## Related

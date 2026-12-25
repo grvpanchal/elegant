@@ -86,11 +86,11 @@ function* loadUser(action) {
   }
 }
 
-// takeLatest auto-cancels an in-flight load when a newer one starts
+// takeLatest drops the older load when a newer one starts
 function* watch() { yield takeLatest("USER_LOAD", loadUser); }
 ```
 
-`takeLatest` alone — cancel the previous request when a new one arrives — is
+`takeLatest` alone — ignore the previous load when a new one arrives — is
 tedious to hand-roll in a thunk and one word in a saga. That is the kind of
 problem sagas exist for.
 

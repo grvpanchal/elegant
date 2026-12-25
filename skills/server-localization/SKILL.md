@@ -16,7 +16,7 @@ Internationalization (i18n) is the one-time engineering work that makes an app *
 
 ## Key Principles
 
-1. **Keys, Not Strings**: Components reference `t('buttonSave')`, never the literal `"Save"`. The catalogue is data; the code is locale-agnostic. A fallback chain (`es-MX → es → en`) keeps a missing key from blanking the UI.
+1. **Keys, Not Strings**: Containers look up `buttonSave` and pass the finished text down; components never hold the literal `"Save"`. The catalogue is data; the code is locale-agnostic. A fallback chain (`es-MX → es → en`) keeps a missing key from blanking the UI.
 
 2. **Delegate Formatting to `Intl`**: Plural categories, date order, decimal separators, and currency placement differ per locale and are already encoded in CLDR. `Intl.PluralRules`, `DateTimeFormat`, `NumberFormat`, and `RelativeTimeFormat` know them — hand-rolled logic encodes English assumptions.
 
@@ -47,21 +47,20 @@ Internationalization (i18n) is the one-time engineering work that makes an app *
 ### Catalogue with Interpolation and Plurals
 
 ```javascript
-// locales/en.json — flat or namespaced keys; keep the shape identical per locale
+// locales/en.json — ICU messages: plurals stay inside one key, so every locale has the same keys
 {
   "buttonSave": "Save",
   "welcome": "Welcome, {name}!",
-  "itemsCount_one": "{count} item",
-  "itemsCount_other": "{count} items"
+  "itemsCount": "{count, plural, one {# item} other {# items}}"
 }
 ```
 
 ```javascript
-// ru.json needs three forms; ja.json needs one. Same key, different categories.
-{ "itemsCount_one": "{count} товар", "itemsCount_few": "{count} товара", "itemsCount_many": "{count} товаров" }
+// ru.json needs four forms ("other" covers fractions, and ICU requires it); ja.json needs one.
+{ "itemsCount": "{count, plural, one {# товар} few {# товара} many {# товаров} other {# товара}}" }
 ```
 
-Never branch on `count` in the component — let the library (i18next, FormatJS) or `Intl.PluralRules` pick the category.
+Never branch on `count` in the component — let the library or `Intl.PluralRules` pick the category. Russian `one` also covers 21 and 31, so keep the `#` in it. Use one syntax per project: i18next's own is `{{count}}` with `itemsCount_one`/`_other` keys, and it prints `{count}` literally.
 
 ### Locale-Aware Formatting
 
@@ -69,8 +68,8 @@ Never branch on `count` in the component — let the library (i18next, FormatJS)
 export const formatMoney = (locale, currency, amount) =>
   new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
 
-export const formatDate = (locale, date) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(date);
+export const formatDate = (locale, timeZone, date) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone }).format(date);
 
 export const pluralKey = (locale, count) =>
   new Intl.PluralRules(locale).select(count); // "one" | "few" | "many" | "other"
@@ -78,7 +77,7 @@ export const pluralKey = (locale, count) =>
 // en-US → "$1,234.56" | de-DE + EUR → "1.234,56 €" | ja-JP + JPY → "￥1,235"
 ```
 
-Pass `currency` explicitly as data — it is a property of the price, not of the user's language.
+Pass `currency` explicitly as data — it is a property of the price, not of the user's language. Pass `timeZone` too, or server and browser print different dates.
 
 ### RTL-Safe CSS
 
@@ -99,16 +98,15 @@ Pass `currency` explicitly as data — it is a property of the price, not of the
 const SUPPORTED = ["en", "es", "ja", "ar"];
 
 export function detectLocale() {
-  const fromUrl = new URLSearchParams(location.search).get("lang");
+  const fromUrl = location.pathname.split("/")[1]; // /es/about
   const saved = localStorage.getItem("lang");
   const nav = (navigator.language || "en").split("-")[0];
   return [fromUrl, saved, navigator.language, nav].find((l) => SUPPORTED.includes(l)) ?? "en";
 }
 
-export async function loadCatalogue(locale) {
-  const mod = await import(`../constants/translations/${locale.toUpperCase()}.js`);
-  return mod.default; // one network chunk per locale, cached by the CDN
-}
+// Name each loader: a template-string import also bundles EN.test.js from the same folder.
+const loaders = { en: () => import("../constants/translations/EN.js") /* , es, ja, ar */ };
+export const loadCatalogue = async (locale) => (await loaders[locale]()).default;
 ```
 
 ### In the elegant templates
@@ -124,7 +122,7 @@ export default EN;
 const intialConfigState = { name: "Todo App", lang: "en", themeMode: "light", theme: "light" };
 ```
 
-Language selection therefore lives in state — a container dispatches `updateConfig({ lang: "es" })` and reads `state.config.lang`, exactly like the theme toggle in `SiteHeaderContainer.jsx`. Be honest about the ceiling: **the templates ship only `EN.js`, with no i18n library, no plural rules, no `Intl` formatting, and no RTL wiring** (`EN.test.js` just asserts two keys). Everything above — ICU plurals, `Intl` formatters, `dir="rtl"`, lazy locale chunks, `hreflang` — is guidance for growing past that starting point.
+Neither is connected yet: only `EN.test.js` imports the catalogue, no component reads `config.lang`, and `TodoList.component.jsx` types "Save" and "Add" itself. So `updateConfig({ lang: "es" })` changes state and nothing on screen. Be honest about the ceiling: **the templates ship only `EN.js`, with no i18n library, no plural rules, no `Intl` formatting, and no RTL wiring** (`EN.test.js` just asserts two keys). Everything above — ICU plurals, `Intl` formatters, `dir="rtl"`, lazy locale chunks, `hreflang` — is guidance for growing past that starting point.
 
 When you do grow it: resolve strings in the **container**, pass finished text down as `data`, and keep `src/ui/**` purely presentational. Components should receive `saveLabel`, not call a `t()` that reaches into a store.
 
@@ -134,12 +132,13 @@ When you do grow it: resolve strings in the **container**, pass finished text do
 - **Container** (Server) - Resolves translations and passes text down as props
 - **Theme** (UI) - Same config slice, same switcher pattern
 - **SSR** (Server) - Detect locale before render to avoid a wrong-language flash
-- **SEO** (Server) - `hreflang` + per-locale URLs prevent duplicate-content dilution
+- **SEO** (Server) - `hreflang` + per-locale URLs lead searchers to the version in their language
 - **Accessibility** (UI) - `lang`/`dir` attributes drive screen-reader pronunciation
 
 ## Quality Gates
 
-- [ ] No user-visible string literals left in components
+- [ ] No user-visible string literals left in components or in state (ids and error codes only)
+- [ ] With a bracketed test catalogue (`[Save ~~~~~]`), no text on screen lacks its brackets
 - [ ] Catalogues share an identical key shape; a fallback locale is configured
 - [ ] Counts render via CLDR plural categories, not `count === 1`
 - [ ] Dates/numbers/currency go through `Intl` with the active locale

@@ -25,6 +25,8 @@ Or copy the [`server-api/`](.) folder into your agent's skills directory.
 Agents surface this skill when editing files matching:
 
 - `**/api/**/*.{js,ts}`
+- `**/utils/api*.{js,ts}`
+- `**/*.service.ts`
 - `**/services/**/*.{js,ts}`
 - `**/*Service*.{js,ts}`
 - `**/*Api*.{js,ts}`

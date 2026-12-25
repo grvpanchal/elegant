@@ -22,7 +22,8 @@ to defend the answer.
 **Who reads it?** If the answer is one component and its children, it is
 component state and it should stay there. The reflex to lift everything into a
 global store is the single most common cause of applications that are slow for
-no visible reason: every consumer re-renders on every change to anything.
+no visible reason: every consumer's selector runs on every change to anything,
+and one that builds a new object re-renders its component each time.
 
 **Who writes it, and when?** A value written by exactly one interaction is
 simpler than one written from three places. If you find three writers, look for
@@ -45,10 +46,11 @@ error, a time it was fetched, a staleness policy and a revalidation strategy.
 semantics yourself, in every feature, slightly differently.
 
 The Redux-family answer is the request / success / fail
-[action](../state/actions.html) triple with the fetch living in middleware —
-a thunk, a saga, an NgRx effect. That is a fine pattern and it is what the
-`chota-*` templates implement, precisely because it makes the cache semantics
-explicit rather than implicit. What matters is that you *have* the pattern and
+[action](../state/actions.html) triple with the fetch living in an
+[operation](../state/operations.html) — a thunk, a saga, an NgRx effect. That is
+a fine pattern and it is what the templates that call an API implement,
+precisely because it makes the cache semantics explicit rather than implicit.
+What matters is that you *have* the pattern and
 apply it uniformly: one shape for "in flight", one for "failed", one for
 "loaded and stale".
 
@@ -58,8 +60,9 @@ are both true and nobody knows what the screen should say.
 
 ## Shape the state for writing, select it for reading
 
-Store data the way it arrives and the way it is written — normalised, keyed by
-id, one source of truth per entity. Then use
+Store data the way it is written, with one source of truth per entity. An array
+is fine for a list shown in one place. Once the same record appears in two,
+normalise it into a table keyed by id. Then use
 [selectors](../state/selectors.html) to build the shape each screen actually
 wants.
 
@@ -97,7 +100,8 @@ it is the only reason your UI knows the difference between "still loading" and
 The `chota-*` templates exist to make one point: the placement decisions above
 are identical across frameworks, and only the spelling changes.
 
-Redux (classic) writes action type constants, a switch reducer and a thunk.
+Redux (classic) writes action type constants and a switch reducer, with a thunk
+or a saga for the async work.
 Redux Toolkit collapses the same thing into a slice with `createSlice` and
 `createAsyncThunk`, and the request/success/fail triple becomes
 `pending`/`fulfilled`/`rejected` — the same three states with better names.

@@ -1,7 +1,7 @@
 ---
 name: ui-events
-description: DOM event handling — capture/target/bubble phases, event delegation (one listener on a parent via `event.target.closest`), preventDefault vs stopPropagation, passive scroll listeners, and useEffect cleanup to avoid leaks. Use when wiring click/keyboard/scroll handlers, fixing listener memory leaks, or optimising lists with delegation.
-when_to_use: Delegating click handling from many children to one parent; wiring keyboard support (Enter/Space) alongside click; adding passive scroll/touch listeners; cleaning up listeners in useEffect return; choosing preventDefault vs stopPropagation.
+description: Event design — what each layer reports and with which payload, component events that stop at the parent, preventDefault vs stopPropagation, native keyboard behaviour, delegation for hand-written DOM, passive listeners, and cleanup. Use when naming callbacks, wiring click/keyboard/scroll handlers, or fixing double-firing and leaked listeners.
+when_to_use: Deciding which layer adds the id to an event; choosing whether a custom event bubbles or crosses a shadow root; removing Enter/Space handlers from native buttons; adding passive scroll/touch listeners; cleaning up listeners in useEffect return; choosing preventDefault vs stopPropagation.
 paths:
   - "**/components/**/*.{jsx,tsx,vue,js,ts}"
   - "**/ui/**/*.{jsx,tsx,vue,js,ts}"
@@ -17,23 +17,24 @@ Events are browser notifications that "something happened"—clicks, keypresses,
 
 1. **Event Propagation**: Events flow through DOM in three phases: Capturing (down) → Target → Bubbling (up). Use `stopPropagation()` carefully.
 
-2. **Event Delegation**: Attach one listener to parent, handle events from children via `event.target`. More efficient than listeners on every child.
+2. **Event Delegation**: Attach one listener to parent, handle events from children via `event.target.closest()`. For hand-written or server-rendered DOM: React already delegates at its root, so a handler per row is fine in framework code.
 
 3. **preventDefault vs stopPropagation**: `preventDefault()` stops browser default (link navigation, form submit). `stopPropagation()` stops event from reaching other listeners.
 
 ## Best Practices
 
 ✅ **DO**:
-- Use event delegation for dynamic/many elements
+- Name an event for what happened (`onDeleteClick`) and pass an id or a value, not the DOM event
+- Keep custom events `bubbles: false, composed: false` and re-emit them at each layer
 - Clean up listeners on component unmount
-- Use `event.target` to identify source element
-- Handle keyboard events for accessibility
-- Use passive listeners for scroll/touch (`{ passive: true }`)
+- Use `event.currentTarget` for the element with the listener; `event.target` may be an icon inside it
+- Use a native `<button>` or `<a href>`, so the keyboard already works
+- Use passive listeners for wheel/touch (`{ passive: true }`)
 
 ❌ **DON'T**:
-- Add listeners to every list item (use delegation)
+- Give a custom event a native name such as `click` (it can arrive twice)
 - Forget to remove listeners (memory leaks)
-- Ignore keyboard users (click + Enter/Space)
+- Add Enter/Space handlers to a native button (each press then fires twice)
 - Block scroll with non-passive listeners
 - Use inline `onclick` attributes (use addEventListener)
 
@@ -59,14 +60,8 @@ list.addEventListener('click', (event) => {
 ### Keyboard Accessibility
 
 ```javascript
-// Handle both click and keyboard
+// A native button turns Enter and Space into a click, so this is enough
 button.addEventListener('click', handleAction);
-button.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' || event.key === ' ') {
-    event.preventDefault();
-    handleAction();
-  }
-});
 ```
 
 ### React Event Handling
@@ -80,14 +75,8 @@ const Button = ({ onClick }) => {
     onClick?.();
   };
   
-  const handleKeyDown = (event) => {
-    if (event.key === 'Enter') {
-      onClick?.();
-    }
-  };
-  
   return (
-    <button onClick={handleClick} onKeyDown={handleKeyDown}>
+    <button type="button" onClick={handleClick}>
       Click or Press Enter
     </button>
   );
@@ -133,10 +122,11 @@ link.addEventListener('click', (event) => {
 
 ## Quality Gates
 
-- [ ] Event delegation used for lists
+- [ ] Each event arrives exactly once, with its payload (assert the list of calls)
+- [ ] No DOM event object reaches a container
 - [ ] Listeners cleaned up on unmount
-- [ ] Keyboard events for accessibility
+- [ ] Enter on a focused control triggers its action once
 - [ ] preventDefault/stopPropagation used correctly
-- [ ] Passive listeners for scroll/touch
+- [ ] Passive listeners for wheel/touch
 
 **Source**: `/docs/ui/events.md`

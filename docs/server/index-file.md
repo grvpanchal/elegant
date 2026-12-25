@@ -2,824 +2,363 @@
 title: Index file
 layout: doc
 slug: index-file
+reviewed: 2026-12-24
 ---
 
 # Index File
 
+> - The first file the browser reads, before any of your code runs
+> - Small enough to review line by line, and skipped by the type checker and the tests
+> - Its other half is in other files: the build config, the mount call, the server
+
 ## Key Insight
 
-The index file is the **entry point contract** between servers and applications—when you visit `example.com/folder`, the server automatically looks for `folder/index.html`, making "index" the default filename convention across web infrastructure. This convention spans multiple contexts: `index.html` is the browser's entry point (loads first), `index.js` is JavaScript's module entry point (imported when you `import './folder'`), and package.json's `"main": "index.js"` tells Node.js where to start.
+The index file is the HTML document that tells the browser how to read, name and start your app before any of your code runs. It sets the character encoding and the viewport, gives the page its title, and points at one script and one mount node. In most templates it is under twenty lines.
 
-Understanding index files prevents common bugs: forgetting `index.html` causes 403 Forbidden errors, misconfiguring Webpack's entry point (`entry: './src/index.js'`) breaks builds, and incorrectly setting package.json's main field makes your npm package unimportable. The power of index files lies in defaults—they reduce boilerplate (no need to specify `/index.html` in URLs) and create predictable project structure (every folder can be treated as a module).
+Your usual checks skip it. The type checker and the unit tests never open the file, and the browser forgives most of what is wrong in it. Each line is also half of an agreement with another file: the build config, the mount call or the server. So review it from both ends, and test the version that the build wrote.
 
 ## Detailed Description
 
-### 1. index.html: The Web's Default Document
+The name comes from web servers: ask for a folder, and you get the `index.html` inside it. In a single-page app there is usually one such file, and every URL gets the same copy.
 
-When a web server receives a request for a directory path (`https://example.com/products/`), it automatically looks for specific filenames in order of precedence (configurable, but typically `index.html`, `index.htm`, `default.html`). This behavior is defined in server configuration:
+### Where it lives
 
-**Apache (.htaccess or httpd.conf)**:
-```apache
-DirectoryIndex index.html index.htm default.html
-```
+| Template | Source file | Who decides |
+| --- | --- | --- |
+| React, Vue, Lit | `index.html` in the project root | Vite's convention |
+| Angular | `src/index.html` | `angular.json` |
+| Stencil | `src/index.html` | `srcDir` in `stencil.config.ts` |
 
-**Nginx (nginx.conf)**:
-```nginx
-index index.html index.htm;
-```
+It is source code and not a static asset. The build reads it, rewrites its paths and adds tags of its own. The [router](router.html), the providers and the [app shell](app-shell.html) all start later, inside the mount node, so none of their markup belongs here.
 
-This means:
-- `https://example.com/` → Serves `example.com/index.html`
-- `https://example.com/about/` → Serves `example.com/about/index.html`
-- `https://example.com/products/` → Serves `example.com/products/index.html`
+### What breaks, and who tells you
 
-Without an index file, requesting a directory returns either a **403 Forbidden** (directory listing disabled) or **auto-generated file list** (directory listing enabled, security risk).
+| Line | When it is wrong | The console says |
+| --- | --- | --- |
+| `<meta charset>` | `café` can turn into `cafÃ©` | Nothing |
+| Viewport | A phone gets the desktop width | Nothing |
+| Title, description | Bad tab name and search result | Nothing |
+| Mount node | Blank page | An error in React, nothing for a mistyped element tag |
+| Script path | Blank page | One error |
+| Font preload without `crossorigin` | The font downloads twice | One warning |
 
-**SEO Implications**: URLs with and without trailing slash (`/products` vs `/products/`) are treated as different pages by search engines. Proper redirects and canonical tags prevent duplicate content issues.
+The build and the tests report none of these, with one exception: Vite stops when the script path in the source points at no file. The rest you have to look for.
 
-### 2. index.html Structure and Best Practices
+### What earns a line here
 
-Modern index.html files follow semantic HTML5 structure and include critical metadata for SEO, performance, and accessibility:
+Ask one question: does the browser need this before the bundle arrives? Encoding, viewport, title, description, icons and the entry script do. So does the small inline script that applies a saved [theme](../ui/theme.html) before the first paint. Under a strict Content-Security-Policy, that script needs a hash or a nonce.
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <!-- Character encoding (must be first in <head>) -->
-  <meta charset="UTF-8">
-  
-  <!-- Viewport for responsive design -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
-  <!-- SEO metadata -->
-  <title>Page Title - Brand Name</title>
-  <meta name="description" content="150-160 character description for search results">
-  <meta name="keywords" content="keyword1, keyword2">
-  
-  <!-- Open Graph (social media previews) -->
-  <meta property="og:title" content="Page Title">
-  <meta property="og:description" content="Description">
-  <meta property="og:image" content="https://example.com/og-image.jpg">
-  <meta property="og:url" content="https://example.com/">
-  
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary_large_image">
-  
-  <!-- Favicon -->
-  <link rel="icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  
-  <!-- Preload critical resources -->
-  <link rel="preload" href="/fonts/main.woff2" as="font" type="font/woff2" crossorigin>
-  
-  <!-- Critical CSS (inlined for first paint) -->
-  <style>
-    /* Critical above-the-fold styles */
-    body { margin: 0; font-family: system-ui; }
-  </style>
-  
-  <!-- Defer non-critical CSS -->
-  <link rel="stylesheet" href="/styles.css" media="print" onload="this.media='all'">
-</head>
-<body>
-  <!-- App root for JavaScript frameworks -->
-  <div id="root"></div>
-  
-  <!-- Defer JavaScript for better performance -->
-  <script src="/app.js" defer></script>
-</body>
-</html>
-```
+A stylesheet from an npm package does not. Import it from JavaScript, and the build adds the tag. Preload is for files the browser would find late, such as a font named inside a stylesheet. A script or image already tagged in this file needs none.
 
-**Performance Optimization Techniques**:
-- **Critical CSS inlined**: Reduces render-blocking requests
-- **JavaScript deferred**: Scripts load without blocking HTML parsing
-- **Resource hints**: `preload`, `prefetch`, `preconnect` optimize resource loading
-- **Minimal HTML**: SPAs often have minimal index.html, React/Vue inject content via JavaScript
+### Order matters twice
 
-### 3. index.js: JavaScript Module Entry Points
+The charset has to sit within the first 1024 bytes, so make it the first tag. A Content-Security-Policy in a `<meta>` tag covers only what comes after it, so it goes next, above every script and stylesheet.
 
-In JavaScript module systems (CommonJS, ES Modules), importing a directory automatically resolves to `index.js`:
+Beyond that, order is a small gain. In [benchmarks from March 2026](https://unhead.unjs.io/learn/research/capo-performance-research), the worst order cost a head of 8 or 15 tags at most 12 ms of first paint. A head of 36 tags on slow 3G lost 212 ms. Remove tags first, then sort them.
 
-```javascript
-// Folder structure:
-// components/
-//   ├── index.js
-//   ├── Button.js
-//   └── Input.js
+Do not worry about where the script goes. `type="module"` waits until the document is parsed, so it is safe in the head.
 
-// components/index.js (barrel export)
-export { default as Button } from './Button';
-export { default as Input } from './Input';
+### One document for every URL
 
-// Other files can import from folder
-import { Button, Input } from './components'; // Resolves to ./components/index.js
-```
+Every route shares this title and description until JavaScript changes them, and the services that draw link previews often do not run JavaScript. If each [page](page.html) needs its own preview, the HTML has to differ per URL, which is the job of [SSG](ssg.html) or [SSR](ssr.html).
 
-This **barrel pattern** centralizes exports, creating cleaner imports. Without `index.js`, you'd need:
-```javascript
-import Button from './components/Button';
-import Input from './components/Input';
-```
+### The other index files
 
-**Node.js Resolution Algorithm**:
-1. Check if `./components` is a file (components.js)
-2. If directory, check `./components/package.json` "main" field
-3. If no package.json, default to `./components/index.js`
-4. If no index.js, throw error: `Cannot find module './components'`
+`import store from "./state"` in `App.jsx` finds `src/state/index.js`. That is the bundler's convention. Node's own ES modules refuse it with `ERR_UNSUPPORTED_DIR_IMPORT`, so write the full path in scripts that Node runs directly.
 
-### 4. index.js in React Applications
+An `index.js` that re-exports a folder is called a barrel. Use it at the edge of the folder and never inside it: a file that imports its neighbour through the barrel creates a circular import. A published package names its entry in the `exports` field of `package.json`.
 
-React apps bootstrapped with Create React App use `src/index.js` as the application entry point:
+### What an agent gets wrong here
 
-```javascript
-// src/index.js (React 18)
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import './index.css'; // Global styles
-import App from './App';
+It writes the file for a different tool. Years of React tutorials put it in `public/index.html`, with `%PUBLIC_URL%` in the paths and no script tag. That was Create React App, deprecated in February 2025. Vite uses the file in the project root and has no such placeholder.
 
-// Create root
-const root = ReactDOM.createRoot(document.getElementById('root'));
-
-// Render app
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
-
-// Optional: Performance monitoring
-reportWebVitals(console.log);
-```
-
-**Webpack Configuration** links index.js to build process:
-```javascript
-// webpack.config.js
-module.exports = {
-  entry: './src/index.js', // Entry point
-  output: {
-    path: path.resolve(__dirname, 'dist'),
-    filename: 'bundle.js'
-  }
-};
-```
-
-Webpack starts at index.js, follows all imports, bundles into output file. Changing entry point to a different file breaks the build.
-
-### 5. index.ts in TypeScript Projects
-
-TypeScript projects use `index.ts` as entry point, with additional type definition considerations:
-
-```typescript
-// src/index.ts
-import { App } from './App';
-import { render } from './utils/render';
-
-const rootElement = document.getElementById('root');
-
-if (rootElement) {
-  render(App, rootElement);
-} else {
-  throw new Error('Root element not found');
-}
-
-// Export public API for library projects
-export { Button } from './components/Button';
-export { Input } from './components/Input';
-export type { ButtonProps, InputProps } from './types';
-```
-
-**package.json for TypeScript Libraries**:
-```json
-{
-  "main": "dist/index.js",      // CommonJS entry point
-  "module": "dist/index.esm.js", // ES Module entry point
-  "types": "dist/index.d.ts",    // Type definitions
-  "files": ["dist"]
-}
-```
-
-When someone installs your package:
-- Node.js uses `main` (index.js compiled from index.ts)
-- Bundlers use `module` for tree-shaking
-- TypeScript uses `types` for autocomplete and type checking
-
-### 6. index.html in Single-Page Applications (SPAs)
-
-SPAs serve a minimal index.html with a single `<div id="root"></div>`, then JavaScript renders everything:
-
-**Before JavaScript loads** (index.html):
-```html
-<body>
-  <div id="root"></div>
-  <script src="/bundle.js"></script>
-</body>
-```
-
-**After JavaScript executes**:
-```html
-<body>
-  <div id="root">
-    <header>...</header>
-    <nav>...</nav>
-    <main>...</main>
-    <footer>...</footer>
-  </div>
-  <script src="/bundle.js"></script>
-</body>
-```
-
-**SEO Problem**: Search engines request index.html, see empty `<div id="root"></div>`, index no content. **Solution**: Server-Side Rendering (SSR) or Static Site Generation (SSG) pre-renders content into index.html.
-
-### 7. index.html in Static Site Generators
-
-Static Site Generators (Gatsby, Next.js, Hugo) build separate index.html for each route:
-
-```
-dist/
-├── index.html               (homepage)
-├── about/
-│   └── index.html           (/about page)
-└── blog/
-    ├── index.html           (/blog page)
-    ├── post-1/
-    │   └── index.html       (/blog/post-1)
-    └── post-2/
-        └── index.html       (/blog/post-2)
-```
-
-Each index.html contains pre-rendered HTML, improving SEO and performance. **Clean URLs** work without file extensions: `/about` serves `/about/index.html`.
-
-### 8. Custom Index Files and Security
-
-**Directory Listing Security Risk**:
-If no index file exists and directory listing is enabled:
-```
-Index of /uploads
-- user-data.csv
-- passwords-backup.txt
-- private-keys.pem
-```
-
-**Solution**: Always include index.html (even empty) or disable directory listing:
-```apache
-# Apache
-Options -Indexes
-```
-
-```nginx
-# Nginx
-autoindex off;
-```
-
-**Multi-language Sites**:
-Some servers support locale-specific index files:
-```
-index.en.html  (English)
-index.fr.html  (French)
-index.de.html  (German)
-```
-
-Configured via server rules to redirect based on `Accept-Language` header.
-
-### 9. Index Files in Package.json
-
-npm packages use package.json's `main` field to specify entry point:
-
-```json
-{
-  "name": "my-library",
-  "version": "1.0.0",
-  "main": "index.js",       // Default: when someone does require('my-library')
-  "module": "index.esm.js", // ES Module entry point
-  "browser": "index.umd.js", // Browser-specific build
-  "exports": {
-    ".": {
-      "require": "./index.js",
-      "import": "./index.esm.js"
-    },
-    "./utils": "./utils/index.js" // Subpath exports
-  }
-}
-```
-
-**Resolution Priority**:
-1. `exports` field (if present, overrides everything)
-2. `module` field (for bundlers)
-3. `main` field (CommonJS default)
-4. `index.js` (fallback if no fields specified)
-
-Misconfiguring causes errors: `Cannot find module 'my-library'`.
+It also treats the head as the place where things get installed. "Add analytics" or "use this font" ends as one more tag, because a tag works at once and needs no knowledge of your build. Unless you show it the build config, it cannot know that there is another way.
 
 ## Code Examples
 
-### Example 1: Complete HTML5 Index Template
+### Basic Example: the index file across frameworks
 
+{::nomarkdown}<div class="code-tabs">{:/}
+
+React
 ```html
+<!-- templates/chota-react-redux/index.html -->
 <!DOCTYPE html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Elegant React + Redux todo app" />
+    <link rel="apple-touch-icon" href="/logo192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Todo App</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/index.jsx"></script>
+  </body>
+</html>
+```
+
+Angular
+```html
+<!-- templates/chota-angular-ngrx/src/index.html -->
+<!doctype html>
+<html lang="en">
 <head>
-  <!-- Required meta tags -->
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  
-  <!-- SEO -->
-  <title>Modern Web App | Fast, Secure, Accessible</title>
-  <meta name="description" content="A production-ready index.html template with performance optimizations and SEO best practices.">
-  <meta name="keywords" content="web app, performance, seo, pwa">
-  <meta name="author" content="Your Name">
-  <link rel="canonical" href="https://example.com/">
-  
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://example.com/">
-  <meta property="og:title" content="Modern Web App">
-  <meta property="og:description" content="Production-ready template">
-  <meta property="og:image" content="https://example.com/og-image.jpg">
-  
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content="https://example.com/">
-  <meta property="twitter:title" content="Modern Web App">
-  <meta property="twitter:description" content="Production-ready template">
-  <meta property="twitter:image" content="https://example.com/twitter-image.jpg">
-  
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
-  <meta name="theme-color" content="#ffffff">
-  
-  <!-- Preconnect to external domains -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  
-  <!-- Preload critical resources -->
-  <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/app.js" as="script">
-  
-  <!-- Critical CSS (inline for fastest render) -->
-  <style>
-    *,*::before,*::after{box-sizing:border-box}
-    body{margin:0;font-family:system-ui,-apple-system,sans-serif;line-height:1.5}
-    #root{min-height:100vh;display:flex;flex-direction:column}
-  </style>
-  
-  <!-- Non-critical CSS (defer loading) -->
-  <link rel="stylesheet" href="/styles.css" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="/styles.css"></noscript>
-  
-  <!-- PWA support -->
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta charset="utf-8">
+  <title>Todos App</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
 <body>
-  <!-- App container -->
-  <div id="root">
-    <!-- Fallback content for no-JS users -->
-    <noscript>
-      <div style="padding: 2rem; text-align: center;">
-        <h1>JavaScript Required</h1>
-        <p>This application requires JavaScript to run. Please enable JavaScript in your browser settings.</p>
-      </div>
-    </noscript>
-    
-    <!-- Loading indicator (shown until React hydrates) -->
-    <div id="loading" style="display: flex; align-items: center; justify-content: center; min-height: 100vh;">
-      <div style="text-align: center;">
-        <svg width="50" height="50" viewBox="0 0 50 50">
-          <circle cx="25" cy="25" r="20" fill="none" stroke="#333" stroke-width="4" 
-                  stroke-dasharray="31.4 31.4" transform="rotate(-90 25 25)">
-            <animateTransform attributeName="transform" type="rotate" from="0 25 25" to="360 25 25" 
-                              dur="1s" repeatCount="indefinite"/>
-          </circle>
-        </svg>
-        <p>Loading...</p>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Scripts (defer for non-blocking load) -->
-  <script src="/app.js" defer></script>
-  
-  <!-- Service Worker registration -->
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js')
-          .then(reg => console.log('SW registered:', reg.scope))
-          .catch(err => console.error('SW registration failed:', err));
-      });
-    }
-  </script>
-  
-  <!-- Analytics (load asynchronously) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'GA_MEASUREMENT_ID');
-  </script>
+  <app-root></app-root>
 </body>
 </html>
 ```
 
-### Example 2: React index.js with Providers
+Vue
+```html
+<!-- templates/chota-vue-pinia/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- ... one stylesheet tag, see Common Mistakes 2 -->
+    <title>Todo App</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
+```
 
-{% raw %}
-```javascript
-// src/index.js
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
-import { Provider } from 'react-redux';
-import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import { ErrorBoundary } from 'react-error-boundary';
-import App from './App';
-import { store } from './store';
-import './index.css';
+Web Components
+```html
+<!-- templates/stencil-wc-saga/src/index.html -->
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Todo app: Stencil and Ionic web components with Redux Saga" />
+    <title>Todo App</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="stylesheet" href="./build/app.css" />
+    <script type="module" src="./build/app.esm.js"></script>
+  </head>
+  <body>
+    <todo-page></todo-page>
+  </body>
+</html>
+```
 
-// Create React Query client
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      retry: 1
-    }
-  }
-});
+{::nomarkdown}</div>{:/}
 
-// Error fallback component
-function ErrorFallback({ error, resetErrorBoundary }) {
-  return (
-    <div role="alert" style={{ padding: '2rem', textAlign: 'center' }}>
-      <h1>Something went wrong</h1>
-      <pre style={{ color: 'red' }}>{error.message}</pre>
-      <button onClick={resetErrorBoundary}>Try again</button>
-    </div>
-  );
+Follow each file to its other half:
+
+- **React and Vue** name a source file. That file looks up the same id: `getElementById('root')` or `mount('#app')`.
+- **Angular** has no script tag, because the CLI adds it from `angular.json`. The mount node is the selector of the root component.
+- **Stencil** names files that exist only after a build. An agent that searches the repository for `app.esm.js` finds nothing and may "repair" a correct line. The name comes from `namespace` in `stencil.config.ts`.
+
+### Practical Example: what the build writes
+
+`vite build` changes the React file in three places. The icon stands for all three asset links, which change the same way.
+
+```diff
+-    <link rel="icon" href="/favicon.ico" />
++    <link rel="icon" href="./favicon.ico" />
+     ...
+     <title>Todo App</title>
++    <script type="module" crossorigin src="./assets/index-BH8DgN7L.js"></script>
++    <link rel="stylesheet" crossorigin href="./assets/index-BImJibsA.css">
+   </head>
+     ...
+-    <script type="module" src="/src/index.jsx"></script>
+```
+
+The paths became relative because the template sets `base: './'` in `vite.config.js`. The stylesheet tag is there because `App.jsx` imports two CSS files. Both names carry a hash, so they change whenever the content does.
+
+### Advanced Example: what the server has to agree to
+
+Hashed names only help if the file that lists them is fresh. This nginx version covers a Vite build:
+
+```nginx
+root /srv/app;
+
+# Hashed names: cache for ever, and a missing file is a real 404
+location /assets/ {
+  try_files $uri =404;
+  add_header Cache-Control "public, max-age=31536000, immutable";
 }
 
-// Get root element
-const rootElement = document.getElementById('root');
-
-if (!rootElement) {
-  throw new Error('Root element not found. Make sure index.html contains <div id="root"></div>');
+# Names the current hashes: ask the server before every use
+location = /index.html {
+  add_header Cache-Control "no-cache";
 }
 
-// Hide loading indicator
-const loadingElement = document.getElementById('loading');
-if (loadingElement) {
-  loadingElement.style.display = 'none';
-}
-
-// Create root and render
-const root = ReactDOM.createRoot(rootElement);
-
-root.render(
-  <React.StrictMode>
-    <ErrorBoundary FallbackComponent={ErrorFallback}>
-      <Provider store={store}>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </QueryClientProvider>
-      </Provider>
-    </ErrorBoundary>
-  </React.StrictMode>
-);
-
-// Performance monitoring
-if (process.env.NODE_ENV === 'production') {
-  // Web Vitals (modern API: FID was retired in March 2024 and replaced by INP)
-  import('web-vitals').then(({ onCLS, onINP, onFCP, onLCP, onTTFB }) => {
-    onCLS(console.log);
-    onINP(console.log);
-    onFCP(console.log);
-    onLCP(console.log);
-    onTTFB(console.log);
-  });
-}
-
-// Hot Module Replacement (development only)
-if (process.env.NODE_ENV === 'development' && module.hot) {
-  module.hot.accept('./App', () => {
-    const NextApp = require('./App').default;
-    root.render(
-      <React.StrictMode>
-        <ErrorBoundary FallbackComponent={ErrorFallback}>
-          <Provider store={store}>
-            <QueryClientProvider client={queryClient}>
-              <BrowserRouter>
-                <NextApp />
-              </BrowserRouter>
-            </QueryClientProvider>
-          </Provider>
-        </ErrorBoundary>
-      </React.StrictMode>
-    );
-  });
+# Any other path is a route in the app
+location / {
+  try_files $uri /index.html;
 }
 ```
-{% endraw %}
 
-### Example 3: Barrel Export Pattern with index.js
+Without the first block, a missing script is answered with HTML and status 200, and your monitoring sees nothing wrong. The caching rules for the rest are in [Protocol](protocol.html).
 
-```javascript
-// components/index.js (Barrel export)
+## Context Engineering
 
-// Import all components
-import { Button } from './Button/Button';
-import { Input } from './Input/Input';
-import { Checkbox } from './Checkbox/Checkbox';
-import { Modal } from './Modal/Modal';
-import { Card } from './Card/Card';
+An agent can read all eighteen lines and still not know which of them another file depends on. Give it the other halves.
 
-// Re-export for convenient imports
-export { Button } from './Button/Button';
-export { Input } from './Input/Input';
-export { Checkbox } from './Checkbox/Checkbox';
-export { Modal } from './Modal/Modal';
-export { Card } from './Card/Card';
+### What the agent needs to see
 
-// Named exports with aliases
-export { Button as Btn } from './Button/Button';
+| Context | Why it earns its place |
+| --- | --- |
+| The `index.html` that the build reads, by path | The Angular and Lit templates each hold a second one that nothing uses |
+| `vite.config.js` or `angular.json` | Sets the base path, the entry and the output folder |
+| `src/index.jsx` | Looks up the mount node by id |
+| The server's fallback, cache and CSP rules | Often live outside the repository, so paste them |
+| [`server-index-file`](/skills/server-index-file/SKILL.md) skill | The order rules and the limit on tags |
 
-// Export types (TypeScript)
-export type { ButtonProps } from './Button/Button';
-export type { InputProps } from './Input/Input';
-export type { CheckboxProps } from './Checkbox/Checkbox';
+**Leave out** the built file when you want an edit. Its hashed names and inlined styles belong to the build, and they come back pasted into the source. Show it when the question is a blank page or a CSP error, because that is the file the browser got. Leave out most of `chota-wc-saga/index.html` too: 1,060 of its 1,079 lines are one inline script holding a copy of the stylesheets.
 
-// Usage in other files:
-// Before barrel:
-// import { Button } from './components/Button/Button';
-// import { Input } from './components/Input/Input';
-// import { Checkbox } from './components/Checkbox/Checkbox';
+### A rule worth writing down
 
-// After barrel:
-// import { Button, Input, Checkbox } from './components';
-
-// components/Button/index.js (Individual component barrel)
-export { Button } from './Button';
-export { default } from './Button'; // For default imports
-export type { ButtonProps } from './Button';
-
-// utils/index.js (Utility functions barrel)
-export { formatDate } from './date';
-export { validateEmail } from './validation';
-export { debounce, throttle } from './performance';
-export { sortBy, groupBy } from './array';
-
-// Selective exports (don't export internal helpers)
-export { publicHelper } from './helpers';
-// privateHelper is NOT exported, stays internal
-
-// Usage:
-// import { formatDate, validateEmail, debounce } from './utils';
+```markdown
+## index.html
+- One source file, at the path the build config names. No copy in public/.
+- `<meta charset="utf-8">` is the first tag in head. A CSP meta tag comes next.
+- One mount node and one `<script type="module">`. Packages come from npm, never from a CDN tag.
+- An inline script has a comment saying what it must do before first paint.
+- No preload for a file this document already tags. Font preloads carry `crossorigin`.
+- Title and description describe this app. No scaffold text.
+- With more than one route, the asset base starts with `/`.
 ```
+
+### How to check the result
+
+- **One source.** `git ls-files '*index.html'` should list one path. In `chota-angular-ngrx` it lists two, and the one in the root loads `dist/inline.bundle.js`, a file that today's build no longer writes. Delete such a file before an agent edits it.
+- **Deep link.** Build, serve the output with the real server rules, and open a URL two levels down, such as `/products/42`, straight from the address bar. The heading must appear.
+- **Policy.** Load the built page with the production CSP header. Chrome's console must not contain "Content Security Policy".
+- **Tags.** Count the scripts and stylesheets in the source file:
+
+  ```bash
+  grep -cE '<script|rel="stylesheet"' index.html
+  ```
+
+  This prints `1` in all four React templates. It prints `2` in `chota-vue-pinia`, and the extra tag is a stylesheet from a CDN.
 
 ## Common Mistakes
 
-### 1. Missing index.html in Deployment
+### 1. Relative asset paths in an app with routes
+**Mistake:** Adding a [router](router.html) and leaving the base path as it was.
 
-❌ **Wrong**: Deploying SPA without index.html fallback for client-side routing.
-
-```nginx
-# nginx.conf (BAD)
-server {
-  listen 80;
-  server_name example.com;
-  root /var/www/html;
-  
-  location / {
-    # Missing try_files directive
-  }
-}
-
-# Result:
-# /               → 200 OK (serves index.html)
-# /about          → 404 Not Found (no about.html file)
-# /products/123   → 404 Not Found (SPA routing breaks)
+```js
+// ❌ BAD: vite.config.js, in an app that now has /products/:id
+export default defineConfig({ base: './' });
+// At /products/42 the browser asks for /products/assets/index-BH8DgN7L.js
 ```
 
-✅ **Correct**: Configure server to fallback to index.html for all routes.
-
-```nginx
-# nginx.conf (GOOD)
-server {
-  listen 80;
-  server_name example.com;
-  root /var/www/html;
-  
-  location / {
-    try_files $uri $uri/ /index.html;
-    # Try requested file, then directory, then fallback to index.html
-  }
-  
-  # Cache static assets
-  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-  }
-}
-
-# Result:
-# /               → 200 OK (serves index.html)
-# /about          → 200 OK (serves index.html, React Router handles /about)
-# /products/123   → 200 OK (serves index.html, React Router handles route)
+```js
+// ✅ GOOD: the folder the app is served from, starting with a slash
+export default defineConfig({ base: '/' });
 ```
 
-**Why it matters**: SPAs use client-side routing. Requesting `/products/123` doesn't mean there's a `products/123.html` file—it's handled by JavaScript. Without fallback, direct URL access or page refreshes return 404.
+**Why it matters:** The Vite dev server treats `./` as `/`, so this works until it is built. Then a refresh on `/products/42` gives a blank page. With a catch-all fallback every response is a 200: the script request receives HTML, and the browser refuses to run it. The React, Vue and Lit templates use `./` because they have a single page and are copied into a subfolder.
 
-### 2. Incorrect Package.json Main Field
-
-❌ **Wrong**: package.json points to non-existent file.
-
-```json
-{
-  "name": "my-library",
-  "version": "1.0.0",
-  "main": "lib/index.js"
-}
-
-// File structure:
-// my-library/
-//   ├── package.json
-//   ├── src/
-//   │   └── index.js
-//   └── dist/
-//       └── bundle.js
-
-// Result:
-// require('my-library') → Error: Cannot find module './lib/index.js'
-```
-
-✅ **Correct**: Main points to actual compiled output.
-
-```json
-{
-  "name": "my-library",
-  "version": "1.0.0",
-  "main": "dist/index.js",        // CommonJS build
-  "module": "dist/index.esm.js",  // ES Module build
-  "types": "dist/index.d.ts",     // TypeScript definitions
-  "files": ["dist"],              // Only include dist in npm package
-  "scripts": {
-    "build": "rollup -c",
-    "prepublishOnly": "npm run build"
-  }
-}
-
-// rollup.config.js ensures dist/index.js exists
-export default {
-  input: 'src/index.js',
-  output: [
-    { file: 'dist/index.js', format: 'cjs' },
-    { file: 'dist/index.esm.js', format: 'esm' }
-  ]
-};
-
-// Result:
-// require('my-library') → Loads dist/index.js ✓
-// import from 'my-library' → Loads dist/index.esm.js ✓
-```
-
-**Why it matters**: Wrong main field makes your package unimportable. Users install it, try to import, get errors. Always test your package locally before publishing: `npm link` in package directory, `npm link my-library` in test project.
-
-### 3. Index.html Not Optimized for Performance
-
-❌ **Wrong**: Render-blocking resources in `<head>`.
+### 2. Installing a package with a tag
+**Mistake:** Pasting the CDN line from a library's README.
 
 ```html
-<!DOCTYPE html>
-<html>
-<head>
-  <title>My App</title>
-  
-  <!-- ❌ Render-blocking CSS -->
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/theme.css">
-  <link rel="stylesheet" href="/vendor.css">
-  
-  <!-- ❌ Render-blocking JavaScript -->
-  <script src="/jquery.js"></script>
-  <script src="/app.js"></script>
-</head>
-<body>
-  <div id="root"></div>
-</body>
-</html>
-
-<!-- Result: Browser blocks rendering until all CSS/JS downloaded -->
-<!-- First Contentful Paint: 3-5 seconds -->
+<!-- ❌ BAD: resolved again for every visitor, and absent from package.json -->
+<link rel="stylesheet" href="https://unpkg.com/chota@latest">
 ```
 
-✅ **Correct**: Optimize resource loading.
+```jsx
+// ✅ GOOD: App.jsx, pinned by the lockfile and hashed by the build
+import "chota/dist/chota.css"
+import "./ui/theme.css";
+```
+
+**Why it matters:** `@latest` redirects to whatever was published last, so a new major version can restyle production without a commit. The page also cannot paint until a second host has answered. `chota-vue-pinia` and `chota-wc-saga` still carry this line. The React templates show the fix.
+
+### 3. Writing a security policy from the source file
+**Mistake:** Seeing no inline script in `src/index.html` and turning on `script-src 'self'`.
 
 ```html
-<!DOCTYPE html>
-<html>
-<head>
-  <title>My App</title>
-  
-  <!-- ✅ Inline critical CSS (above-the-fold styles) -->
-  <style>
-    /* Critical CSS extracted from styles.css */
-    body{margin:0;font-family:system-ui}
-    #root{min-height:100vh}
-  </style>
-  
-  <!-- ✅ Defer non-critical CSS -->
-  <link rel="preload" href="/styles.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="/styles.css"></noscript>
-  
-  <!-- ✅ Preconnect to external domains -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-</head>
-<body>
-  <div id="root"></div>
-  
-  <!-- ✅ Defer JavaScript (non-blocking) -->
-  <script src="/app.js" defer></script>
-</body>
-</html>
-
-<!-- Result: Browser renders page immediately with critical CSS -->
-<!-- First Contentful Paint: <1 second -->
-<!-- Full CSS/JS loads in background -->
+<!-- ❌ BAD: Angular's production build added this handler, and the policy blocks it -->
+<link rel="stylesheet" href="styles-DGYGISAG.css" media="print" onload="this.media='all'">
 ```
 
-**Why it matters**: Every render-blocking resource in `<head>` delays First Contentful Paint. Users see blank screen while browser downloads resources. Inline critical CSS, defer non-critical resources = faster perceived performance.
+```jsonc
+// ✅ GOOD: angular.json, build options: no inline handler is written
+"optimization": { "styles": { "inlineCritical": false } }
+```
 
-## Glossary
+**Why it matters:** The handler is what switches the stylesheet from print to screen. With it blocked, the CSS arrives and never applies. The app still runs on the few rules that were inlined, so it looks half-styled and not broken. Angular's security guide also describes a nonce and `autoCsp`, if you want to keep the inlined CSS.
 
-- **Index file**: The default filename a server or module resolver returns when a path points at a directory rather than a specific file (e.g. `index.html`, `index.js`).
-- **Directory index**: The server-side feature that maps a request for `/foo/` to a configured filename inside that directory; controlled by `DirectoryIndex` (Apache) or `index` (Nginx).
-- **Barrel export**: An `index.js` (or `index.ts`) that re-exports symbols from sibling modules so consumers can write `import { Button } from './components'` instead of deep paths.
-- **Tree-shaking**: A bundler optimization that drops unused exports from the final bundle; relies on static ES Module syntax and a known entry point.
-- **FCP (First Contentful Paint)**: A Core Web Vital measuring the time from navigation start to when the browser paints the first text or image.
-- **INP (Interaction to Next Paint)**: A Core Web Vital that replaced FID in March 2024; measures the latency of all user interactions on a page and reports the worst-case responsiveness.
-- **Critical CSS**: The minimal subset of stylesheet rules required to render above-the-fold content; typically inlined in `<style>` inside `index.html` so the first paint is not render-blocked.
+### 4. Expecting `<noscript>` to cover a failed script
+**Mistake:** Treating the "enable JavaScript" line as the message for every failure.
 
-## Quiz
+```html
+<!-- ❌ BAD: if the bundle answers 404, the visitor sees an empty page -->
+<noscript>You need to enable JavaScript to run this app.</noscript>
+<div id="root"></div>
+```
 
-{% include quiz.html
-  id="index-file-1"
-  question="A request comes in for https://example.com/docs/ with no trailing filename. Which server directive controls the filename lookup order, and what is the typical default sequence?"
-  options="A: Apache uses 'IndexOrder' and Nginx uses 'fallback'; both default to default.html only;;B: Apache uses 'DirectoryIndex' and Nginx uses 'index'; both walk the configured list left-to-right (e.g. index.html, index.htm) and 403 if none match;;C: Both Apache and Nginx hard-code index.html and cannot be configured;;D: Nginx checks index.html first regardless of config; Apache checks the file with the newest mtime"
-  correct="B"
-  explanation="Apache's DirectoryIndex and Nginx's index directive both accept an ordered list of candidate filenames and try them left-to-right. If none exist and directory listing is off, the server returns 403 Forbidden."
-%}
+```html
+<!-- ✅ GOOD: visible until the framework draws over it -->
+<noscript>You need to enable JavaScript to run this app.</noscript>
+<div id="root"><p>Loading the app. If this text stays, reload the page.</p></div>
+```
 
-{% include quiz.html
-  id="index-file-2"
-  question="A package.json declares both a 'main' field pointing at './lib/index.js' and an 'exports' field pointing at './dist/index.mjs'. What does Node.js resolve when a consumer writes `import x from 'pkg'`?"
-  options="A: './lib/index.js' because 'main' is the historical default;;B: './dist/index.mjs' because the 'exports' field, when present, takes precedence and also encapsulates the package;;C: Both files are loaded and merged;;D: It throws because declaring both fields is a hard error"
-  correct="B"
-  explanation="When 'exports' is defined it overrides 'main' and 'module' and additionally blocks deep imports that aren't listed. 'main' is only consulted as a fallback for legacy resolvers."
-%}
+**Why it matters:** `<noscript>` appears only when scripting is off. When a stale `index.html` asks for a deleted bundle, scripting is on, so the message stays hidden. React clears the mount node on its first render, so the text inside it goes away as soon as the app draws.
 
-{% include quiz.html
-  id="index-file-3"
-  question="A static file server is configured to serve /var/www and a user requests /uploads/. The directory exists but contains no index.html. With default settings, what does the user most likely see?"
-  options="A: A 200 response with an empty body;;B: A 301 redirect to the parent directory;;C: Either a 403 Forbidden (directory listing disabled, the safe default) or an auto-generated file listing of /uploads (if autoindex/Options +Indexes is enabled) — which leaks filenames;;D: The contents of /var/www/index.html"
-  correct="C"
-  explanation="Without an index file the server falls back to its directory-listing behavior: 403 by default on hardened configs, or an HTML listing if autoindex (Nginx) / Options +Indexes (Apache) is on. The latter can expose private filenames, which is why you should always ship an index file or disable listing."
-%}
+## Quick Quiz
 
-{% include quiz.html
-  id="index-file-4"
-  question="Why does the entry filename you point a bundler at (e.g. Webpack's `entry` or Vite's `build.rollupOptions.input`) matter for tree-shaking?"
-  options="A: Because tree-shaking only runs on files literally named 'index.js';;B: Because the bundler walks the static import graph starting from that entry — only exports reachable from it are kept; everything unreferenced is eligible for elimination;;C: Because the entry file's filename is hashed into the chunk name and shorter names ship smaller bundles;;D: Tree-shaking is independent of the entry; it operates per-file"
-  correct="B"
-  explanation="Tree-shaking is reachability analysis from the entry. If you point the bundler at the wrong file, or your entry pulls in a barrel that re-exports everything, the bundler can't prove unused exports are dead and ships them anyway."
-%}
+{% include quiz.html id="index-file-1"
+   question="An agent adds the route <code>/products/:id</code>. It works in development. In production, opening <code>/products/42</code> directly shows a blank page, and every request answers 200. What do you check first?"
+   options="A|Whether the server falls back to <code>index.html</code> for unknown paths;;B|Whether the script path in the built file is relative;;C|Whether the route is registered in the router"
+   correct="B"
+   explanation="The fallback works, which is the reason for all the 200s. A relative path asked for the script under /products/ and got HTML back. A wrong route would still run the bundle and draw something." %}
 
-{% include quiz.html
-  id="index-file-5"
-  question="A teammate adds `export * from './Button'` and `export * from './Modal'` to components/index.js. Button.js then imports `{ Modal } from '../components'` (the barrel). What is the most common failure mode?"
-  options="A: TypeScript will silently widen all types to 'any';;B: A circular import: the barrel loads Button, Button loads the barrel which is mid-evaluation, and Button sees Modal as undefined at module-init time — leading to 'Cannot read properties of undefined' once Button uses it;;C: ESLint blocks the build because barrels are forbidden;;D: The bundle size doubles but runtime behavior is unchanged"
-  correct="B"
-  explanation="Re-exporting siblings through a barrel and then importing siblings via that same barrel creates a cycle. JavaScript resolves cyclic imports by handing back a partially-initialized module record, so the second name is `undefined` at the moment the first module reads it. The fix is to import siblings by their direct path, not through index.js."
-%}
+{% include quiz.html id="index-file-2"
+   question="Which of these belongs in <code>index.html</code>?"
+   options="A|A script that sets the saved theme before the first paint;;B|The site header, so that it shows before the bundle has loaded;;C|The stylesheet of a date picker you installed from npm;;D|A preload for the entry script"
+   correct="A"
+   explanation="Only the theme script has to run before the bundle. The header belongs to the app shell, the package CSS is imported from JavaScript, and the entry script is already tagged in the file." %}
+
+{% include quiz.html id="index-file-3"
+   question="You ask an agent to add a description to the Angular template, which holds two files called <code>index.html</code>. Which context prevents the wrong edit?"
+   options="A|A screenshot of the page;;B|The HTML copied from the running site;;C|The root component and its template;;D|<code>angular.json</code>"
+   correct="D"
+   explanation="The build config names the file that is read. Both HTML files look plausible, and the copied HTML is build output, so it does not say which source it came from." %}
+
+{% include quiz.html id="index-file-4"
+   question="Your security team plans to send <code>script-src 'self'</code>. What do you read to learn what it will break?"
+   options="A|The source <code>index.html</code> in the repository;;B|The list of packages in <code>package.json</code>;;C|The <code>index.html</code> from a production build"
+   correct="C"
+   explanation="The policy meets the file that is served. A build can add inline handlers and styles that the source does not have, as Angular's critical CSS step does." %}
+
+{% include quiz.html id="index-file-5"
+   question="After a release, a visitor has a cached <code>index.html</code> that names a deleted bundle. The page has a <code>&lt;noscript&gt;</code> message and an empty mount node. What do they see?"
+   options="A|The <code>&lt;noscript&gt;</code> message;;B|A blank page;;C|The previous version of the app;;D|The browser's own error page"
+   correct="B"
+   explanation="Scripting is on, so the message stays hidden, and nothing fills the mount node. Serve index.html with no-cache, and put a line of text in the mount node for the times it still happens." %}
 
 ## References
 
-- [HTML Living Standard - Directory Index](https://html.spec.whatwg.org/)
-- [Node.js Module Resolution Algorithm](https://nodejs.org/api/modules.html#modules_all_together)
-- [Node.js: package.json `exports` field](https://nodejs.org/api/packages.html#exports)
-- [MDN: `<script defer>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script#defer)
-- [Vite: build entry points and rollupOptions.input](https://vite.dev/guide/build.html#multi-page-app)
-- [Webpack: `entry` configuration](https://webpack.js.org/configuration/entry-context/#entry)
-- [Critical Rendering Path - Web.dev](https://web.dev/critical-rendering-path/)
-- [Core Web Vitals: INP replaces FID](https://web.dev/articles/inp)
-- [SEO Best Practices - Google Search Central](https://developers.google.com/search/docs/fundamentals/seo-starter-guide)
-
-
-
+- [HTML Standard: specifying the document's character encoding](https://html.spec.whatwg.org/multipage/semantics.html#charset), WHATWG
+- [Does Head Tag Order Actually Affect Performance?](https://unhead.unjs.io/learn/research/capo-performance-research), Harlan Wilton, March 2026: 120 page loads, and how little order changes on a short head
+- [Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP), MDN, updated December 2026: header or `<meta>` tag, nonces and hashes
+- [index.html and project root](https://vite.dev/guide/#index-html-and-project-root) and [public base path](https://vite.dev/guide/build#public-base-path), Vite documentation
+- [Security: Content Security Policy](https://angular.dev/best-practices/security#content-security-policy), Angular documentation
+- [Don't fight the browser preload scanner](https://web.dev/articles/preload-scanner), web.dev: when a preload helps
+- [App shell](app-shell.html): what is drawn first inside the mount node
+- [Protocol](protocol.html): cache and security headers for everything else

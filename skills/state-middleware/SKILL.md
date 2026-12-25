@@ -13,15 +13,15 @@ paths:
 
 ## What is Middleware?
 
-Middleware is Redux's "plugin system"—functions that intercept every action between dispatch and reducer. This is where async operations (API calls), logging, crash reporting, and side effects live, keeping reducers pure.
+Middleware is Redux's "plugin system"—functions that intercept every action between dispatch and reducer. This is where logging, analytics, and crash reporting live, and where thunk, saga, and listener middleware run each feature's side effects, keeping reducers pure.
 
 ## Key Principles
 
-1. **Action Pipeline**: Every action flows through middleware chain before reaching reducer. Each middleware can observe, modify, delay, or cancel actions.
+1. **Action Pipeline**: Every action flows through middleware chain before reaching reducer. Each middleware can observe, modify, or stop actions.
 
-2. **Side Effect Container**: Reducers must be pure. Middleware is where impure operations (API calls, localStorage, analytics) belong.
+2. **Cross-Feature Only**: Write a custom middleware for a concern that covers several features. One feature's API call belongs in its operations (thunk, saga, effect), which a general middleware runs.
 
-3. **Higher-Order Functions**: Middleware signature is `store => next => action => {}`. Call `next(action)` to pass to next middleware or reducer.
+3. **Higher-Order Functions**: Middleware signature is `store => next => action => {}`. Call `next(action)` once, synchronously, and return its result.
 
 ## Best Practices
 
@@ -30,11 +30,14 @@ Middleware is Redux's "plugin system"—functions that intercept every action be
 - Keep middleware focused (single responsibility)
 - Call `next(action)` to continue the chain
 - Use middleware for cross-cutting concerns
-- Order middleware intentionally (logger last)
+- Order middleware intentionally (crash reporter first, logger last)
+- Send new actions with `store.dispatch`, never with `next`
 
 ❌ **DON'T**:
 - Put side effects in reducers
-- Create overly complex middleware
+- Write one middleware per feature
+- Make the inner function `async` (dispatch would return a Promise)
+- Send whole payloads to analytics or logs
 - Forget to call `next(action)` (blocks action flow)
 - Use middleware for business logic that belongs in reducers
 - Mutate actions (create new ones instead)
@@ -125,13 +128,11 @@ extraReducers: (builder) => {
 ### Analytics Middleware
 
 ```javascript
+const events = { 'cart/checkout': 'Checkout Started' };
+
 const analyticsMiddleware = (store) => (next) => (action) => {
-  // Track specific actions
-  if (action.type === 'cart/checkout') {
-    analytics.track('Checkout Started', {
-      itemCount: store.getState().cart.items.length
-    });
-  }
+  // A list of names. No payload, and no knowledge of a slice's shape
+  if (events[action.type]) analytics.track(events[action.type]);
   
   return next(action);
 };
@@ -177,13 +178,14 @@ Zustand's middleware wraps the store *creator* rather than the dispatch pipeline
 - **Actions** (State) - Flow through middleware
 - **Store** (State) - Applies middleware
 - **Reducer** (State) - Receives actions after middleware
-- **Ajax** (State) - API calls in middleware
+- **Ajax** (State) - Requests belong in a feature's operations, not in hand-written middleware
 
 ## Quality Gates
 
 - [ ] Side effects in middleware, not reducers
-- [ ] Middleware calls `next(action)`
-- [ ] Order is intentional (logger last)
+- [ ] `next(action)` is called once, synchronously, and its result is returned, tested with an action the middleware ignores
+- [ ] Each custom middleware serves more than one feature
+- [ ] Order is intentional (crash reporter first, logger last)
 - [ ] Async thunks handle loading/error
 - [ ] Cross-cutting concerns centralized
 - [ ] RTK defaults preserved when extending

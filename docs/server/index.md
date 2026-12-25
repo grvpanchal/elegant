@@ -2,126 +2,65 @@
 title: The Server Side
 layout: topics
 slug: server
-description: Server and Browser interaction
+description: Everything around the UI, from the first request and the URL to the session and the data it needs
 ---
+## The approach
 
-# Approach
+The server side is the part of a frontend that faces outwards. It decides how a page reaches the browser, what its URL means, who the user is, and how data gets in and out. The UI and the state do not change when you move from a client-rendered page to a server-rendered one. The files on this side do.
 
-This architecture provides the most elegant and advanced solution to achieve performance without braking the modularity of UI and The State. below are techniques to to do this on the server side of application
+It is also where a mistake is hardest to see. A leaked key, a cached private page or a missing check on the server looks fine on screen.
 
-## Folder Structure
+### Folder structure
 
+This is `src` in the [chota-react-saga](https://github.com/grvpanchal/elegant/tree/master/templates/chota-react-saga) template, with the UI and State sides folded.
+
+```text
+├── index.html              what the browser gets first
+├── vite.config.js
+└── src/
+    ├── index.jsx           mounts the app
+    ├── App.jsx             the shell: store, providers, theme
+    ├── pages/
+    │   └── index.jsx       one URL: a layout and its containers
+    ├── containers/
+    │   ├── SiteHeaderContainer.jsx
+    │   ├── TodoListContainer.jsx
+    │   └── TodoFiltersContainer.jsx
+    ├── utils/
+    │   ├── api.js          the only file that sends requests
+    │   └── providers/
+    ├── constants/
+    │   └── translations/
+    ├── state/              see The State Side
+    └── ui/                 see The UI Side
 ```
-.
-├── ui
-├── state
-├── pages
-│   ├── Home.js
-│   ├── Services.js
-│   ├── About.js
-│   └── Contact.js
-├── containers
-│   ├── HeaderContainer.js
-│   ├── FooterContainer.js
-│   ├── CarouselContainer.js
-│   └── TodoListContainer.js
-├── constants
-├── utils
-│   ├── providers
-│   └── services
-│       └── api.js
-├── App.js
-├── sw.js
-└── index.js
-```
 
-The image you provided represents a typical **Frontend Server folder structure**. It organizes the application into logical modules, making it easier to manage and scale. Below is an explanation of the structure and its components:
+- **[Containers](container.html)** are the only files that know both sides. They select state, dispatch actions and pass plain props to an organism.
+- **[Pages](page.html)** choose a template and place containers in it. They hold no logic.
+- **`utils/api.js`** is the only file that sends a request, so there is one place for the base URL, errors and headers.
+- **`App.jsx`** is the [app shell](app-shell.html). A change here reaches every page.
 
+The template is a client-rendered application. A framework such as Next.js or Nuxt replaces `index.html`, the entry file and the router, and leaves `ui/`, `state/` and `containers/` where they are.
 
-**1. `ui`**
-- contains reusable UI components (e.g., buttons, modals, cards) that focus on presentation.
-- These components are typically stateless and do not handle application logic.
+## How the parts fit together
 
-**2. `state`**
-- This folder manages global state for the application.
-- It could include files related to Redux, Context API, or any other state management solution (e.g., reducers, actions, or context files).
+<img src="/assets/img/diagrams/server-system-diagram.png" alt="Containers and pages feed the app shell, which feeds the index file. Providers for routing, authentication, forms, links, images and localization feed the shell. SSR and SSG render the page. API services and the session sit behind a proxy. PWA, SEO and protocol headers feed the index file." width="973" height="693" />
 
-**3. `pages`**
-- Contains components for individual pages in the application.
-- Examples:
-  - `Home.js`: The homepage component.
-  - `Services.js`: A page displaying services offered.
-  - `About.js`: An "About Us" page.
-  - `Contact.js`: A contact form or contact details page.
+The upper half can run on a server. A page and its containers are rendered by [SSR](ssr.html) or [SSG](ssg.html), wrapped by the providers for [routes](router.html), [authentication](authentication.html) and [localization](localization.html). The [API services](api.html) and the [session](session.html) reach the backend through a [proxy](proxy.html). The lower half is what the browser receives: the shell, the [index file](index-file.html), and the headers that decide [security and caching](protocol.html), [search](seo.html) and [offline use](pwa.html).
 
-- These components are typically connected to specific routes (e.g., `/home`, `/about`) and are rendered based on navigation.
+## What to load for a task
 
-**4. `containers`**
-- Contains container components that manage logic and state for specific parts of the UI.
-- Examples:
-  - `HeaderContainer.js`: Handles logic related to the header (e.g., navigation links, user authentication status).
-  - `FooterContainer.js`: Manages footer-related data or events.
-  - `CarouselContainer.js`: Manages dynamic carousel data (e.g., fetching images from an API).
-  - `TodoListContainer.js`: Handles logic for a todo list (e.g., fetching tasks, managing task completion).
+| Task | Files an agent needs | Read first |
+| --- | --- | --- |
+| Show data on a page | The container, the organism's props, the selectors | [Container](container.html) |
+| Add a URL | The route table, one sibling page | [Router](router.html), [Page](page.html) |
+| Call a new endpoint | `utils/api.js`, the response schema | [API](api.html), [Proxy](proxy.html) |
+| Move rendering to the server | The page, its data loading, any browser API in use | [SSR](ssr.html), [SSG](ssg.html) |
+| Touch sign-in | The session code and the server's own rules | [Session](session.html), [Auth](authentication.html) |
 
-- These containers act as intermediaries between data sources (state or APIs) and presentational components.
+## Before you accept the result
 
-**5. `constants`**
-- stores constant values used across the application (e.g., API endpoints, configuration settings, or static strings).
-
-**6. `utils`**
-- Contains utility functions or helpers used throughout the app.
-- Subfolders:
-  - **`providers`**: Could include higher-order components (HOCs) or Context providers or injection for managing shared functionality like authentication, theme, or routing.
-  - **`services`**: contains files for interacting with external APIs. For example:
-    - `api.js`: Handles API calls (e.g., GET, POST requests) using libraries like Axios or Fetch.
-
-**7. Root Files**
-- **`App.js`**: The main application component that serves as the entry point for rendering routes and initializing global providers.
-- **`sw.js`**: Service worker file for enabling Progressive Web App (PWA) features like offline caching.
-- **`index.js`**: The entry point of the Frontend application where the app is rendered into the DOM using the rendering engine of the framework.
-
-## Architecture
-
-<img src="/assets/img/diagrams/server-system-diagram.png" alt="server system diagram" />
-
-The diagram represents the architecture of a web application, with a focus on modular design and the separation of backend and frontend components.
-
-### Backend Side
-
-1. **Providers**:
-   - **Forms / Links / Image Localization Module**: Handles content-related functionalities like forms, links, and localized images.
-   - **Route Provider**: Manages routing within the application.
-   - **Auth Provider**: Responsible for authentication and security mechanisms.
-   - **Common Provider**: Acts as a shared utility or service layer connecting other providers.
-
-2. **Renderers**:
-   - **SSR Module (Server-Side Rendering)**: Generates pages dynamically on the server for improved performance and SEO.
-   - **SSG Module (Static Site Generation)**: Pre-generates static pages for faster delivery.
-
-3. **Services**:
-   - **API Services**: Facilitates communication between the frontend and backend via APIs.
-   - **Session Management**: Handles user sessions and authentication states.
-
-4. **Proxy Config**:
-   - for routing requests, load balancing, or API gateway functionality.
-
-5. **Container**: It acts as a bridge between the data layer (e.g., backend services, APIs) and the presentation layer (React components that render UI). Containers typically do not include presentational markup themselves but instead pass data and event handlers (via props) to child components.
-
-### Frontend Side
-
-1. **Headers**:
-   - **PWA (Progressive Web App)**: Ensures offline capabilities, responsiveness, and app-like features.
-   - **SEO (Search Engine Optimization)**: Optimizes content for search engines.
-   - **Protocol / Security**: Implements security measures like HTTPS protocols.
-
-2. **App Shell**:
-   - A lightweight framework responsible for rendering the core structure of the application and managing dynamic updates.
-
-3. **Index File**:
-   - Serves as the entry point for the frontend application, loading the app shell and initializing components.
-
-### Containers & Pages
-
-* Containers encapsulate individual components or modules that render specific parts of a page.
-* Pages receive events and props from containers to dynamically display content.
+1. No key or secret is in the client bundle. Search the build output, not the source.
+2. Every permission is enforced on the server, even when the button is hidden.
+3. A request made outside `utils/api.js` has a reason you can say aloud.
+4. The page still says something useful when the request fails.

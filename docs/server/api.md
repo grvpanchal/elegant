@@ -2,503 +2,444 @@
 title: API
 layout: doc
 slug: api
+reviewed: 2026-12-24
 ---
 
 # API Services
 
-> - Bridge between frontend and backend for data flow
-> - Centralizes server communication with consistent patterns
-> - Handles authentication, error handling, and caching
-
-## Detailed Description
-
-API services transform chaotic, duplicated data fetching into an organized, maintainable architecture. Instead of scattering `fetch()` calls throughout your codebase with inconsistent error handling and duplicated authentication logic, a well-designed API layer centralizes all server communication into reusable service modules with consistent patterns for requests, responses, errors, caching, and retry logic.
-
-The fundamental problem: in applications without structured API services, every component making network requests reinvents the wheel—manually adding authorization headers, handling loading states, parsing errors differently, implementing retry logic inconsistently. This leads to maintenance nightmares where changing an API endpoint or authentication method requires hunting through dozens of files. When the API returns a 401 error, some components redirect to login, others show an alert, others silently fail—creating confusing user experiences.
-
-A proper API architecture solves this through three layers: (1) **Base HTTP Client** configured with common settings (base URL, timeout, headers, authentication, interceptors), (2) **Service Layer** providing typed, domain-specific methods (UserService.getUser(), ProductService.searchProducts()) abstracting HTTP details, (3) **Integration Layer** connecting services to state management (Redux thunks, React Query, Vuex actions) handling loading/error states and caching.
-
-Modern implementations use axios or fetch wrappers with **request interceptors** (automatically inject auth tokens, add request IDs, log requests, transform payloads) and **response interceptors** (handle 401 with token refresh, transform API formats to app formats, normalize error structures, implement exponential backoff retry). This middleware pattern ensures every request gets authenticated, logged, and error-handled consistently without manual code in each API call.
-
-TypeScript integration elevates API services from simple wrappers to typed contracts. By defining interfaces for request/response data (interface User, interface CreateUserRequest), you get compile-time validation, autocomplete in IDEs, self-documenting code, and confidence that components consume correct data shapes. Generated types from OpenAPI/Swagger specs keep frontend and backend in sync automatically.
-
-Performance optimization with API services includes: (1) **Request deduplication** preventing parallel identical requests (React Query, SWR), (2) **Response caching** storing frequently accessed data (cache-control headers, client-side LRU cache), (3) **Optimistic updates** showing UI changes before server confirms (instant perceived responsiveness), (4) **Batch operations** combining multiple requests into one (GraphQL, custom batch endpoints), (5) **Retry strategies** with exponential backoff for failed requests, (6) **Request cancellation** aborting outdated requests (AbortController) when user navigates away.
-
-Testing API services becomes straightforward with centralized logic. Mock the base HTTP client once, and all service methods inherit mocked behavior. Use tools like MSW (Mock Service Worker) intercepting network requests at the network level for realistic integration tests, or simple jest.mock() for unit tests. Services return predictable promises making async testing with async/await or waitFor simple and reliable.
+> - One client and one small function per endpoint: nothing else knows a URL
+> - Server field names stop here, translated once on the way in and once on the way out
+> - The contract lives on the server, so an agent has to be shown it
 
 ## Key Insight
 
-API services are the bridge between your frontend and backend—your application's nervous system coordinating all data flow with consistency, error handling, and authentication built-in. Centralizing API logic into a structured client layer eliminates scattered fetch calls and creates a single source of truth for server communication. The result scales cleanly from simple CRUD operations to complex multi-service architectures.
+An API service is the one part of an app that knows how to talk to the backend: its URLs, field names, headers and errors. Everything above it uses your own words. The server may say `title` while the rest of the app reads `text`, because one function translates.
+
+It is also the only layer whose truth lies outside the repository. An agent can read every file you have and still not know what the server sends. So it guesses, and the guess compiles. The response schema, or one real answer, removes the guess.
+
+## Detailed Description
+
+### Two halves, one direction
+
+In the Elegant templates this layer has two halves:
+
+- **The client**, `src/utils/api.js`, is one function that every request goes through. It owns what requests share: base URL, JSON, the status check, the timeout, retries and credentials. Axios and Angular's `HttpClient` have interceptors for this work. In a `fetch` wrapper it is a few ordinary lines.
+- **The endpoints** are one small function per server operation, such as `getTodoApi` at the top of `todo.operations.js`. In Angular they are the methods of `todo.service.ts`. A path is written there and nowhere else.
+
+Only [operations](../state/operations.html) call the endpoints, and the client imports nothing from state, containers or UI. The usual slip is importing the store to read a token. The store loads the operations and the operations load the client, so that import closes a circle. Let the entry file hand the client a `getToken` function instead. With a cookie [session](session.html) on the same origin, there is no token to read.
+
+### Two shapes, theirs and yours
+
+The server's shape changes when the server team decides. Yours changes when you decide. Keep both, and translate in one function per direction. Names, date formats, missing values and wrappers such as `{ items, next }` belong in that function. Filtering, sorting and totals do not. They are [selectors](../state/selectors.html).
+
+The templates reserve the place: `mapTodoData`. In the five JavaScript and Stencil templates with an API layer, it returns its input unchanged. The Angular service does translate, because it is the only one that calls a real server. React Redux and React RTK keep their todos in memory and have no API layer.
+
+### A type is a claim
+
+`http.get<Todo[]>(url)` compiles whatever the server sends, and so does `const todos: Todo[] = await response.json()`. Types are gone by the time the answer arrives. What matters is where the type came from:
+
+| You have | Do this |
+| --- | --- |
+| An OpenAPI file | Generate the types, commit them, let CI compare |
+| No description, but your own team's server | Write the OpenAPI file first |
+| A third party's API | Parse every answer when it arrives |
+
+Generated types catch a rename at build time. A parse catches it in production, and names the field that is missing.
+
+### One kind of error
+
+A caller cannot choose what to do from the string "Something went wrong". Throw one error type that carries the status and the server's own error body, so the layers above can tell these apart:
+
+- **No answer.** Offline, a timeout, or blocked by CORS. Worth another try.
+- **401.** The session ended. Refresh once for all waiting requests, repeat each once, then give up.
+- **409 or 422.** The user can fix it. The body names the fields and the [form](forms.html) shows them.
+- **429, 502, 503, 504.** Temporary.
+- **An answer in the wrong shape.** A bug on one of the two sides. Report it, because the user cannot repair it.
+
+If you can choose the error format, RFC 9457 defines one: `application/problem+json`, with a `detail` sentence written for people.
+
+### Retry in one place, and only what is safe
+
+HTTP defines GET, PUT and DELETE as idempotent: sending one twice has the same effect as sending it once. POST is not, and PATCH does not promise it. When a create times out, you do not know whether the server did the work. Repeat it only if the server can recognise a duplicate, by an `Idempotency-Key` header or an id made in the browser.
+
+Then pick one layer. TanStack Query retries a failed query three times by default. Put it on top of a client that does the same, and one failing query becomes sixteen requests. Count the wait as well: three tries of ten seconds is half a minute of skeleton.
+
+### What an agent gets wrong here
+
+Nothing in the repository says what the server does, and the templates make that easy to forget. Five of them ship with a stand-in written over `localStorage`, and like any mock it agrees with every guess. We ran a copy of the `chota-react-saga` state layer, first on the stand-in and then on a small HTTP server, to see what slips through:
+
+- **Paths.** The stand-in returns `undefined` for a path it does not know. We misspelled the one that saves, and the save counted as a success. The todo appeared, and nothing was stored.
+- **Field names.** The server said `title`. The read succeeded, `error` stayed empty, and `text` was `undefined`, which draws a checkbox with no words.
+- **PUT.** The stand-in merges, a real PUT replaces. The edit form sends only `id` and `text`, so the server lost `completed` while the screen still showed the todo as done.
+- **Ids.** The browser makes them in these templates. If your server assigns its own, keep the one in the answer, or the next update is a 404.
 
 ## Code Examples
 
-### Basic Example: Axios Client with Interceptors
+### Basic Example: the endpoints of one resource
 
-Full working API client demonstrating request/response interceptors and service layer:
+{::nomarkdown}<div class="code-tabs">{:/}
 
-```javascript
-// ===== apiClient.js =====
-import axios from 'axios';
+React
+```js
+// templates/chota-react-saga/src/state/todo/todo.operations.js
+// ...
+import { mapTodoData, toggleCheckedState } from "./todo.helper";
+import fetchApi from "../../utils/api";
 
-const apiClient = axios.create({
-  baseURL: 'https://api.example.com',
-  timeout: 10000,
-  headers: { 'Content-Type': 'application/json' }
-});
-
-// REQUEST INTERCEPTOR
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('authToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    console.log(`[Request] ${config.method.toUpperCase()} ${config.url}`);
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// RESPONSE INTERCEPTOR
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('authToken');
-      window.location.href = '/login';
-    }
-    return Promise.reject(error);
-  }
-);
-
-export default apiClient;
-
-
-// ===== UserService.js =====
-import apiClient from './apiClient';
-
-const UserService = {
-  getUser(userId) {
-    return apiClient.get(`/users/${userId}`);
-  },
-  
-  getUsers(page = 1, limit = 10) {
-    return apiClient.get('/users', { params: { page, limit } });
-  },
-  
-  createUser(userData) {
-    return apiClient.post('/users', userData);
-  },
-  
-  updateUser(userId, userData) {
-    return apiClient.put(`/users/${userId}`, userData);
-  },
-  
-  deleteUser(userId) {
-    return apiClient.delete(`/users/${userId}`);
-  }
-};
-
-export default UserService;
-
-
-// ===== Usage in Component =====
-import { useState, useEffect } from 'react';
-import UserService from './services/UserService';
-
-function UserProfile({ userId }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  
-  useEffect(() => {
-    UserService.getUser(userId)
-      .then(response => {
-        setUser(response.data);
-        setLoading(false);
-      })
-      .catch(err => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, [userId]);
-  
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
-  
-  return (
-    <div>
-      <h1>{user.name}</h1>
-      <p>{user.email}</p>
-    </div>
-  );
+export function getTodoApi() {
+  return fetchApi('/todos');
 }
+
+export function addTodoApi(payload) {
+  return fetchApi('/todos', { method: 'POST', body: payload });
+}
+
+export function updateTodoApi(payload) {
+  return fetchApi('/todos', { method: 'PUT', body: payload });
+}
+
+export function deleteTodoApi(payload) {
+  return fetchApi('/todos', { method: 'DELETE', body: payload });
+}
+// ...
 ```
 
-### Practical Example: TypeScript API Client with Token Refresh
-
-Production-ready client with type safety and automatic token refresh:
-
-```typescript
-// ===== types.ts =====
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: 'admin' | 'user';
+```js
+// templates/chota-react-saga/src/state/todo/todo.helper.js
+export const mapTodoData = (todoData) => {
+  return todoData;
 }
+// ...
+```
 
-export interface CreateUserRequest {
-  name: string;
-  email: string;
-  password: string;
-}
+Angular
+```ts
+// templates/chota-angular-ngrx/src/app/state/todo/todo.service.ts
+// ...
+@Injectable({ providedIn: 'root' })
+export class TodoService {
+  constructor(
+    @Inject('API_URL') private apiUrl: string,
+    private http: HttpClient
+  ) {}
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  page: number;
-  total: number;
-}
-
-
-// ===== apiClient.ts =====
-import axios, { AxiosInstance, AxiosError } from 'axios';
-
-class ApiClient {
-  private client: AxiosInstance;
-  private refreshPromise: Promise<string> | null = null;
-  
-  constructor() {
-    this.client = axios.create({
-      baseURL: process.env.REACT_APP_API_URL,
-      timeout: 15000
-    });
-    
-    this.setupInterceptors();
-  }
-  
-  private setupInterceptors() {
-    this.client.interceptors.request.use((config) => {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-      return config;
-    });
-    
-    this.client.interceptors.response.use(
-      (response) => response,
-      async (error: AxiosError) => {
-        const originalRequest = error.config;
-        
-        if (error.response?.status === 401 && originalRequest) {
-          if (!this.refreshPromise) {
-            this.refreshPromise = this.refreshToken();
-          }
-          
-          try {
-            const newToken = await this.refreshPromise;
-            this.refreshPromise = null;
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            return this.client(originalRequest);
-          } catch {
-            this.logout();
-          }
-        }
-        
-        return Promise.reject(error);
-      }
+  getAllTodos(): Observable<Todo[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/todos`).pipe(
+      map((todos) =>
+        todos.slice(0, 10).map((t) => ({
+          id: t.id,
+          text: t.title,
+          completed: t.completed,
+        }))
+      )
     );
   }
-  
-  private async refreshToken(): Promise<string> {
-    const refreshToken = localStorage.getItem('refreshToken');
-    const { data } = await axios.post('/auth/refresh', { refreshToken });
-    localStorage.setItem('accessToken', data.accessToken);
-    return data.accessToken;
+
+  createTodo(text: string): Observable<Todo> {
+    return this.http
+      .post<any>(`${this.apiUrl}/todos`, { title: text, completed: false })
+      .pipe(
+        map((t) => ({
+          id: t.id || Math.floor(Math.random() * 10000) + 1000,
+          text: t.title || text,
+          completed: false,
+        }))
+      );
   }
-  
-  private logout() {
-    localStorage.clear();
-    window.location.href = '/login';
+
+  updateTodo(id: number, text: string): Observable<Todo> {
+    return this.http
+      .patch<any>(`${this.apiUrl}/todos/${id}`, { title: text })
+      .pipe(map((t) => ({ id: t.id, text: t.title || text, completed: t.completed })));
   }
-  
-  get<T>(url: string, config = {}) {
-    return this.client.get<T>(url, config);
+
+  deleteTodo(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/todos/${id}`);
   }
-  
-  post<T>(url: string, data?: any, config = {}) {
-    return this.client.post<T>(url, data, config);
+}
+```
+
+{::nomarkdown}</div>{:/}
+
+Zustand, Vue, Lit and Stencil use the same four functions as the React tab, though Zustand keeps them in `todo.slice.js`. Every path and verb of the feature fits on one screen, which makes this a good file to show an agent and a quick one to review.
+
+The Angular service is the better model, with three exceptions. Copy the translation in both directions and the injected base URL. Do not copy `any`, which lets a typo in `t.title` compile. And do not copy the random id. An answer without an id breaks the contract, so it should fail. Leave out the `slice(0, 10)` too: cutting the list is not translation.
+
+### Practical Example: from the stand-in to a real server
+
+This is what it took to move our copy to the HTTP server. Three files changed: the client, the helper and the operations. No component, container or reducer did.
+
+```js
+// src/utils/api.js
+const BASE_URL = import.meta.env.VITE_API_URL ?? "/api";
+
+export class ApiError extends Error {
+  constructor(message, { status, problem, cause } = {}) {
+    super(message, { cause });
+    this.name = "ApiError";
+    this.status = status; // undefined when no answer came
+    this.problem = problem; // the server's own error body
   }
 }
 
-export const apiClient = new ApiClient();
-
-
-// ===== userService.ts =====
-import { apiClient } from './apiClient';
-import { User, CreateUserRequest, PaginatedResponse } from './types';
-
-export const UserService = {
-  async getUser(userId: number): Promise<User> {
-    const { data } = await apiClient.get<User>(`/users/${userId}`);
-    return data;
-  },
-  
-  async getUsers(page = 1): Promise<PaginatedResponse<User>> {
-    const { data } = await apiClient.get<PaginatedResponse<User>>('/users', {
-      params: { page }
+export default async function fetchApi(path, { method = "GET", body, signal } = {}) {
+  let response;
+  try {
+    response = await fetch(BASE_URL + path, {
+      method,
+      headers: body && { "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)].filter(Boolean)),
     });
-    return data;
-  },
-  
-  async createUser(userData: CreateUserRequest): Promise<User> {
-    const { data } = await apiClient.post<User>('/users', userData);
-    return data;
+  } catch (cause) {
+    if (signal?.aborted) throw cause; // the caller cancelled, so this is no failure
+    throw new ApiError("Cannot reach the server", { cause });
   }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => undefined);
+    const message = problem?.detail ?? `The server answered ${response.status}`;
+    throw new ApiError(message, { status: response.status, problem });
+  }
+  return response;
+}
+```
+
+```js
+// src/state/todo/todo.helper.js (toggleCheckedState stays as it is)
+export const mapTodoData = (todoData) =>
+  todoData.map(({ id, title, completed }) => ({ id, text: title, completed }));
+
+export const toTodoDto = ({ id, text, completed }) => ({ id, title: text, completed });
+
+// src/state/todo/todo.operations.js
+export function addTodoApi(payload) {
+  return fetchApi('/todos', { method: 'POST', body: toTodoDto(payload) });
+}
+
+export function updateTodoApi(payload) {
+  return fetchApi(`/todos/${payload.id}`, { method: 'PATCH', body: toTodoDto(payload) });
+}
+
+export function deleteTodoApi(payload) {
+  return fetchApi(`/todos/${payload.id}`, { method: 'DELETE' });
+}
+```
+
+`Dto` (data transfer object) marks the server's shape. The operations needed one more edit. They call `error.toString()`, because the stand-in throws plain strings. A real error then shows the user "ApiError: Cannot reach the server", so read `error.message`.
+
+Prefer the relative `/api`, with a [proxy](proxy.html) behind it. Vite writes every `VITE_` value into the bundle at build time. A full URL therefore ties one build to one environment, and a key placed there is public. An endpoint that can be cancelled takes a `signal` and passes it on. Who cancels, and when, is part of [AJAX](../state/ajax.html).
+
+### Advanced Example: check the answer where it arrives
+
+Use this when you do not control the server. It is the same mapper in TypeScript, for the Stencil template, with Zod 4.
+
+```ts
+import { z } from "zod";
+import { ApiError } from "../../utils/api";
+import { Todo } from "./todo.type";
+
+const TodoDto = z.object({
+  id: z.string(),
+  title: z.string(),
+  completed: z.boolean(),
+});
+
+export const mapTodoData = (todoData: unknown): Todo[] => {
+  const result = z.array(TodoDto).safeParse(todoData);
+  if (!result.success) {
+    throw new ApiError("The server sent an unexpected answer", { cause: result.error });
+  }
+  return result.data.map(({ id, title, completed }) => ({ id, text: title, completed }));
 };
 ```
 
-### Advanced Example: React Query with Optimistic Updates
+The word that matters is `unknown`. Today the template's parameter is typed `Todo[]`, which claims that the server already speaks your language. With `unknown`, nothing compiles until something has looked at the answer.
 
-Modern approach using React Query for caching, background refetching, and optimistic UI:
+We gave it an answer with `name` in place of `title`. The error's cause pointed at `[0, "title"]`: expected a string, received undefined. Fields the schema does not mention are dropped, so the server can add one without breaking you.
 
-```typescript
-// ===== hooks/useUsers.ts =====
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserService } from '../services/userService';
-import { User, CreateUserRequest } from '../types';
+## Context Engineering
 
-export function useUsers(page = 1) {
-  return useQuery({
-    queryKey: ['users', page],
-    queryFn: () => UserService.getUsers(page),
-    staleTime: 5 * 60 * 1000,  // Fresh for 5 min
-    keepPreviousData: true  // Show old data while fetching
-  });
-}
+For this layer the most useful file may not exist yet. Two short modules show an agent how you call a server. Only the contract shows what the server says back, so put it in the repository or in the prompt.
 
-export function useUser(userId: number) {
-  return useQuery({
-    queryKey: ['user', userId],
-    queryFn: () => UserService.getUser(userId),
-    enabled: !!userId
-  });
-}
+### What the agent needs to see
 
-export function useCreateUser() {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: UserService.createUser,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-    }
-  });
-}
+| Context | Why it earns its place |
+| --- | --- |
+| The paths of `openapi.yaml` this task calls | Names, types and status codes, from the side that decides them |
+| One real answer and one real error, if there is no schema | Shows nulls, envelopes and date formats |
+| `src/utils/api.js` | What every request already gets, and whether it is still the stand-in |
+| `src/state/todo/todo.operations.js` | Where an endpoint goes and what it is called |
+| [`server-api`](/skills/server-api/SKILL.md) skill | The boundary, the error type and the retry rule |
 
-export function useUpdateUser() {
-  const queryClient = useQueryClient();
-  
-  return useMutation({
-    mutationFn: ({ userId, data }: { userId: number; data: Partial<User> }) =>
-      UserService.updateUser(userId, data),
-    
-    // Optimistic update
-    onMutate: async ({ userId, data }) => {
-      await queryClient.cancelQueries({ queryKey: ['user', userId] });
-      
-      const previous = queryClient.getQueryData<User>(['user', userId]);
-      
-      if (previous) {
-        queryClient.setQueryData<User>(['user', userId], {
-          ...previous,
-          ...data
-        });
-      }
-      
-      return { previous };
-    },
-    
-    // Rollback on error
-    onError: (err, { userId }, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(['user', userId], context.previous);
-      }
-    }
-  });
-}
+**Leave out** the rest of the OpenAPI file. With two hundred endpoints in view, an agent can pick a neighbour that sounds right, such as `/tasks` for `/todos`. Before you paste a recorded answer, replace names, emails and tokens. Keep the structure, including the nulls, because that is the part the agent needs.
 
+### A rule worth writing down
 
-// ===== Component Usage =====
-function UsersList() {
-  const { data, isLoading } = useUsers(1);
-  const createUser = useCreateUser();
-  
-  if (isLoading) return <div>Loading...</div>;
-  
-  return (
-    <div>
-      <button
-        onClick={() => createUser.mutate({
-          name: 'New User',
-          email: 'user@example.com',
-          password: '123456'
-        })}
-      >
-        Create User
-      </button>
-      
-      {data?.data.map(user => (
-        <div key={user.id}>{user.name}</div>
-      ))}
-    </div>
-  );
-}
-
-
-// ===== Request Cancellation =====
-function SearchUsers() {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  
-  useEffect(() => {
-    const controller = new AbortController();
-    
-    const search = async () => {
-      try {
-        const { data } = await axios.get('/users/search', {
-          params: { q: query },
-          signal: controller.signal
-        });
-        setResults(data);
-      } catch (err) {
-        if (!axios.isCancel(err)) {
-          console.error(err);
-        }
-      }
-    };
-    
-    if (query) search();
-    
-    return () => controller.abort();  // Cancel on unmount or query change
-  }, [query]);
-  
-  return (
-    <input
-      value={query}
-      onChange={(e) => setQuery(e.target.value)}
-      placeholder="Search..."
-    />
-  );
-}
+```markdown
+## API layer (src/utils/api.js, <slice>.operations.js)
+- Every request goes through fetchApi. No other fetch, axios or client.
+- Paths live in the <verb><Name>Api functions. PATCH for a partial change.
+- Server field names appear in <slice>.helper.js only: one mapper in, one out.
+- Field or status not in openapi.yaml? Stop and ask. Do not guess.
+- fetchApi throws ApiError. Endpoints never catch it to return [] or null.
+- Retry GET, PUT and DELETE only, and only in src/utils/api.js.
+- Fixtures are recorded, or built from openapi.yaml. Never write one by hand.
+- src/utils/api.js imports nothing from state/, containers/ or ui/.
+- No key or secret in a VITE_ variable.
 ```
+
+### How to check the result
+
+- **Server words stay in one file.** Take a field name that only the server uses and search for it. In `chota-angular-ngrx`, where that word is `title`:
+
+  ```bash
+  grep -rlw "title" src/app --include='*.ts' --exclude='*.spec.ts'
+  ```
+
+  This prints one file, `src/app/state/todo/todo.service.ts`. A second file means a rename on the server is now two edits.
+- **Types are fresh.** In CI, `npx openapi-typescript openapi.yaml -o src/utils/api.types.ts --check` fails when the committed types no longer match the contract.
+- **A broken answer is loud.** Rename one field in a recorded answer and pass it to the mapper. The Zod mapper throws. The plain one returns rows with `undefined`, which means that nothing is checking.
+- **A create is sent once.** Stop the server and press Add. The Network panel shows one POST, and the screen shows an error.
 
 ## Common Mistakes
 
-### 1. Making API Calls Directly in Components
-**Mistake:** Scattering fetch calls without abstraction.
+### 1. Repairing the name where it is displayed
+**Mistake:** The row is blank, so the fix goes into the component that draws the row.
 
 ```jsx
-// ❌ BAD
-function UserProfile({ userId }) {
-  const [user, setUser] = useState(null);
-  
-  useEffect(() => {
-    fetch(`https://api.example.com/users/${userId}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-      .then(res => res.json())
-      .then(setUser);
-  }, [userId]);
+// ❌ BAD: the server's vocabulary has reached the screen
+<label>{todo.text || todo.title || todo.name}</label>
+```
+
+```js
+// ✅ GOOD: one translation, in todo.helper.js
+export const mapTodoData = (todoData) =>
+  todoData.map(({ id, title, completed }) => ({ id, text: title, completed }));
+```
+
+**Why it matters:** The symptom shows in this file, so this is the file that gets edited. The label looks right afterwards, but the edit form, the search and the sort still read `text` and get `undefined`. Each of them then grows its own chain of names.
+
+### 2. A mock made from the same guess
+**Mistake:** Asking for the endpoint and its test in one go, with no recorded answer.
+
+```js
+// ❌ BAD: the code and the fixture repeat one assumption
+fetchApi.mockResolvedValue({
+  json: async () => [{ id: "1", text: "Buy milk", completed: true }],
+});
+```
+
+```js
+// ✅ GOOD: the fixture is what the server sent, saved from the Network panel
+import answer from "./fixtures/todos.get.json";
+
+expect(mapTodoData(answer)).toEqual([
+  { id: "1", text: "Buy milk", completed: true },
+]);
+```
+
+**Why it matters:** The first test can only show that the code agrees with itself. The mocks in the template's `todo.operations.test.js` say `text`, which is right for the stand-in. They would stay green in front of a server that sends `title`.
+
+### 3. A catch that returns an empty list
+**Mistake:** Making the endpoint "safe" by giving back a default when it fails.
+
+```js
+// ❌ BAD: an outage now looks like an account with no todos
+export async function getTodoApi() {
+  try {
+    const response = await fetchApi("/todos");
+    return await response.json();
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
 }
 ```
 
-```jsx
-// ✅ GOOD
-function UserProfile({ userId }) {
-  const { data: user, isLoading } = useUser(userId);
-  if (isLoading) return <div>Loading...</div>;
-  return <div>{user.name}</div>;
+```js
+// ✅ GOOD: the operation that calls this has a catch, and knows what to show
+export async function getTodoApi() {
+  const response = await fetchApi("/todos");
+  return response.json();
 }
 ```
 
-**Why it matters:** Centralized services ensure consistent auth, error handling, and make testing trivial.
+**Why it matters:** The operation receives a normal value and dispatches success. No alert appears and no retry starts, because the only code that knew about the failure has thrown the fact away. If a save does this, the user leaves believing that it worked.
 
-### 2. Ignoring Error Handling
-**Mistake:** Not handling network/server errors.
+### 4. Retrying every request the same way
+**Mistake:** One generic retry helper around everything, creates included.
 
-```javascript
-// ❌ BAD
-const user = await UserService.getUser(1);
-setUser(user);  // Crashes if API fails
+```js
+// ❌ BAD: a create whose answer got lost is created again
+export const addTodoApi = (todo) =>
+  retry(() => fetchApi("/todos", { method: "POST", body: todo }), 3);
 ```
 
-```javascript
-// ✅ GOOD
-try {
-  const user = await UserService.getUser(1);
-  setUser(user);
-} catch (error) {
-  setError(error.message);
-  console.error('Failed to fetch user:', error);
+```js
+// ✅ GOOD: in src/utils/api.js, the method and the status decide
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const REPEATABLE = ["GET", "PUT", "DELETE"];
+const TEMPORARY = [undefined, 429, 502, 503, 504]; // undefined: no answer came
+
+export async function requestWithRetry(path, options = {}, attempts = 3) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fetchApi(path, options);
+    } catch (error) {
+      const canRepeat =
+        error instanceof ApiError &&
+        REPEATABLE.includes(options.method ?? "GET") &&
+        TEMPORARY.includes(error.status);
+      if (!canRepeat || attempt === attempts) throw error;
+      await wait(Math.random() * 2 ** attempt * 250);
+    }
+  }
 }
 ```
 
-**Why it matters:** APIs fail. Handle errors gracefully to prevent crashes and inform users.
+Endpoints then call `requestWithRetry` in place of `fetchApi`.
 
-### 3. No Type Safety
-**Mistake:** Using untyped responses.
-
-```typescript
-// ❌ BAD
-const user = await apiClient.get('/users/1');
-console.log(user.namee);  // Typo not caught
-```
-
-```typescript
-// ✅ GOOD
-const user = await apiClient.get<User>('/users/1');
-console.log(user.name);  // Autocomplete works
-```
-
-**Why it matters:** Types catch errors at compile time and provide documentation.
+**Why it matters:** A timeout says that no answer came. It does not say that nothing happened. In front of a server that always answered 503, this version sent a GET three times and a POST once. A 422 also went out once, since the same body would be refused again. The random wait stops every browser from returning in the same moment.
 
 ## Quick Quiz
 
 {% include quiz.html id="api-1"
-   question="What is the primary purpose of request and response interceptors in an API client?"
-   options="A|They replace the network transport layer, swapping HTTP for WebSocket or GraphQL on the fly depending on the endpoint;;B|They centralise cross-cutting concerns — attaching auth tokens, logging requests, normalising error shapes, transforming payloads, retrying on 401 with a refreshed token — so every call inherits that behaviour without each call site reimplementing it;;C|They are required by the HTTP spec for any request that uses cookies or custom headers, and skipping them causes browsers to block the request;;D|They are purely a performance optimisation that batches multiple requests into a single network call, with no effect on auth or error handling"
+   question="You connect the app to a real server. The list has the right number of rows, but every row is blank and there is no error. Where does the fix belong?"
+   options="A|In the row component, which should fall back to the other field name;;B|In the function that maps the server's answer to your own shape;;C|In the reducer, by renaming the field when it stores the list;;D|In the selector that feeds the list"
    correct="B"
-   explanation="Interceptors are the one place that knows about auth headers, retry logic, and error normalisation — the rest of the codebase just calls api.get/api.post and inherits that behaviour for free." %}
+   explanation="The rows exist, so the request worked and only a name differs. Translate it where the answer arrives, and every reader above gets the field it expects. In the reducer, the store would have to know the server's words. In the row, only the row is repaired." %}
 
 {% include quiz.html id="api-2"
-   question="Which HTTP method should be used for which REST operation?"
-   options="A|GET for everything;;B|GET to read (safe, idempotent), POST to create (not idempotent), PUT to replace (idempotent), PATCH to partially update, DELETE to remove (idempotent);;C|POST for reads;;D|DELETE for updates"
-   correct="B"
-   explanation="Respecting method semantics makes APIs predictable, cacheable, and safe to retry. GET/PUT/DELETE are idempotent — safe to retry — POST is not." %}
+   question="An agent has to add a call to an endpoint that no code uses yet. What helps it most?"
+   options="A|The component that will show the data;;B|The complete OpenAPI file, so that it can choose the best endpoint;;C|A test for a similar endpoint;;D|The schema of that one endpoint, with its errors"
+   correct="D"
+   explanation="Field names and status codes are decided on the server and cannot be worked out from your code. The complete file adds endpoints that only sound right. The component shows what you would like to receive, not what you will." %}
 
 {% include quiz.html id="api-3"
-   question="Should API services contain business logic and application state?"
-   options="A|No — API services should be thin, pure data-transport clients. Business logic and application state belong in the state layer (Redux/Saga/NgRx/Pinia). Keeping them separate makes the API layer reusable across stores and testable in isolation;;B|Yes — keep everything in one place;;C|Only for GraphQL;;D|Only Redux can wrap APIs"
+   question="A POST that creates an order times out after ten seconds. The server knows nothing about idempotency keys. What should the client do?"
+   options="A|Report that the result is unknown and let the user check before trying again;;B|Send it again, because a timeout means the server did nothing;;C|Send it again as a PUT"
    correct="A"
-   explanation="When the API client is pure, swapping state management, testing with fakes, or reusing the client in a different app are all trivial." %}
+   explanation="The order may exist, because only the answer is known to be missing. A silent repeat can create a second one. Changing the verb does not teach the server to recognise a duplicate." %}
 
 {% include quiz.html id="api-4"
-   question="What's the safest way to store and attach auth tokens client-side?"
-   options="A|In a global variable on window;;B|Put tokens in the URL;;C|localStorage with a long expiry;;D|Prefer httpOnly, Secure, SameSite cookies for session tokens so JS can't read them (mitigating XSS). If you must use memory/storage, keep short-lived access tokens in memory and use a rotating refresh token via an httpOnly cookie. Always use HTTPS"
-   correct="D"
-   explanation="localStorage is XSS-readable; cookies with httpOnly+Secure+SameSite are the defence-in-depth default. Token rotation limits blast radius if one leaks." %}
+   question="An agent wrote an endpoint, a mock answer and a test in one step. The test passes. What do you know now?"
+   options="A|That the endpoint works against the server;;B|That the field names are right, since the test compares them one by one;;C|That the code agrees with the mock"
+   correct="C"
+   explanation="The code and the mock come from the same assumption, so they cannot disagree. A recorded answer, or a fixture built from the contract, brings in the one party that can: the server." %}
 
 {% include quiz.html id="api-5"
-   question="How do REST, GraphQL, and WebSocket differ?"
-   options="A|GraphQL has replaced REST;;B|REST is resource-oriented HTTP with multiple endpoints; GraphQL is a single endpoint where the client specifies exactly the fields it needs (reduces over-fetching/under-fetching); WebSocket is a persistent bidirectional connection for real-time pushes (chat, live updates). Pick per use case — they often coexist;;C|They are the same protocol;;D|WebSockets only work in Node"
+   question="The code says <code>http.get&lt;Todo[]&gt;('/todos')</code>. One day the server renames <code>text</code> to <code>title</code>. What happens in production?"
+   options="A|The build fails;;B|The call succeeds and <code>text</code> is undefined;;C|The call throws a type error, because the answer does not match <code>Todo</code>;;D|TypeScript converts the field"
    correct="B"
-   explanation="REST wins for simple CRUD and cacheability, GraphQL for complex client-driven data needs, WebSockets (or SSE) for push — most large apps mix all three." %}
+   explanation="The type argument is a promise you made to the compiler, and nothing checks it at run time. Generated types would show the rename at the next build. A parse would turn it into an error that names the field." %}
 
 ## References
 
-- [Axios Documentation](https://axios-http.com/docs/intro)
-- [React Query Documentation](https://tanstack.com/query/latest)
-- [REST API Best Practices](https://restfulapi.net/)
-
+- [OpenAPI Specification 3.2.1](https://spec.openapis.org/oas/latest.html), OpenAPI Initiative, September 2026: the contract file itself
+- [HTTP Semantics, idempotent methods](https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods), RFC 9110: what a client may repeat on its own
+- [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html), RFC 9457: a standard error body
+- [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/), IETF draft, November 2026: still a draft, so check that your server supports it
+- [openapi-typescript](https://openapi-ts.dev/cli): types from an OpenAPI file, and the `--check` flag
+- [Redux FAQ: the store in non-component files](https://redux.js.org/faq/code-structure#how-can-i-use-the-redux-store-in-non-component-files): how to give the client a token without a circular import
+- [AJAX](../state/ajax.html): what the store does while the answer is on its way
+- [Proxy](proxy.html): why the browser should see one origin

@@ -2,703 +2,387 @@
 title: Router
 layout: doc
 slug: router
+reviewed: 2026-12-24
 ---
 
 # Router
 
-> - Enables SPA navigation without page reloads
-> - Intercepts links and updates URL via History API
-> - Creates app-like experience with component swapping
+> - One table gives every page its address, and gives you a map of the application
+> - The URL is state that people refresh, share and step back through
+> - The first request for any address goes to the server, not to the router
 
 ## Key Insight
 
-Client-side routers enable **Single Page Applications (SPAs) to navigate without full page reloads** by intercepting link clicks and updating the URL using the **History API**, then rendering the matching component for that route. This creates an **app-like experience** where clicking a link updates only the content area (component swap) instead of requesting a new HTML document from the server, preserving JavaScript state and avoiding the "white flash" of traditional multi-page navigation.
+A router matches the address in the browser against a table of routes and draws the page that belongs to it, without loading a new document. The table is therefore the map of the application: every screen, its address and what it needs from the URL, in one short file. For an agent that has to add a screen, it is the best first file to open.
+
+The address is also state. It is the one piece of state a user can edit, bookmark, send to a colleague and undo with the Back button. A screen that the table does not know has none of that. It works while you click through it, and a refresh takes it away.
 
 ## Detailed Description
 
-In traditional Multi-Page Applications (MPAs), clicking a link sends an HTTP request to the server, which responds with a completely new HTML document. The browser discards the current page, downloads the new one, and re-executes all JavaScript. This causes a "white flash," loses application state, and feels slow.
+### From a click to a page
 
-**Client-side routers solve this by:**
+1. The router catches the click on one of its links, so the browser does not request a document.
+2. It changes the address with `history.pushState`.
+3. It matches the new address against the table and reads out the variable parts. `/todos/42` fits `/todos/:todoId`, with the id `"42"`.
+4. It draws the page in the **outlet**. What sits outside the outlet stays mounted, and the [store](../state/store.html) keeps its contents.
 
-1. **Intercepting Navigation**: Listen for link clicks and `<a>` tag interactions, preventing default browser behavior (`event.preventDefault()`)
-2. **Updating the URL**: Use the browser's History API (`history.pushState()`) to change the URL bar without triggering a page reload
-3. **Matching Routes**: Compare the new URL against a route table (e.g., `/users/:id` matches `/users/123`)
-4. **Rendering Components**: Unmount the old component, mount the new component for the matched route
-5. **Preserving State**: Keep Redux store, React context, and global JavaScript state intact across navigation
+Back and Forward arrive as a `popstate` event. Your own call to `pushState` fires no event. Call it by hand and the address changes while the old page stays on the screen. Use the router's link for a place to go to. A plain `<a>` or `window.location` loads a new document and empties the store. Use `navigate` for what follows a finished action, such as a save.
 
-**Core Concepts:**
+Browsers now offer the Navigation API: one `navigate` event for links, forms, Back and code. All major browsers have had it since January 2026. It replaces the click handling, not the table.
 
-- **Route Configuration**: Declarative mapping of URL patterns to components (`<Route path="/about" component={About} />`)
-- **Dynamic Segments**: URL parameters like `/users/:userId` extract values to props (`useParams()`)
-- **Nested Routes**: Child routes render inside parent components, creating layouts
-- **Programmatic Navigation**: Navigate via JavaScript (`navigate('/dashboard')`) instead of just links
-- **Route Guards**: Protect routes with authentication checks before rendering (Protected Routes pattern)
-- **History Management**: Browser back/forward buttons work via `popstate` event listeners
+### Where the router sits
 
-**Popular Router Libraries:**
+Only the Angular template has a router. The others have a single page and draw it directly. That is right until a second screen arrives, or a state somebody wants to share.
 
-- **React Router** (most popular): Declarative routing with `BrowserRouter`, `Route`, `Link`, hooks (`useParams`, `useNavigate`, `useLocation`)
-- **Vue Router**: Official Vue.js router with `<router-link>`, `<router-view>`, navigation guards
-- **Angular Router**: Built into Angular framework with `routerLink`, route guards, lazy loading
-- **TanStack Router** (modern): Type-safe routing with built-in data loading and caching
+- **The table** names components from `src/pages` and nothing deeper. A route that points at an organism has skipped the [page](page.html), the place where containers are put together.
+- **A page** reads the parts of the path and hands them down as plain props.
+- **A [container](container.html)** may read the query and may navigate.
+- **`src/ui`** knows nothing about routes. An organism that calls `useParams()` needs a router in its story, and it can only be drawn at one address. The `Link` atom is the exception, because a [link](links.html) needs a real `href`.
 
-**Why Routers Matter:**
+### Which part of the address
 
-1. **Performance**: No full page reload → faster navigation, preserved state
-2. **User Experience**: App-like feel, smooth transitions, no "white flash"
-3. **SEO**: Shareable URLs for specific app states (though requires SSR or pre-rendering for SEO)
-4. **Code Splitting**: Lazy load route components (`React.lazy()`) to reduce initial bundle size
-5. **Developer Experience**: Declarative route definitions, type-safe params (TypeScript), programmatic navigation
+[State](../state/state.html) helps you decide whether a value belongs in the URL. Then choose the part:
 
-**Trade-offs:**
+| Part | Holds | Example |
+| --- | --- | --- |
+| Path | Which thing is shown | `/todos/42` |
+| Query | How it is shown | `?show=SHOW_ACTIVE` |
+| Hash | A place on the page | `#comments` |
+| History state | A note for this tab only | Where a Close button returns to |
 
-- **Initial Bundle Size**: Router library + all route components (mitigated by code splitting)
-- **SEO Challenges**: Search engines need server-side rendering (SSR) or static site generation (SSG)
-- **Accessibility**: Must manage focus and announce route changes for screen readers
-- **Complexity**: More complex than traditional links, especially nested routes and guards
+The hash never reaches the server. History state is not visible, so a shared link arrives without it.
+
+Then decide what Back should do. Push a new entry when the user would want to return to the view before. Replace the entry for everything else: each letter in a search box, a corrected address, a redirect.
+
+### What a route decides besides its page
+
+- **Frame.** Routes nested under a parent share its layout, which stays mounted between them. See [Template](../ui/template.html) and [App shell](app-shell.html).
+- **Loading.** A user is on one route at a time, so this is the natural place to split the bundle. Load the landing page with the application and the rest on demand.
+- **Data.** A router can fetch before it draws the page (a loader), or a container can ask once it is mounted, as in `chota-react-saga`. Choose one for the application.
+- **Entry.** A guard sends people away from a page that is not for them. It runs in their browser, so they can switch it off. The API decides. See [Authentication](authentication.html).
+- **Failure.** In React Router, a page that throws or does not load takes the menu down with it, unless you add an error screen.
+- **Arrival.** The browser no longer moves scroll and focus for you. Every router has a setting for scroll. For focus, see [Links](links.html).
+
+### The first request goes to the server
+
+Refresh `/todos/42`, and the browser asks the host for that path before any router exists. Three things follow:
+
+- **The host needs a fallback.** It must answer with `index.html` for a path that is not a file. GitHub Pages does not, so an unknown address under the [Angular demo](https://elegantfrontend.training/demos/chota-angular-ngrx/) gets a 404 from the server. For a typed address, the template's `**` route never runs.
+- **The build needs an absolute base path.** The Vite templates ship with `base: './'`, and a refresh two levels down then shows a blank page. See [Index file](index-file.html).
+- **The store is empty.** A detail page cannot count on the list having loaded its data. See [Page](page.html).
+
+With the fallback in place, the host answers 200 for addresses that do not exist. Google calls that a soft 404 and suggests a `noindex` tag on the not-found page. See [SEO](seo.html).
+
+### What an agent gets wrong here
+
+**The old package.** React Router 8 came out in June 2026 without `react-router-dom`. Installing that name still works and gives you version 7. Years of examples import from it, so an agent that has not seen your `package.json` does the same, and keeps your application on the previous major version.
+
+**The wrong `Link`.** The Chota templates have an atom called `Link`. It is an `<a href="#">` with `role="button"`, used for the filters. The router exports a `Link` too. Ask for "a link to the detail page" and the atom is the nearest match by name. It goes nowhere. [Links](links.html) shows how to make one out of the two.
 
 ## Code Examples
 
-### Basic Example: React Router Setup
+### Basic Example: the whole map in one file
 
-```javascript
-// ===== ROUTE CONFIGURATION =====
-// App.js - Basic routing setup with React Router
+This is the complete route table of the Angular template, and the outlet it draws into:
 
-import React from 'react';
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+```ts
+// templates/chota-angular-ngrx/src/app/app.routes.ts
+import { Routes } from '@angular/router';
+import HomePageComponent from '../pages/HomePage.component';
 
-// Page components
-function Home() {
-  return (
-    <div className="page">
-      <h1>Home Page</h1>
-      <p>Welcome to our application!</p>
-    </div>
-  );
-}
-
-function About() {
-  return (
-    <div className="page">
-      <h1>About Us</h1>
-      <p>We build amazing web applications.</p>
-    </div>
-  );
-}
-
-function Contact() {
-  return (
-    <div className="page">
-      <h1>Contact</h1>
-      <p>Email us at hello@example.com</p>
-    </div>
-  );
-}
-
-function NotFound() {
-  return (
-    <div className="page">
-      <h1>404 - Page Not Found</h1>
-      <p>The page you're looking for doesn't exist.</p>
-      <Link to="/">Go back home</Link>
-    </div>
-  );
-}
-
-
-// ===== APP WITH NAVIGATION =====
-function App() {
-  return (
-    <BrowserRouter>
-      <div className="app">
-        {/* Navigation bar - appears on all pages */}
-        <nav className="navbar">
-          <Link to="/">Home</Link>
-          <Link to="/about">About</Link>
-          <Link to="/contact">Contact</Link>
-        </nav>
-        
-        {/* Route outlet - component changes based on URL */}
-        <main className="content">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
-  );
-}
-
-export default App;
-
-
-// ===== HOW IT WORKS =====
-/*
-1. User clicks <Link to="/about">
-2. React Router intercepts click, prevents default browser navigation
-3. Calls history.pushState('/about', ...) to update URL bar
-4. Routes component re-renders, matches "/about" to About component
-5. About component renders in place of Home component
-6. No HTTP request, no page reload, state preserved
-*/
-
-
-// ===== ADDING ACTIVE LINK STYLING =====
-import { NavLink } from 'react-router-dom';
-
-function Navigation() {
-  return (
-    <nav>
-      <NavLink
-        to="/"
-        className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-        Home
-      </NavLink>
-      <NavLink
-        to="/about"
-        className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>
-        About
-      </NavLink>
-    </nav>
-  );
-}
-
-// CSS
-// .nav-link.active { font-weight: bold; color: blue; }
+export const routes: Routes = [
+  { path: '', component: HomePageComponent },
+  { path: '**', redirectTo: '' },
+];
 ```
 
-### Practical Example: Dynamic Routes and Nested Routing
-
-```javascript
-// ===== DYNAMIC ROUTE PARAMETERS =====
-// pages/UserProfile.js - Access route params
-
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-
-function UserProfile() {
-  const { userId } = useParams();  // Extract :userId from URL
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  useEffect(() => {
-    // Fetch user data based on userId from URL
-    fetch(`/api/users/${userId}`)
-      .then(r => r.json())
-      .then(data => {
-        setUser(data);
-        setIsLoading(false);
-      })
-      .catch(() => {
-        setIsLoading(false);
-        navigate('/404');  // Programmatic navigation on error
-      });
-  }, [userId, navigate]);
-  
-  if (isLoading) return <div>Loading user...</div>;
-  if (!user) return <div>User not found</div>;
-  
-  return (
-    <div className="user-profile">
-      <h1>{user.name}</h1>
-      <p>Email: {user.email}</p>
-      <button onClick={() => navigate('/users')}>
-        Back to Users List
-      </button>
-    </div>
-  );
-}
-
-
-// ===== NESTED ROUTES =====
-// App.js - Parent route with nested children
-
-import { BrowserRouter, Routes, Route, Outlet, Link } from 'react-router-dom';
-
-// Dashboard layout with sidebar
-function DashboardLayout() {
-  return (
-    <div className="dashboard">
-      <aside className="sidebar">
-        <Link to="/dashboard/overview">Overview</Link>
-        <Link to="/dashboard/stats">Statistics</Link>
-        <Link to="/dashboard/settings">Settings</Link>
-      </aside>
-      
-      <main className="dashboard-content">
-        {/* Outlet renders the matched child route */}
-        <Outlet />
-      </main>
-    </div>
-  );
-}
-
-function Overview() {
-  return <h2>Dashboard Overview</h2>;
-}
-
-function Stats() {
-  return <h2>Statistics</h2>;
-}
-
-function Settings() {
-  return <h2>Settings</h2>;
-}
-
-// Route configuration
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        
-        {/* Parent route */}
-        <Route path="/dashboard" element={<DashboardLayout />}>
-          {/* Nested child routes */}
-          <Route path="overview" element={<Overview />} />
-          <Route path="stats" element={<Stats />} />
-          <Route path="settings" element={<Settings />} />
-        </Route>
-        
-        {/* Dynamic route */}
-        <Route path="/users/:userId" element={<UserProfile />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-
-// ===== READING URL QUERY PARAMETERS =====
-import { useSearchParams } from 'react-router-dom';
-
-function SearchResults() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  
-  const query = searchParams.get('q');  // /search?q=react
-  const page = searchParams.get('page') || '1';
-  
-  const handleSearch = (newQuery) => {
-    setSearchParams({ q: newQuery, page: '1' });
-    // Updates URL to /search?q=newQuery&page=1
-  };
-  
-  return (
-    <div>
-      <h1>Search Results for "{query}"</h1>
-      <p>Page {page}</p>
-    </div>
-  );
-}
+```ts
+// templates/chota-angular-ngrx/src/app/app.component.ts
+// ...
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [RouterOutlet, ConfigContainerComponent],
+  template: `
+    <app-config-container></app-config-container>
+    <router-outlet></router-outlet>
+  `,
+})
+export class AppComponent {}
 ```
 
-### Advanced Example: Protected Routes and Code Splitting
+`ConfigContainer` sits outside the outlet, so the theme survives every navigation. The `**` line sends an unknown address to the home page. With one screen that is harmless. With more it hides broken links from you and from the user.
 
-{% raw %}
-```javascript
-// ===== PROTECTED ROUTE PATTERN =====
-// components/ProtectedRoute.js - Require authentication
+### Practical Example: a second screen
 
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
+The same table with a detail page, loaded on demand, and an honest answer for unknown addresses. These files are not in the templates:
 
-function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  
-  if (!isAuthenticated) {
-    // Redirect to login, save attempted URL for after login
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-  
-  return children;
-}
+{::nomarkdown}<div class="code-tabs">{:/}
 
+React
+```jsx
+// routes.js, for react-router 8
+import HomePage from "./pages";
+import NotFoundPage from "./pages/NotFoundPage";
 
-// ===== USAGE OF PROTECTED ROUTE =====
-// App.js
-
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import ProtectedRoute from './components/ProtectedRoute';
-
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        
-        {/* Protected routes - require authentication */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <UserProfile />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-
-// ===== LOGIN REDIRECT FLOW =====
-// pages/Login.js - Redirect after successful login
-
-import { useNavigate, useLocation } from 'react-router-dom';
-
-function Login() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { login } = useAuth();
-  
-  const handleLogin = async (credentials) => {
-    const success = await login(credentials);
-    
-    if (success) {
-      // Redirect to page user tried to access, or dashboard
-      const from = location.state?.from?.pathname || '/dashboard';
-      navigate(from, { replace: true });
-    }
-  };
-  
-  return (
-    <form onSubmit={(e) => {
-      e.preventDefault();
-      handleLogin({ username: e.target.username.value });
-    }}>
-      <input name="username" placeholder="Username" />
-      <button type="submit">Login</button>
-    </form>
-  );
-}
-
-
-// ===== CODE SPLITTING WITH LAZY LOADING =====
-// App.js - Load routes on demand
-
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-
-// Eager loading (included in main bundle)
-import Home from './pages/Home';
-
-// Lazy loading (separate bundles, loaded on demand)
-const About = lazy(() => import('./pages/About'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const UserProfile = lazy(() => import('./pages/UserProfile'));
-
-function App() {
-  return (
-    <BrowserRouter>
-      <Suspense fallback={<div>Loading page...</div>}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          
-          {/* These components load only when user navigates to route */}
-          <Route path="/about" element={<About />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/users/:userId" element={<UserProfile />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
-  );
-}
-
-
-// ===== ROUTE-BASED DATA LOADING =====
-// Modern pattern: Load data when route matches
-
-import { useLoaderData, useNavigate } from 'react-router-dom';
-
-// Data loader function
-async function userLoader({ params }) {
-  const response = await fetch(`/api/users/${params.userId}`);
-  if (!response.ok) throw new Error('User not found');
-  return response.json();
-}
-
-// Component uses pre-loaded data
-function UserProfile() {
-  const user = useLoaderData();  // Data already loaded by router
-  const navigate = useNavigate();
-  
-  return (
-    <div>
-      <h1>{user.name}</h1>
-      <p>{user.email}</p>
-      <button onClick={() => navigate('/users')}>Back</button>
-    </div>
-  );
-}
-
-// Route configuration with loader
-const router = createBrowserRouter([
+export const routes = [
+  { path: "/", Component: HomePage },
   {
-    path: '/users/:userId',
-    element: <UserProfile />,
-    loader: userLoader,  // Router calls this before rendering
-    errorElement: <ErrorPage />  // Shown if loader throws
-  }
-]);
+    path: "/todos/:todoId",
+    lazy: async () => ({ Component: (await import("./pages/TodoPage")).default }),
+  },
+  { path: "*", Component: NotFoundPage },
+];
 
+// App.jsx, in place of the line that drew <HomePage />
+import { createBrowserRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { routes } from "./routes";
 
-// ===== PROGRAMMATIC NAVIGATION PATTERNS =====
-import { useNavigate } from 'react-router-dom';
+const router = createBrowserRouter(routes);
+const App = () => <RouterProvider router={router} />;
+```
 
-function ProductForm() {
-  const navigate = useNavigate();
-  
-  const handleSubmit = async (productData) => {
-    const response = await fetch('/api/products', {
-      method: 'POST',
-      body: JSON.stringify(productData)
-    });
-    
-    const newProduct = await response.json();
-    
-    // Navigate to the new product's page
-    navigate(`/products/${newProduct.id}`);
-    
-    // Or go back in history
-    // navigate(-1);
-    
-    // Or replace current history entry (no back button to form)
-    // navigate(`/products/${newProduct.id}`, { replace: true });
-  };
-  
-  return <form onSubmit={handleSubmit}>...</form>;
+Angular
+```ts
+// app.routes.ts
+export const routes: Routes = [
+  { path: '', component: HomePageComponent },
+  {
+    path: 'todos/:todoId',
+    loadComponent: () => import('../pages/TodoPage.component'),
+  },
+  { path: '**', component: NotFoundPageComponent },
+];
+```
+
+Vue
+```js
+// router.js, for vue-router 5. main.ts calls app.use(router), App.vue draws <RouterView />
+import { createRouter, createWebHistory } from 'vue-router'
+import HomePage from './pages/HomePage.vue'
+import NotFoundPage from './pages/NotFoundPage.vue'
+
+export const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', component: HomePage },
+    { path: '/todos/:todoId', component: () => import('./pages/TodoPage.vue') },
+    { path: '/:pathMatch(.*)*', component: NotFoundPage },
+  ],
+})
+```
+
+{::nomarkdown}</div>{:/}
+
+`todoId` arrives as text in all three. The unknown address keeps its URL, so the user can see and correct the typing error.
+
+### Advanced Example: a group with one frame, one guard and one error screen
+
+Routes nest, and the level at which you attach something decides what it covers:
+
+```jsx
+// routes.js: every route in this group needs a signed-in user
+{
+  middleware: [requireUser],
+  Component: AccountLayout, // the side menu and an <Outlet />
+  children: [
+    {
+      ErrorBoundary: RouteError, // one level down, so the menu stays
+      children: [
+        { path: "/settings", lazy: loadSettingsPage },
+        { path: "/billing", lazy: loadBillingPage },
+      ],
+    },
+  ],
+}
+
+// requireUser.js
+import { redirect } from "react-router";
+
+export async function requireUser({ request }) {
+  if (await getSession()) return;
+  const { pathname, search } = new URL(request.url);
+  throw redirect(`/login?${new URLSearchParams({ returnTo: pathname + search })}`);
 }
 ```
-{% endraw %}
+
+An error screen replaces the route it is attached to. In a test for this page, the request for the billing page's code answered 404. An open tab meets that after a release has deleted the old files:
+
+| `ErrorBoundary` on | The user sees |
+| --- | --- |
+| No route | "Unexpected Application Error!" and nothing else |
+| The layout route | Your message, without the menu |
+| The level below it | Your message, with the menu |
+
+The guard keeps the address the user wanted. Check `returnTo` before you follow it, as [Authentication](authentication.html) shows. A signed-out visitor is redirected before the page is drawn, but the browser still downloads its code. Do not count on a guard to hide what is in a bundle.
+
+## Context Engineering
+
+A request for a screen names what is on it. It rarely names the address, what a refresh should bring back, or who may enter. Those are the parts to write into the prompt.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/app/app.routes.ts`, or your own table | Every address, and which ones are taken |
+| One page, such as `src/pages/HomePage.component.ts` | What a route may point at |
+| `package.json` | The router's major version decides the imports |
+| `vite.config.js` or `angular.json` | A wrong base path breaks refresh |
+| [`server-router`](/skills/server-router/SKILL.md) skill | Guards, scroll and focus, loaded when the table is open |
+
+**Leave out** the source of the other pages. The table already gives their names and addresses, and nothing inside them changes how a new route is written. If the agent has to search components to find out which screens exist, some navigation is happening outside the table. Fix that first.
+
+### A rule worth writing down
+
+```markdown
+## Routes
+- Every screen has one line in the route table. No useState switches between screens.
+- A route points at a component in src/pages. Every page except home is lazy.
+- Import from "react-router" and "react-router/dom" (v8). Never "react-router-dom".
+- Pages read path params and pass them on as props. Containers may read the query or navigate.
+- In src/ui, only atoms/Link imports the router.
+- The last route is "*" and shows NotFoundPage. It does not redirect.
+- A guard is middleware on a parent route, never an effect. The API checks again.
+- Every group of lazy routes has an ErrorBoundary below its layout.
+```
+
+### How to check the result
+
+- **Reach.** List every file that knows the router:
+
+  ```bash
+  grep -rln "@angular/router" src
+  ```
+
+  In `chota-angular-ngrx` this prints three files, all in `src/app`: the config, the table and the root component. Pages and containers may join them. Under `src/ui`, only the `Link` atom may.
+
+- **Deep link.** Ask the deployed host, not the dev server: `curl -s -o /dev/null -w '%{http_code}' <your-site>/todos/42`. A 404 means the fallback is missing.
+- **Four moves.** Open the new screen, then refresh, press Back, press Forward, and paste the address into a new tab. Each must give the view that the address describes.
+- **The table.** Render it with `createMemoryRouter(routes, { initialEntries: ["/nope"] })` and expect the not-found page. One such test per route is cheap.
 
 ## Common Mistakes
 
-### 1. Using `<a>` Tags Instead of `<Link>`
-**Mistake:** Using regular anchor tags for internal navigation causes full page reloads.
+### 1. A screen without an address
+**Mistake:** Switching between screens with a state variable, because the request said "when I click a todo, show its details".
 
-```javascript
-// ❌ BAD: Anchor tag causes full page reload
-function Navigation() {
-  return (
-    <nav>
-      <a href="/">Home</a>
-      <a href="/about">About</a>
-      <a href="/contact">Contact</a>
-    </nav>
-  );
-}
-// Clicking these links:
-// 1. Sends HTTP request to server
-// 2. Browser discards current page
-// 3. Loads entirely new HTML document
-// 4. Loses all React state
-// 5. Re-initializes entire app
-// 6. Shows "white flash" between pages
-
-
-// ✅ GOOD: Link component uses client-side routing
-import { Link } from 'react-router-dom';
-
-function Navigation() {
-  return (
-    <nav>
-      <Link to="/">Home</Link>
-      <Link to="/about">About</Link>
-      <Link to="/contact">Contact</Link>
-    </nav>
-  );
-}
-// Clicking these links:
-// 1. Intercepts click, prevents default
-// 2. Updates URL with history.pushState()
-// 3. Swaps component (About replaces Home)
-// 4. Preserves React state
-// 5. No HTTP request, instant navigation
-
-
-// When to use <a> tags:
-// - External links: <a href="https://example.com">External</a>
-// - File downloads: <a href="/api/download/file.pdf">Download</a>
-// - Hash links (same page): <a href="#section">Jump</a>
+```jsx
+// ❌ BAD: two screens, one address
+const App = () => {
+  const [openId, setOpenId] = useState(null);
+  return openId === null ? <HomePage onOpen={setOpenId} /> : <TodoPage id={openId} />;
+};
 ```
 
-**Why it matters:** Using `<a>` destroys SPA benefits, causing slow navigation and lost state.
-
-### 2. Forgetting `exact` Prop (React Router v5) or Incorrect Path Matching
-**Mistake:** Routes match partially, causing multiple components to render.
-
-```javascript
-// ❌ BAD: React Router v5 without exact
-import { BrowserRouter, Route } from 'react-router-dom';
-
-function App() {
-  return (
-    <BrowserRouter>
-      <Route path="/" component={Home} />
-      <Route path="/about" component={About} />
-      <Route path="/about/team" component={Team} />
-    </BrowserRouter>
-  );
-}
-// Problem: Navigating to /about renders BOTH Home and About
-// because "/" matches "/about" (partial match)
-
-
-// ✅ GOOD: React Router v5 with exact
-function App() {
-  return (
-    <BrowserRouter>
-      <Route exact path="/" component={Home} />
-      <Route path="/about" component={About} />
-      <Route path="/about/team" component={Team} />
-    </BrowserRouter>
-  );
-}
-
-
-// ✅ BETTER: React Router v6 (Routes wrapper)
-import { Routes, Route } from 'react-router-dom';
-
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/about/team" element={<Team />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-// Routes automatically uses exact matching in v6
+```jsx
+// ✅ GOOD: the address says which screen this is
+const App = () => <RouterProvider router={router} />;
+// in the row, with an href from the container: <Link href={todo.href}>{todo.text}</Link>
 ```
 
-**Why it matters:** Partial matching renders wrong components and breaks navigation.
+That `Link` is not the Chota atom as it ships. It is the one with an `href`, built in [Links](links.html).
 
-### 3. Not Handling 404 / Catch-All Routes
-**Mistake:** Missing catch-all route shows blank page for invalid URLs.
+**Why it matters:** The demo looks the same. Then somebody presses Back and leaves the application, or refreshes and is on the home page again. It also hides the screen from the next agent, which reads the table and concludes that there is none.
 
-```javascript
-// ❌ BAD: No 404 handling
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-// Navigating to /invalid shows blank page
-// User has no idea what happened
+### 2. A second copy of the address
+**Mistake:** Reading the query once and carrying on with a copy.
 
-
-// ✅ GOOD: Catch-all route with NotFound component
-function NotFound() {
-  return (
-    <div className="not-found">
-      <h1>404 - Page Not Found</h1>
-      <p>The page you're looking for doesn't exist.</p>
-      <Link to="/">Go back home</Link>
-    </div>
-  );
-}
-
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-        
-        {/* Catch-all route - must be last */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-
-// ✅ ALSO GOOD: Error boundary for runtime errors
-import { useRouteError } from 'react-router-dom';
-
-function ErrorPage() {
-  const error = useRouteError();
-  
-  return (
-    <div className="error-page">
-      <h1>Oops!</h1>
-      <p>Sorry, an unexpected error has occurred.</p>
-      <p><i>{error.statusText || error.message}</i></p>
-    </div>
-  );
-}
-
-const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <Root />,
-    errorElement: <ErrorPage />,
-    children: [...]
-  }
-]);
+```jsx
+// ❌ BAD: the initial value is read once, on mount
+const [params] = useSearchParams();
+const [query, setQuery] = useState(params.get("q") ?? "");
 ```
 
-**Why it matters:** Users need feedback when they navigate to invalid URLs or errors occur.
+```jsx
+// ✅ GOOD: read it from the address on every render
+const [params, setParams] = useSearchParams();
+const query = params.get("q") ?? "";
+const setQuery = (q) =>
+  setParams((current) => {
+    current.set("q", q);
+    return current;
+  }, { replace: true });
+```
+
+**Why it matters:** Press Back and the address changes while the list does not. The usual repair is an effect that copies one way, and then a second effect for the other way. Keep the address as the only home and there is nothing to keep in step.
+
+### 3. Guarding a page that is already on screen
+**Mistake:** Checking the user in an effect inside the page.
+
+```jsx
+// ❌ BAD: draws first, then leaves, and Back returns here
+useEffect(() => {
+  if (!user) navigate("/login");
+}, [user, navigate]);
+```
+
+```jsx
+// ✅ GOOD: decided on the parent route, before anything is drawn
+{ middleware: [requireUser], children: [{ path: "/settings", lazy: loadSettingsPage }] }
+```
+
+**Why it matters:** The first version shows the page for a moment and starts its requests. It also breaks Back: the guarded page is in the history, so Back returns to it and it redirects again. `BrowserRouter` has no middleware. There, return `<Navigate to="/login" replace />` from a wrapper route.
+
+### 4. Learning the wrong rule about order
+**Mistake:** Applying one router's matching rule to another.
+
+```ts
+// ❌ BAD: in Angular the first fit wins, so "new" is read as an id
+export const routes: Routes = [
+  { path: 'todos/:todoId', component: TodoPageComponent },
+  { path: 'todos/new', component: NewTodoPageComponent },
+];
+```
+
+```ts
+// ✅ GOOD: the fixed path before the variable one
+export const routes: Routes = [
+  { path: 'todos/new', component: NewTodoPageComponent },
+  { path: 'todos/:todoId', component: TodoPageComponent },
+];
+```
+
+**Why it matters:** React Router and Vue Router prefer the more specific route wherever it stands, so the first table is correct there. An agent that appends each new route at the end is right in two frameworks and wrong in the third. In Angular the same habit puts the route below `**`, where nothing reaches it.
 
 ## Quick Quiz
 
 {% include quiz.html id="router-1"
-   question="How does client-side routing avoid a full page reload?"
-   options="A|It opens each route in a hidden iframe and swaps which iframe is visible, so the browser thinks it never left the original document;;B|The router intercepts link clicks (event.preventDefault), updates the URL via history.pushState() without making an HTTP request, listens for popstate to handle back/forward, and re-renders the matching route component — JS state, Redux store, and DOM scroll position are preserved;;C|It still issues an HTTP request for every navigation, but the server returns 304 Not Modified so the browser skips re-rendering;;D|Modern browsers automatically detect <Link> tags and short-circuit the network — no router code is involved at runtime"
+   question="The billing page is a lazy route inside an account layout. When its code fails to load, the side menu should stay. Where does the error screen go?"
+   options="A|On the layout route, because it is the parent;;B|On a level between the layout and the billing page;;C|In a <code>try</code>/<code>catch</code> inside the billing page;;D|At the root, so that one screen covers every error"
    correct="B"
-   explanation="pushState + a matching popstate listener is the core primitive every SPA router (React Router, Vue Router, @angular/router) builds on." %}
+   explanation="An error screen replaces the route it is attached to. On the layout it replaces the menu as well. The billing page cannot catch anything, because its code never arrived." %}
 
 {% include quiz.html id="router-2"
-   question="In React Router, what's the difference between useParams, useLocation, and useNavigate?"
-   options="A|They're synonyms;;B|useParams is server-only;;C|useParams returns the dynamic segments matched by the current route (e.g. :id -> { id }); useLocation returns the current Location object (pathname, search, hash, state) for reading query strings or router state; useNavigate returns an imperative fn to programmatically navigate (push/replace);;D|They only work in Remix"
-   correct="C"
-   explanation="Params = the matched dynamic bits. Location = everything about the current URL. navigate() = the go-somewhere verb. Each is a narrow tool with one job." %}
+   question="An agent has to add a settings screen. Which pair of files helps it most?"
+   options="A|The route table and one existing page;;B|All existing pages, so that the new one matches them;;C|The store and the API client"
+   correct="A"
+   explanation="The table shows the taken addresses and the form of a route. One page shows what a route points at. More pages repeat the second fact and cost context." %}
 
 {% include quiz.html id="router-3"
-   question="How do nested routes work in React Router v6+?"
-   options="A|You must use window.location;;B|Parent routes render an <Outlet /> where matched child routes render, enabling shared layout/chrome (sidebar, header) across child pages without re-mounting. Relative paths and nested route config build the tree;;C|Each route must be a sibling at the top level;;D|Nested routes are deprecated"
-   correct="B"
-   explanation="The Outlet pattern is how you implement layouts, dashboards with subpages, and auth-guarded sections that share context without each child managing its own chrome." %}
+   question="In production, <code>/settings</code> opens from the menu. After a refresh the host shows its own 404 page. What do you change?"
+   options="A|The wildcard route, so that it covers <code>/settings</code>;;B|The lazy import, so that the page is in the first bundle;;C|The host, so that it answers with <code>index.html</code>;;D|The guard, so that it waits for the session"
+   correct="C"
+   explanation="The request never reached your code, so nothing in the route table can answer it. On a refresh the host sees the path first." %}
 
 {% include quiz.html id="router-4"
-   question="What's the cleanest way to protect routes that require authentication?"
-   options="A|Intercept in server middleware only;;B|Check auth inside every page component;;C|Use a layout/guard route (ProtectedRoute, RequireAuth) that checks auth state and either renders its <Outlet /> or redirects to /login with the intended destination saved so the user returns there after signing in;;D|Use try/catch around routes"
-   correct="C"
-   explanation="A single guard layer keeps auth logic in one place, handles return-to-URL, and composes with role-based guards cleanly." %}
+   question="Signed-out users land on <code>/login</code>. When they press Back, they land on <code>/login</code> again. What is the likely cause?"
+   options="A|The wildcard route redirects to the login page;;B|The server has no fallback for unknown addresses;;C|The session cookie has expired;;D|The guard runs in an effect and adds a history entry"
+   correct="D"
+   explanation="The guarded page was drawn and entered the history before the effect ran. Back returns to it, and the effect fires again. Redirect before the page is drawn, or replace the entry." %}
 
 {% include quiz.html id="router-5"
-   question="How does React.lazy() + Suspense improve SPA performance with routing?"
-   options="A|It only works at build time;;B|It replaces the router;;C|It makes rendering synchronous;;D|It code-splits a route's component into its own chunk so it's fetched only when that route is visited — cutting the initial bundle. Suspense boundaries show a fallback while the chunk loads. Combined with route-level preloading on hover you get lazy routes with snappy feel"
-   correct="D"
-   explanation="Per-route code splitting is one of the highest-leverage perf wins — the visitor of /home never downloads the JS for /settings." %}
+   question="An agent adds a detail page. Which part of the change do you send back?"
+   options="A|The new route loads its page with a dynamic import;;B|The <code>TodoDetail</code> organism calls <code>useParams()</code> to find its id;;C|The page turns the id into a number before it passes it on;;D|The wildcard route now shows a not-found page"
+   correct="B"
+   explanation="An organism draws what it is given. With a router hook inside, it needs a router in its story and in every test, and it cannot be shown twice on one page with different todos." %}
 
 ## References
-- [1] https://cleancommit.io/blog/spa-vs-mpa-which-is-the-king/
-- [2] https://www.dhiwise.com/post/single-page-application-vs-multi-page-application
-- [3] https://dev.to/seyedahmaddv/react-router-and-its-benefits-in-developing-single-page-applications-spas-4p9
-- [4] https://www.sanity.io/glossary/multipage-application
-- [5] https://www.moontechnolabs.com/blog/spa-vs-mpa/
-- [6] https://bholmes.dev/blog/spas-clientside-routing/
+
+- [Navigation and session history](https://html.spec.whatwg.org/multipage/nav-history-apis.html), HTML Standard: `pushState`, `popstate` and the Navigation API
+- [Navigation API, a better way to navigate, is now Baseline Newly Available](https://web.dev/blog/baseline-navigation-api), web.dev, February 2026
+- [Upgrading from v7](https://reactrouter.com/upgrading/v7), React Router documentation: what changed in version 8
+- [Control route access with guards](https://angular.dev/guide/routing/route-guards), Angular documentation, with its warning about guards as the only check
+- [Different History modes](https://router.vuejs.org/guide/essentials/history-mode.html), Vue Router documentation: fallback settings for nginx, Apache and others
+- [Understand JavaScript SEO Basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), Google, updated March 2026: links, the History API and soft 404s
+- [Links](links.html): real addresses, prefetching, and focus after navigation
+- [Page](page.html): what a route points at

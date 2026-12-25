@@ -24,15 +24,17 @@ Stories are Storybook component snapshots—isolated renders showing specific pr
 ## Best Practices
 
 ✅ **DO**:
-- Create stories for all meaningful states
+- List the flags and fields the component branches on, then write one story per resulting state
 - Cover edge cases (empty data, long text, errors)
 - Use Controls addon for interactive exploration
-- Add play functions for interaction testing
+- Reach a state with `args`; add a play function when it takes typing or clicking
 - Group related components in story hierarchy
 - Include accessibility addon checks
 
 ❌ **DON'T**:
-- Create stories that need real backend data
+- Create stories that need real backend data or render a container
+- Pass an arg the component does not declare (`onClick` where it calls `onFilterClick`)
+- Put several states in one story
 - Skip error/loading/empty states
 - Ignore mobile/responsive variants
 - Write stories only for happy path
@@ -44,18 +46,19 @@ Stories are Storybook component snapshots—isolated renders showing specific pr
 
 ```javascript
 // Button.stories.js - Component Story Format
-import { Button } from './Button';
+import { expect, fn } from 'storybook/test';
+import Button from './Button.component';
 
 export default {
-  title: 'UI/Atoms/Button',
+  title: 'Atoms/Button',
   component: Button,
   argTypes: {
     variant: {
       control: 'select',
       options: ['primary', 'secondary', 'danger']
-    },
-    onClick: { action: 'clicked' }
-  }
+    }
+  },
+  args: { onClick: fn() }
 };
 
 // Story: Primary state
@@ -80,16 +83,16 @@ export const Loading = {
   args: {
     variant: 'primary',
     children: 'Submit',
-    loading: true
+    isLoading: true
   }
 };
 
 // Story: With interaction test
 export const WithInteraction = {
   args: { ...Primary.args },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button'));
+    await expect(args.onClick).toHaveBeenCalled();
   }
 };
 ```
@@ -113,7 +116,7 @@ export const IconOnly = {
 
 export const InLoadingState = {
   args: {
-    loading: true,
+    isLoading: true,
     children: 'Saving...'
   }
 };
@@ -147,10 +150,11 @@ export const WithData = {
 
 ## Quality Gates
 
-- [ ] All meaningful states have stories
+- [ ] All meaningful states have stories: every flag the component branches on is set by at least one
 - [ ] Edge cases covered (error, empty, loading)
-- [ ] Args used (not inline props)
-- [ ] Play functions for interactions
+- [ ] Args used (not inline props), and every arg is a prop the component declares
+- [ ] No `fetch` and no import from `containers/` in a story file
+- [ ] Play functions for states that need typing or clicking
 - [ ] Accessible (a11y addon passes)
 - [ ] Mobile/responsive variants included
 

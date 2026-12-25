@@ -6,8 +6,8 @@ slug: container
 term: server/container
 skill: server-container
 practice: presentational-vs-container
-description: "Keep store reads, fetching and business rules in a thin container, so every component an agent writes below it stays props in, events out."
-insight: "A container is the brain and the presentational component is the beauty: the container knows the store, the API and the business rules, and the component it renders knows only props. When an agent puts a fetch and a page of JSX in one file, it has written a component nobody can reuse, test or put in Storybook."
+description: "Keep store reads and dispatches in a thin container, with no rules or markup, so every component an agent writes below it stays props in, events out."
+insight: "A container translates between the store and the screen: it selects data, turns events into actions and draws nothing, and the component it renders knows only props. When an agent puts a fetch and a page of JSX in one file, it has written a component nobody can reuse, test or put in Storybook."
 ---
 
 ## The split, as the templates ship it
@@ -26,29 +26,30 @@ State flows container to organism, in that direction only. The page above them,
 `SiteHeaderContainer`, `TodoListContainer` and `TodoFiltersContainer` inside the
 `Layout` template.
 
-That is the whole definition. A container fetches, connects to the store,
-transforms API data into props and owns the loading, error and empty states. A
-presentational component renders the props it is given and calls back when the
-user does something.
+That is the whole definition. A container turns state into props, turns events
+into actions and asks for the first load. The request itself lives in an
+operation, and the rules live in the reducer. A presentational component renders
+the props it is given, including the loading, error and empty states, and calls
+back when the user does something.
 
 ## What an agent gets wrong
 
-Ask an agent for "a user list page" and it will usually make all three of the
+Ask an agent for "a user list page" and it will often put a `useEffect` calling
+`fetch` beside eighty lines of JSX. Once the split exists, look for the four
 mistakes the [Container doc]({{ '/server/container.html' | relative_url }}) names:
 
-- **Mixing data fetching with rendering.** A `useEffect` calling `fetch` sits
-  beside eighty lines of JSX, so the component cannot be rendered in a story
-  without mocking the network.
-- **Passing too many individual props.** Ten loose props instead of one grouped
-  data object and one `events` object.
-- **Containers rendering too much UI.** The "thin" layer grew markup, so now it
-  needs visual review as well as logic review.
+- **A rule inside an event handler.** The container sees only what the filter
+  shows, so a duplicate check there misses the hidden todos.
+- **A little markup around the organism.** The heading is on the screen and
+  missing from the story.
+- **One container for the page.** Every change redraws every section.
+- **A test that mocks the store away.** Wiring is all a container has, and the
+  mock removes it.
 
-The skill adds the rules that catch the rest: a container does not carry
-styling, a container that grows too large is split, and logic duplicated across
-similar containers is extracted into a custom hook instead of copied. Hooks such
-as `useTodos()` can replace a container component, but the separation survives
-the refactor: the code that fetches is not the code that renders.
+The skill adds that a container carries no styling, and that logic duplicated
+across similar containers is extracted into a custom hook instead of copied. A
+hook such as `useTodoList()` does not replace the container: whichever component
+calls it is the container, so never call it from the organism.
 
 ## Brief it, then review it
 
@@ -64,9 +65,9 @@ Then check what came back:
 
 1. Does any file under `src/ui/` import from `src/state/` or call `fetch`? That
    is a container in disguise.
-2. Does the container return a single presentational component, with no
-   styling of its own?
-3. Are loading, error and empty decided in the container and passed down as
-   data?
+2. Does the container return a single presentational component, with no HTML
+   tag or class name of its own?
+3. Are the loading and error flags passed down as data, and drawn by the
+   organism?
 4. Does the name carry the `Container` suffix, and could the presentational
    component render in Storybook from hardcoded props alone?

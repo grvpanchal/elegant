@@ -6,7 +6,18 @@ The record starts on 2026-09-20, the day the practice site went live. The seven 
 
 ## 2026-12-24
 
+### Content
+- **All 45 term pages are rewritten for building with an AI agent.** Start at [UI](/ui/), [Server](/server/) or [State](/state/).
+  - Every page has a new Context Engineering section: which files to show an agent and why, what to leave out, a rule you can paste into your own `CLAUDE.md` or `AGENTS.md`, and how to check what comes back.
+  - "What an agent gets wrong here" names the mistake to look for in review.
+  - Most code now comes from the templates you get with `npx elegant`, with the file path on the first line.
+  - Advice that has aged is gone: React Router 8, Next.js 16, React 19 and the current browser features are in.
+  - The matching Agent Skills, course lessons, practice answers and blog posts now say the same thing.
+
 ### Product
+- **Easier to read on a phone.** Long titles and file names no longer break in the middle of a word, tables scroll inside the page, and links written as code look like links.
+- **Quizzes match the rest of the site.** The choice you picked, the right answer and a wrong one each have their own colour, and the keyboard focus goes round the whole choice.
+- **Code tabs work from the keyboard,** and the first framework is selected when the page opens.
 - **An eighth template: Stencil.** `npx elegant stencil-wc-saga` gives you the same todo app and the same layers, built with [Stencil](https://stenciljs.com), its [Ionic](https://ionicframework.com/docs/components) components in Elegant's colours, and Redux Saga. Compare it with `chota-wc-saga` to see one architecture under two component libraries. Pick it on the [home page](/) to open its demo and its Storybook.
 
 ## 2026-10-20

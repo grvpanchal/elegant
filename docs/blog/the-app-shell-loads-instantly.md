@@ -6,20 +6,19 @@ date: 2026-08-17
 author: The Elegant team
 category: architecture
 tags: [server, performance, pwa, caching]
-description: 'The app shell is the minimal HTML, CSS and JavaScript that renders your app''s frame — nav, layout, chrome — instantly from cache, so the user sees structure while the content loads. It is the backbone of a fast, installable app.'
+description: 'The app shell is the frame every page shares — header, navigation, loading and error boundaries — drawn before any data arrives. Caching it with a service worker is a second decision, for apps people open daily or need offline.'
 cover: /assets/img/diagrams/server-system-diagram.png
 reading_minutes: 6
 related_practice: [offline-first-list, cache-headers-basics, skeleton-list]
 ---
 
-The app shell is the minimal HTML, CSS, and JavaScript needed to paint your app's
-*frame* — the navigation, the layout, the header and chrome — without any of the
-content. The idea is to cache that shell aggressively so it renders **instantly**
-on every visit, giving the user visible structure in the first moment, while the
-actual content streams in afterward. It is the pattern behind apps that feel
-native and installable: open them and you immediately see the skeleton of the
-familiar interface, not a blank white page, because the frame came from cache and
-only the data had to travel.
+The app shell is the *frame* that every page of your app shares — the navigation, the
+layout, the header, and the loading and error boundaries around the page. It can draw
+**before any data arrives**, so the user has visible structure while the content is
+still on its way. Many guides use the same name for that frame *cached by a service
+worker*. This is a second decision, and it is the pattern behind apps that feel
+native: open them again and you immediately see the familiar interface, not a blank
+white page, because the frame came from cache and only the data had to travel.
 
 <figure class="blog-figure" data-blog-diagram>
 <svg viewBox="0 0 640 200" role="img" aria-labelledby="as-t as-d" class="blog-figure__svg">
@@ -37,22 +36,22 @@ only the data had to travel.
 
 ## Cache the shell with a service worker
 
-The shell is static — it does not change per user or per request — so it is a
-perfect thing to cache in a service worker and serve without hitting the network.
-On install you precache the shell's files; on fetch you serve them from cache
-first:
+Keep everything personal out of the shell and it is the same for every user, so a
+service worker can serve it without hitting the network. Its HTML names the hashed
+scripts of one build, so the HTML and the scripts are cached together, as one unit.
+Only the build knows those names, so let it write the list:
 
 ```js
-// service-worker.js — precache the shell, serve it instantly
-const SHELL = ["/", "/shell.css", "/shell.js", "/nav.svg"];
-self.addEventListener("install", (e) =>
-  e.waitUntil(caches.open("shell-v1").then((c) => c.addAll(SHELL))));
+// sw.js, with vite-plugin-pwa and strategies: "injectManifest"
+import { createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
+import { NavigationRoute, registerRoute } from "workbox-routing";
 
-self.addEventListener("fetch", (e) => {
-  if (SHELL.includes(new URL(e.request.url).pathname)) {
-    e.respondWith(caches.match(e.request));   // frame from cache, no network wait
-  }
-});
+precacheAndRoute(self.__WB_MANIFEST);   // the build fills in the files
+
+// every page load gets the cached frame; the API still goes to the network
+registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html"), {
+  denylist: [/^\/api\//],
+}));
 ```
 
 Now the second visit — and every offline visit — paints the frame with zero
@@ -81,14 +80,14 @@ performance is dominated by the instant shell, not the content fetch.
 
 The app shell is the natural architecture for a **progressive web app**: an
 installable, offline-capable app that should launch like a native one. It pairs
-with a cache strategy per resource type — shell precached, content network-first
-with a cache fallback, images cache-first — so the app degrades gracefully rather
-than showing a dinosaur when the connection drops. It is less relevant for a
+with a rule per resource type — the build precached, images from the cache and then
+refreshed, API reads from the network — so the app degrades gracefully rather than
+showing a dinosaur when the connection drops. It is less relevant for a
 mostly-static content site (SSG already gives you a fast first paint) and most
 valuable for app-like experiences the user opens repeatedly. The trade to
-remember is versioning: because the shell is cached hard, you need a cache-busting
-strategy (a version in the cache name, as above) so a deploy actually reaches
-users instead of being masked by a stale shell. The offline-first-list and
+remember is updates: a new worker waits until every tab of the old version is closed,
+so users keep seeing the old shell. Show a "new version" button, and let the new
+worker take over when the user presses it, not before. The offline-first-list and
 cache-headers exercises build the caching decisions the shell depends on, which is
 where the pattern stops being a diagram and becomes a working, offline-tolerant
 app.

@@ -29,14 +29,15 @@ accessibility gate at 0.8.
 
 ## Sort accessibility into those buckets
 
-The [Accessibility]({{ '/ui/accessibility.html' | relative_url }}) doc traces most
-bugs to three mistakes: non-semantic HTML (`<div>` instead of `<button>`),
-missing ARIA labels, and forgetting keyboard users exist. The `ui-accessibility`
-skill's quality gates include semantic HTML, alt text, keyboard navigation,
+The [Accessibility]({{ '/ui/accessibility.html' | relative_url }}) doc says every
+control owes its user a name, a role, a value and a working keyboard. The
+`ui-accessibility` skill's quality gates include semantic HTML, alt text, keyboard navigation,
 4.5:1 contrast for WCAG AA, visible focus, and "screen reader tested".
 
 Those do not belong in one bucket. A `<div onClick>` or an unlabelled input is
-broken for someone today — hard check. Contrast is machine-checkable but needs a
+broken for someone today — hard check. They need different tools, though.
+`axe-core` finds the input and reports nothing on the `div`, so search the source
+for that one. Contrast is machine-checkable but needs a
 real browser, because jsdom computes neither layout nor colour. Reading order,
 useful alt text and focus order that follows the layout are not automatable at
 all; the gate question estimates that as roughly half of accessibility. So the
@@ -68,5 +69,5 @@ Do not edit the baseline file or add a suppression without a reason.
 If the gate is still red after 3 rounds, stop and show me the report.
 ```
 
-Then introduce one violation yourself — a `<div onClick>`, a missing label —
-and confirm the gate names exactly that component and rule.
+Then introduce one violation yourself — an icon button with no name, a missing
+label — and confirm the gate names exactly that component and rule.

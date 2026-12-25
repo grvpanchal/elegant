@@ -36,13 +36,16 @@ of tooling will fix it.
 
 | Strategy | Good for | Costs |
 |---|---|---|
+| The URL: each path is its own app | users who rarely cross over; the simplest option | a full page load between apps |
 | Build-time (npm packages) | shared design system | coupled releases — the thing you are trying to escape |
 | Server-side includes / edge | content-heavy, SEO-critical | needs an edge layer; harder local dev |
 | Runtime via Module Federation | app surfaces behind login | version skew is now yours to manage |
 | iframes | hard isolation, third-party code | routing, sizing, focus and auth all become protocols |
 
-For four internal teams on one app surface, runtime composition behind an
-[app shell](../server/app-shell.html) is the usual answer. The shell owns the
+If users rarely cross between the areas, start with the first row. Here they go
+from Catalogue to Checkout in one visit, so for four internal teams on one app
+surface, runtime composition behind an [app shell](../server/app-shell.html) is
+the usual answer. The shell owns the
 frame, the router, auth and the design tokens; each remote owns a route subtree.
 
 ### Routing is the contract
@@ -59,11 +62,13 @@ component from Catalogue to render a link, they share a release again.
 
 Three categories, three answers:
 
-- **Session and identity** — the shell resolves it once and passes it down as
-  props or context. Never four independent token refreshes.
-- **Cross-remote events** ("item added to basket") — a small published event
-  contract on a shared bus, versioned like an API. Remotes emit and subscribe;
-  they do not reach into each other's [stores](../state/store.html).
+- **Session and identity** — the shell resolves it once and passes the user's
+  identity down as a property. Never four independent token refreshes.
+- **Cross-remote events** ("item added to basket") — a remote dispatches
+  the event on its own element. The shell listens, and passes the new value to
+  whichever remote needs it as a property. The event names are versioned like an
+  API. There is no shared bus: remotes do not listen to each other, and they do
+  not reach into each other's [stores](../state/store.html).
 - **Everything else** — private. A shared global store across remotes recreates
   the monolith with worse ergonomics and no type safety at the boundary.
 

@@ -4,11 +4,11 @@
 
 > `server-ssg` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Static Site Generation — build-time HTML pre-rendering, getStaticProps/getStaticPaths, ISR revalidate intervals, and fallback strategies (false/true/blocking). Use when choosing SSG vs SSR for a route, tuning ISR revalidation, or handling dynamic-route pre-rendering for blogs, docs, and marketing pages.
+Static Site Generation — build-time HTML pre-rendering, generateStaticParams (App Router) or getStaticProps/getStaticPaths (Pages Router), a maximum age per value, ISR and on-demand refresh, and what an unlisted path does. Use when choosing SSG vs SSR for a route, tuning ISR revalidation, or handling dynamic-route pre-rendering for blogs, docs, and marketing pages.
 
 ## When to use
 
-Deciding SSG vs SSR vs CSR for a given page; setting up getStaticProps/getStaticPaths; picking a fallback strategy for dynamic routes; configuring ISR revalidate windows for semi-static content.
+Deciding SSG vs SSR vs CSR for a given page; listing static paths with generateStaticParams; deciding what an unlisted path answers; choosing how old each value on a static page may be and how it is refreshed.
 
 ## Install
 
@@ -24,7 +24,7 @@ Or copy the [`server-ssg/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
-- `**/pages/**/*.{jsx,tsx,vue,md,mdx}`
+- `**/{app,pages}/**/*.{jsx,tsx,vue,md,mdx}`
 - `**/*static*.{js,ts}`
 
 ## Full guidance

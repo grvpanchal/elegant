@@ -2,644 +2,418 @@
 title: Events
 layout: doc
 slug: events
+reviewed: 2026-12-24
 ---
 
 # Events
 
-> - Browser notifications of user interactions and state changes
-> - Foundation of interactive web applications  
-> - Event-driven programming model
+> - Data goes down through props, news comes up through events
+> - DOM events climb the tree by themselves, component events go up one level
+> - A name and a payload: write both down before anyone writes the handler
 
 ## Key Insight
 
-Events are the browser's way of saying "something happened" — not just clicks, but scrolls, hovers, form submissions, page loads, network responses, animations completing, and hundreds of other moments your code can react to. The event system transforms the browser from a static document viewer into an interactive application platform. Understanding event propagation (bubbling/capturing), delegation, and preventDefault is what separates developers who can "make buttons work" from those who can build sophisticated, performant UIs with proper keyboard navigation, form validation, and infinite scroll.
+An event is a message that something happened, sent upward by an element or a component that does not decide what the news means. The browser sends its own events up the whole DOM tree. Component events do not travel like that. In every Elegant template a layer hears only its direct child, then chooses what to pass on.
+
+That step in the middle is where "the button was clicked" becomes "todo 7 should go". It is also the part you have to specify. An agent can write a handler in any style you like, but it cannot know the event's name, its payload or the layer that adds the id. Those three belong in the request.
 
 ## Detailed Description
 
-Events are fired to notify code of "interesting changes" that may affect code execution. These can arise from user interactions such as using a mouse or resizing a window, changes in the state of the underlying environment (e.g. low battery or media events from the operating system), and other causes.
+[Props](props.html) are the half of a component's contract that goes in. Events are the half that comes out. The component announces, the parent interprets, and neither needs to know how the other works.
 
-The browser's event system is based on the observer pattern: you register listeners for specific event types, and when those events occur, your callback functions execute. Events follow a propagation path through the DOM tree, enabling powerful patterns like event delegation. The Event object passed to handlers contains rich information about what happened (which key, mouse position, target element, etc.).
+### Two kinds of event
 
-Key characteristics of events:
-1. **Event types** - Click, keydown, submit, load, scroll, etc. (100+ types)
-2. **Event propagation** - Events flow through DOM (capturing → target → bubbling)
-3. **Event object** - Contains information about the event (target, type, timestamp)
-4. **Default behaviors** - Many events have browser default actions (links navigate, forms submit)
-5. **Custom events** - You can create and dispatch your own events
+**DOM events** are sent by the browser. A click goes down from `window` to the element (capturing), reaches it, and comes back up (bubbling), so any ancestor can listen. `event.target` is the innermost element that was hit. `event.currentTarget` is the one holding the listener. They are often different.
+
+**Component events** are sent by your code, and they stop at the parent. In React the event is a function passed as a prop. The [Vue](https://vuejs.org/guide/components/events.html) and [Angular](https://angular.dev/guide/components/outputs) documentation both say that component events do not bubble. A `CustomEvent` does not bubble either, unless you ask it to. Stencil's `@Event()` does ask: its events bubble and leave the shadow root by default.
+
+Shadow DOM adds a question: can the event leave the shadow root? A native `click` or `input` can, because it is *composed*. A native `change` cannot, so a web component that wraps an input has to send its own event for it.
+
+### One click, one level at a time
+
+This is what happens in the React template when somebody deletes a todo:
+
+| Layer | Event it reports | Payload |
+| --- | --- | --- |
+| `<button>` | `click` | DOM event |
+| `IconButton` atom | `onClick` | DOM event |
+| `TodoItem` atom | `onDeleteClick` | DOM event |
+| `TodoItems` molecule | `onDeleteClick` | `todo.id` |
+| `TodoList` organism | `onTodoDelete` | `todo.id` |
+| [Container](../server/container.html) | dispatches `deleteTodo` | `{ id }` |
+
+The molecule is the important row. It maps over the todos, so it is the first layer that knows which one was clicked. It drops the DOM event and sends the id. Everything above it works with plain values, which is why a test can call `onTodoDelete(7)` without faking a click.
+
+Events have no folder of their own. The names live in each component's props, and the handlers live in `src/containers`, collected in one `events` object that the organism receives.
+
+### Naming
+
+Name what happened, never what should be done about it. `onDeleteClick` leaves the decision with the parent. `dispatchDelete` or `setTodos` has already made it.
+
+- **Atoms** use the native name: `onClick`, `onChange`.
+- **Molecules** add the subject: `onDeleteClick`, `onTodoAdd`. If a shortcut or a swipe can cause it too, `onDelete` will age better than `onDeleteClick`.
+- **Organisms** use the words of the feature: `onTodoCreate`, `onTodoToggleUpdate`. The [action](../state/actions.html) comes after that, in the container.
+
+The Angular guide advises against the `on` prefix. The Angular template keeps it, so that one event has one name in every framework. Either choice works. Two conventions in one repository do not. In Stencil you declare `deleteClick`, and its JSX adds the `on`.
+
+Do not reuse a native name for a custom event. A component that re-emits `click` can report the same click twice: once from your code and once from the browser. Vue has this problem when `click` is missing from `emits`, and web components have it because the native event is composed.
+
+### Where the listener lives
+
+**In a list**, a handler on each row is normal framework code, and all the templates do it. [React attaches its handlers at the root](https://react.dev/reference/react-dom/components/common#react-event-object) anyway. Delegation, meaning one listener on the parent that finds the row with `event.target.closest("[data-id]")`, is for DOM code you write by hand and for rows the server renders.
+
+**On `window` or `document`**, a framework cleans up only what it added itself, such as an Angular `(window:resize)` binding. A listener you add with `addEventListener` is yours to remove. No template has one today, so an agent finds no example to follow and you should give it one.
+
+**On an event bus**, almost never. A global emitter hides who listens to what. If two distant parts of the page care about the same event, that is a job for the [store](../state/store.html).
+
+### Defaults and propagation
+
+`preventDefault()` and `stopPropagation()` are often swapped. `preventDefault()` cancels what the browser would do next: send the form, follow the link. `stopPropagation()` hides the event from every ancestor, including click-outside handlers and analytics, and cancels nothing. The first belongs in every submit handler that replaces the browser's. The second needs a reason. The templates use it once, in Stencil's `FilterGroup`, with a comment explaining which listener must not hear it.
+
+### Events that fire all the time
+
+`input`, `scroll` and `pointermove` can fire many times a second. Update what the user is looking at straight away, and debounce the expensive part, such as a search request. A slow click or key handler shows up in [Interaction to Next Paint](https://web.dev/articles/inp), where 200 ms or less is good.
+
+Add `wheel` and touch listeners with `passive: true` unless you must cancel them, so the browser can scroll without waiting for your code. React already registers `onWheel`, `onTouchStart` and `onTouchMove` as passive. Calling `preventDefault()` in one of those does nothing except log an error. Use a ref and `addEventListener` with `passive: false` instead.
+
+### What generated code gets wrong here
+
+Each of these passes a mouse click in a demo:
+
+- **The whole event goes up.** With no payload in the request, the shortest code passes `e` along, and the container ends up reading `e.target.value`.
+- **The event is made to bubble.** A custom event does not reach a distant listener, and adding `composed: true` looks like the fix. The missing fact is that the layer in between was meant to pass it on.
+- **A key handler joins a click handler.** "Make it [accessible](accessibility.html)" becomes `onKeyDown` on a `<button>` that already answers to the keyboard.
+- **The name crosses frameworks, the moment does not.** React's `onChange` fires on every keystroke. The native `change` that the Lit `Input` forwards as `onChange` waits until the user leaves the field or presses Enter.
 
 ## Code Examples
 
-### Basic Example: Click + form events across frameworks
+### Basic Example: TodoItems, where a click gets its id
 
-A click event is one idea with four spellings. Here is the same "dispatch an `onClick` when the user presses the Button atom" wiring taken straight from each `chota-*` template.
+The same molecule in four templates. Look at the delete line in each: it receives an event with no useful payload and reports a new one that carries `todo.id`.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
 React
 ```jsx
-// templates/chota-react-redux/src/ui/atoms/Button/Button.component.jsx
-// React passes handlers as props. camelCase `onClick` is the React-specific
-// synthetic event; native DOM behaviour still bubbles underneath.
-export default function Button(props) {
-  const transformedProps = { ...props };
-  delete transformedProps.isLoading;
-  if (props.isLoading) { /* loading state */ }
-  return <button {...transformedProps}>{props.children}</button>;
-}
-
-// Usage:
-<Button onClick={(e) => handleClick(e)}>Save</Button>
+// templates/chota-react-redux/src/ui/molecules/TodoItems/TodoItems.component.jsx
+// ...
+const TodoItems = ({ todos, isDisabled, onToggleClick, onEditClick, onDeleteClick }) => {
+  return todos && todos.length ? (
+    <ul className="todo-items">
+      {todos.map((todo) => (
+        <TodoItem
+          key={todo.id}
+          id={todo.id}
+          {...todo}
+          isDisabled={isDisabled}
+          onToggleClick={() => onToggleClick(todo)}
+          onEditClick={() => onEditClick(todo)}
+          onDeleteClick={() => onDeleteClick(todo.id)}
+        />
+      ))}
+    </ul>
+  ) : (
+    <p className="text-center empty-text">Nothing to display here. Carry on.</p>
+  );
+};
 ```
 
 Angular
 ```ts
-// templates/chota-angular-ngrx/src/ui/atoms/Button/Button.component.ts
-// @Output + EventEmitter is Angular's way of exposing "custom events"
-// to the parent. The template binds (click) to call emit.
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+// templates/chota-angular-ngrx/src/ui/molecules/TodoItems/TodoItems.component.ts
+// ...
+export default class TodoItemsComponent {
+  @Input() todos: any[] = [];
+  @Input() isDisabled = false;
 
-@Component({ selector: 'app-button', /* ... */ })
-export default class ButtonComponent {
-  @Input() isLoading = false;
-  @Output() onClick = new EventEmitter<Event>();
+  @Output() onToggleClick = new EventEmitter<any>();
+  @Output() onEditClick = new EventEmitter<any>();
+  @Output() onDeleteClick = new EventEmitter<any>();
 }
 ```
 
 ```html
-<!-- Button.component.html -->
-<button [type]="type || 'button'"
-        (click)="onClick.emit($event)"
-        [class]="computedClasses">
-  <ng-content></ng-content>
-</button>
-
-<!-- Parent usage -->
-<app-button (onClick)="handleClick($event)">Save</app-button>
+<!-- templates/chota-angular-ngrx/src/ui/molecules/TodoItems/TodoItems.component.html -->
+@if (todos && todos.length) {
+  <ul class="todo-items">
+    @for (todo of todos; track todo.id) {
+      <app-todo-item
+        [id]="todo.id"
+        [text]="todo.text"
+        [completed]="todo.completed"
+        [isDisabled]="isDisabled"
+        (onToggleClick)="onToggleClick.emit(todo)"
+        (onEditClick)="onEditClick.emit(todo)"
+        (onDeleteClick)="onDeleteClick.emit(todo.id)"
+      ></app-todo-item>
+    }
+  </ul>
+} @else {
+  <p class="text-center empty-text">Nothing to display here. Carry on.</p>
+}
 ```
 
 Vue
 ```vue
-<!-- templates/chota-vue-pinia/src/ui/atoms/Button/Button.component.vue -->
+<!-- templates/chota-vue-pinia/src/ui/molecules/TodoItems/TodoItems.component.vue -->
 <template>
-  <button :disabled="disabled" :type="type"
-          @click="$emit('onClick')"
-          :class="getButtonClass()">
-    <slot />
-  </button>
+  <div>
+    <ul v-if="todos && todos.length" class="todo-items">
+      <template v-for="todo in todos" v-bind:key="todo.id" >
+        <TodoItem :id="todo.id" :completed="todo.completed" :text="todo.text" @onToggleClick="$emit('onToggleClick', todo)" @onEditClick="$emit('onEditClick', todo)" @onDeleteClick="$emit('onDeleteClick', todo.id)" />
+      </template>
+    </ul>
+    <p v-else class="text-center empty-text">Nothing to display here. Carry on.</p>
+  </div>
 </template>
-
-<!-- Parent usage -->
-<!-- <Button @onClick="handleClick">Save</Button> -->
 ```
 
 Web Components
 ```js
-// templates/chota-wc-saga/src/ui/atoms/Button/Button.component.js
-// The WC templates use a tiny emit() helper that dispatches a CustomEvent.
-// Parents listen with addEventListener or Lit's @onClick= directive.
-import { html } from "lit";
-import emit from "../../../utils/events/emit";
+// templates/chota-wc-saga/src/ui/molecules/TodoItems/TodoItems.component.js
+// ...
+function TodoItems({ todos, isDisabled }) {
+  useComputedStyles(this, [style]);
 
-export default function Button(props) {
-  return html`
-    <button type="button"
-      class="${props.classes}"
-      @click="${() => emit(this, "onClick", props)}">
-      <slot></slot>
-    </button>
+  return todos && todos.length ? html`
+    <ul class="todo-items">
+      ${todos.map((todo) => html`
+        <app-todo-item
+          .key=${todo.id}
+          .id=${todo.id}
+          .text=${todo.text}
+          .completed =${todo.completed}
+          .isDisabled=${isDisabled}
+          @onToggleClick=${() => emit(this, "onToggleClick", todo)}
+          @onEditClick=${() => emit(this, "onEditClick", todo)}
+          @onDeleteClick=${() => emit(this, "onDeleteClick", todo.id)}
+        ></app-todo-item>
+      `)}
+    </ul>
+  ` : html`
+    <p class="text-center empty-text">Nothing to display here. Carry on.</p>
   `;
-}
-
-// utils/events/emit.js (simplified):
-// export default function emit(host, name, detail) {
-//   host.dispatchEvent(new CustomEvent(name, {
-//     detail, bubbles: true, composed: true,
-//   }));
-// }
-
-// Parent usage:
-// <app-button @onClick=${(e) => handleClick(e.detail)}>Save</app-button>
+};
 ```
 
 {::nomarkdown}</div>{:/}
 
-The conceptual model is the same in every tab: the button's native `click` listener calls something that re-broadcasts to the parent under a framework-specific conduit. React uses the synthetic event system + prop functions. Angular wraps RxJS around `EventEmitter`. Vue uses a named `$emit`. Web Components use the browser's own `CustomEvent` bus. Parents subscribe in their respective idioms (`onClick={...}` / `(onClick)="..."` / `@onClick="..."` / `@onClick=${...}`) — but every one of those resolves to the same DOM click bubble under the hood.
+React's version is a plain function call. The other three send an event under the same name. In the Lit template the container still unwraps `e.detail` itself. Stencil's `TodoList` does that in the organism, so its container receives plain values, and that is the better of the two.
 
-### Practical Example: Event Propagation and Delegation
+### Practical Example: an event that must stop at the boundary
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Event Propagation Example</title>
-  <style>
-    .outer { padding: 20px; background: lightblue; }
-    .middle { padding: 20px; background: lightgreen; margin: 10px; }
-    .inner { padding: 20px; background: lightcoral; margin: 10px; }
-  </style>
-</head>
-<body>
-  <div class="outer" id="outer">
-    Outer
-    <div class="middle" id="middle">
-      Middle
-      <div class="inner" id="inner">
-        Inner (Click me!)
-      </div>
-    </div>
-  </div>
-  
-  <script>
-    const outer = document.getElementById('outer');
-    const middle = document.getElementById('middle');
-    const inner = document.getElementById('inner');
-    
-    // Event bubbling (default)
-    outer.addEventListener('click', (e) => {
-      console.log('Outer clicked (bubbling)');
-    });
-    
-    middle.addEventListener('click', (e) => {
-      console.log('Middle clicked (bubbling)');
-      // Stop propagation to prevent outer from receiving event
-      // e.stopPropagation();
-    });
-    
-    inner.addEventListener('click', (e) => {
-      console.log('Inner clicked (bubbling)');
-      console.log('Event target:', e.target);
-      console.log('Current target:', e.currentTarget);
-    });
-    
-    // Event capturing (runs before bubbling)
-    outer.addEventListener('click', (e) => {
-      console.log('Outer clicked (capturing)');
-    }, true);  // Third parameter = useCapture
-    
-    // Click on inner element outputs:
-    // Outer clicked (capturing)  ← Capturing phase (top to bottom)
-    // Inner clicked (bubbling)    ← Target phase
-    // Middle clicked (bubbling)   ← Bubbling phase (bottom to top)
-    // Outer clicked (bubbling)
-  </script>
-  
-  <!-- Event Delegation Example -->
-  <ul id="todoList">
-    <li data-id="1">Task 1 <button class="delete">Delete</button></li>
-    <li data-id="2">Task 2 <button class="delete">Delete</button></li>
-    <li data-id="3">Task 3 <button class="delete">Delete</button></li>
-  </ul>
-  
-  <script>
-    // Event delegation - one listener for all buttons
-    const todoList = document.getElementById('todoList');
-    
-    todoList.addEventListener('click', (event) => {
-      // Check if delete button was clicked
-      if (event.target.matches('button.delete')) {
-        const listItem = event.target.closest('li');
-        const taskId = listItem.dataset.id;
-        
-        console.log(`Deleting task ${taskId}`);
-        listItem.remove();
-      }
-    });
-    
-    // Adding new items dynamically (no need to add listeners)
-    const newTask = document.createElement('li');
-    newTask.dataset.id = '4';
-    newTask.innerHTML = 'Task 4 <button class="delete">Delete</button>';
-    todoList.appendChild(newTask);
-    // Delete button automatically works via delegation!
-  </script>
-</body>
-</html>
+Stencil makes `@Event()` bubble and cross shadow roots by default. The template turns both off, and says why where the next author will see it.
+
+```tsx
+// templates/stencil-wc-saga/src/ui/atoms/TodoItem/TodoItem.component.tsx
+// ...
+export class AppTodoItem {
+  @Prop() text = '';
+  @Prop() completed = false;
+
+  // Not bubbling and not composed: TodoItems listens on each item and emits an
+  // event of the same name with the todo in it. A composed event also fires on
+  // every shadow host it crosses, so this one would arrive there too, empty.
+  @Event({ bubbles: false, composed: false }) toggleClick: EventEmitter<void>;
+  @Event({ bubbles: false, composed: false }) editClick: EventEmitter<void>;
+  @Event({ bubbles: false, composed: false }) deleteClick: EventEmitter<void>;
+  // ...
+}
 ```
 
-### Advanced Example: Custom Events and Event Patterns
+The type is part of the contract. `EventEmitter<void>` says that the atom has nothing to add, and the molecule's `EventEmitter<string>` on `deleteClick` says that it adds the id.
 
-```javascript
-// Custom events
-class EventBus {
-  constructor() {
-    this.events = {};
-  }
-  
-  on(eventName, callback) {
-    if (!this.events[eventName]) {
-      this.events[eventName] = [];
-    }
-    this.events[eventName].push(callback);
-  }
-  
-  off(eventName, callback) {
-    if (!this.events[eventName]) return;
-    
-    this.events[eventName] = this.events[eventName].filter(
-      cb => cb !== callback
-    );
-  }
-  
-  emit(eventName, data) {
-    if (!this.events[eventName]) return;
-    
-    this.events[eventName].forEach(callback => {
-      callback(data);
-    });
-  }
+### Advanced Example: a listener on window
+
+A keyboard shortcut has no element to live on, so it needs a hook that cleans up after itself. This one is not from a template. It needs React 19.2 for `useEffectEvent`.
+
+```jsx
+import { useEffect, useEffectEvent } from "react";
+
+export default function useShortcut(key, onPress) {
+  const onKeyDown = useEffectEvent((event) => {
+    if (event.key !== key || event.isComposing) return;
+    if (event.target.closest("input, textarea, [contenteditable]")) return;
+    event.preventDefault();
+    onPress();
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    window.addEventListener("keydown", onKeyDown, { signal: controller.signal });
+    return () => controller.abort();
+  }, []);
 }
-
-// Usage
-const eventBus = new EventBus();
-
-eventBus.on('userLoggedIn', (user) => {
-  console.log('User logged in:', user.name);
-});
-
-eventBus.on('userLoggedIn', (user) => {
-  console.log('Welcome notification sent to', user.email);
-});
-
-eventBus.emit('userLoggedIn', { name: 'Alice', email: 'alice@example.com' });
-
-// Native CustomEvent
-const button = document.getElementById('customButton');
-
-// Dispatch custom event
-const customEvent = new CustomEvent('myCustomEvent', {
-  detail: { message: 'Hello from custom event!', timestamp: Date.now() },
-  bubbles: true,
-  cancelable: true
-});
-
-button.dispatchEvent(customEvent);
-
-// Listen for custom event
-button.addEventListener('myCustomEvent', (event) => {
-  console.log('Custom event received:', event.detail);
-});
-
-// Debouncing events
-function debounce(func, delay) {
-  let timeoutId;
-  
-  return function(...args) {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => func.apply(this, args), delay);
-  };
-}
-
-// Usage: Debounce scroll event
-const handleScroll = debounce(() => {
-  console.log('Scrolled!', window.scrollY);
-}, 300);
-
-window.addEventListener('scroll', handleScroll);
-
-// Throttling events
-function throttle(func, limit) {
-  let inThrottle;
-  
-  return function(...args) {
-    if (!inThrottle) {
-      func.apply(this, args);
-      inThrottle = true;
-      setTimeout(() => inThrottle = false, limit);
-    }
-  };
-}
-
-// Usage: Throttle mousemove
-const handleMouseMove = throttle((event) => {
-  console.log('Mouse position:', event.clientX, event.clientY);
-}, 100);
-
-document.addEventListener('mousemove', handleMouseMove);
-
-// Passive event listeners for scroll performance
-document.addEventListener('scroll', handleScroll, {
-  passive: true  // Tells browser we won't call preventDefault()
-});
-
-// Once option - listener automatically removed after first trigger
-button.addEventListener('click', () => {
-  console.log('This runs only once');
-}, { once: true });
-
-// Form validation with events
-const form = document.getElementById('myForm');
-const emailInput = document.getElementById('email');
-
-emailInput.addEventListener('blur', (event) => {
-  const email = event.target.value;
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  
-  if (!emailRegex.test(email)) {
-    event.target.setCustomValidity('Invalid email address');
-    event.target.reportValidity();
-  } else {
-    event.target.setCustomValidity('');
-  }
-});
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();  // Prevent default form submission
-  
-  const formData = new FormData(event.target);
-  const data = Object.fromEntries(formData);
-  
-  console.log('Form data:', data);
-  
-  // Send data via fetch
-  fetch('/api/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-    .then(response => response.json())
-    .then(result => console.log('Success:', result))
-    .catch(error => console.error('Error:', error));
-});
 ```
+
+The listener is added once and still calls the latest `onPress`, so the caller can pass an inline function. Aborting the controller removes every listener that was given its signal, with no need to repeat the arguments.
+
+## Context Engineering
+
+Most of an event is invisible in one file. `TodoItem` shows a name, and the payload is decided in another file. Give the agent the chain, or it will invent one.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/ui/molecules/TodoItems/` | The layer where an event gets its payload, and the pattern to copy |
+| `src/containers/TodoListContainer.jsx` | The `events` object: the names and arguments the top of the chain expects |
+| `src/ui/organisms/TodoList/TodoList.type.ts` (Stencil) | The same contract as a type: five names, five payloads |
+| `src/utils/events/emit.js` (Lit) | Eight lines that show custom events neither bubble nor compose |
+| [`ui-events`](/skills/ui-events/SKILL.md) skill | Defaults, cleanup and keyboard rules |
+
+**Leave out** the reducers, the sagas and the action types. No component mentions `DELETE_TODO`, and a prop named after it would describe the store's work instead of what the user did.
+
+In the request itself, write the events as signatures: `onCancelClick()`, `onQuantityChange(quantity: number)`. One line settles the name, the payload and which layer has to know the id.
+
+### A rule worth writing down
+
+```markdown
+## Events (src/ui)
+- Name an event `on` + what happened: onDeleteClick, onTodoAdd. Never setX, dispatchX.
+- Before writing a component, list its events with their payloads.
+- DOM events stop at the molecule. From there up, pass an id, a value or the item.
+- Custom events use bubbles: false, composed: false. Each layer re-emits.
+- Never give a custom event a native name such as click or change.
+- No key handler for Enter or Space on a button: the browser already clicks it.
+- Every addEventListener has a cleanup in the same function.
+- stopPropagation needs a comment naming the listener it protects.
+```
+
+### How to check the result
+
+- **Once, with the payload.** `npx vitest run src/ui/molecules/TodoItems` in `templates/stencil-wc-saga` passes 3 tests in a real Chromium. Make the three events in `TodoItem` bubble and compose, and one test fails: the handler gets a second call with `null`. Assert the full list of calls, because "was called" cannot see that.
+- **No DOM events in containers.** `grep -rnE "\be(vent)?\.(target|currentTarget)" src/containers` prints nothing in any template.
+- **Keyboard.** Focus the control in a test, press Enter once, and expect exactly one call. A click test passes either way.
+- **Leaks.** Run `getEventListeners(window)` in the Chrome DevTools console, open and close the screen three times, and run it again. The counts should match.
 
 ## Common Mistakes
 
-### 1. Not Removing Event Listeners (Memory Leaks)
-**Mistake:** Adding listeners without cleanup causes memory leaks.
+### 1. Reading the id back from the click
+**Mistake:** Storing the id in the markup and asking `event.target` for it.
 
-```javascript
-// ❌ BAD: Memory leak in SPA
-function setupComponent() {
-  const button = document.getElementById('button');
-  
-  button.addEventListener('click', () => {
-    console.log('Clicked');
+```jsx
+// ❌ BAD: a click on the icon has the <img> as its target, and that has no id
+<button data-id={todo.id} onClick={(e) => onDeleteClick(e.target.dataset.id)}>
+  <img src={trashIcon} alt="remove" />
+</button>
+```
+
+```jsx
+// ✅ GOOD: the layer that maps over the todos already has the id
+<IconButton iconName="trash-2" alt="remove" onClick={() => onDeleteClick(todo.id)} />
+```
+
+**Why it matters:** It works if you hit the button's padding and fails if you hit the icon. Even then `dataset` returns the string `"7"`. The Redux template's ids are numbers, so the strict comparison in its reducer never matches and nothing is deleted. In hand-written DOM code use `currentTarget` or `closest()`.
+
+### 2. Making a custom event bubble so that it arrives
+**Mistake:** The listener two levels up hears nothing, so the event is opened to the whole page.
+
+```js
+// ❌ BAD: now it also fires on every host on the way up
+const emit = (el, eventName, data) => {
+  el.dispatchEvent(new CustomEvent(eventName, {
+    detail: data, bubbles: true, composed: true,
+  }));
+};
+```
+
+```js
+// ✅ GOOD: one level, then the parent decides
+// templates/chota-wc-saga/src/utils/events/emit.js
+const emit = (el, eventName, data) => {
+  let event = new CustomEvent(eventName, {
+    detail: data
   });
-  
-  // Component unmounts but listener remains
+  el.dispatchEvent(event);
 }
-
-// Called multiple times in SPA
-setupComponent();  // Leak
-setupComponent();  // Another leak
-setupComponent();  // More leaks...
 ```
 
-```javascript
-// ✅ GOOD: Clean up listeners
-function setupComponent() {
-  const button = document.getElementById('button');
-  
-  function handleClick() {
-    console.log('Clicked');
-  }
-  
-  button.addEventListener('click', handleClick);
-  
-  // Return cleanup function
-  return () => {
-    button.removeEventListener('click', handleClick);
-  };
-}
+**Why it matters:** We made this change in a copy of the Lit template. One click on a todo's bin icon called the delete handler four times, twice with the id and twice with an event object. Nothing in the diff looks wrong, and with a request behind the handler those are four requests.
 
-const cleanup = setupComponent();
-// Later, when component unmounts
-cleanup();
+### 3. A key handler on a native button
+**Mistake:** Adding keyboard support that the element already has.
 
-// Or use AbortController (modern)
-const controller = new AbortController();
-
-button.addEventListener('click', handleClick, {
-  signal: controller.signal
-});
-
-// Clean up all listeners at once
-controller.abort();
+```jsx
+// ❌ BAD: Enter fires keydown, then the browser's own click
+<button
+  onClick={onSave}
+  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onSave(); }}
+>
+  Save
+</button>
 ```
 
-**Why it matters:** In SPAs, listeners accumulate without cleanup, causing memory leaks and duplicate event handling.
-
-### 2. Using addEventListener Inside Loops Without Delegation
-**Mistake:** Attaching individual listeners to many elements.
-
-```javascript
-// ❌ BAD: 1000 event listeners
-const items = document.querySelectorAll('.item');  // 1000 items
-
-items.forEach(item => {
-  item.addEventListener('click', handleClick);  // 1000 listeners!
-});
-// Memory intensive, slow performance
+```jsx
+// ✅ GOOD: a click is a click, whatever caused it
+<button type="button" onClick={onSave}>Save</button>
 ```
 
-```javascript
-// ✅ GOOD: Event delegation (1 listener)
-const container = document.getElementById('container');
+**Why it matters:** Each key press saves twice, and only for the people who use the keyboard. If a key handler seems necessary, the element is probably a `<div>`: change the [element](element.html), not the events.
 
-container.addEventListener('click', (event) => {
-  if (event.target.matches('.item')) {
-    handleClick(event.target);
-  }
-});
-// Single listener handles all items
+### 4. A cleanup that removes nothing
+**Mistake:** Passing a new function to `removeEventListener`.
+
+```jsx
+// ❌ BAD: the second arrow is a different function from the first
+useEffect(() => {
+  window.addEventListener("resize", () => onResize(window.innerWidth));
+  return () => window.removeEventListener("resize", () => onResize(window.innerWidth));
+}, [onResize]);
 ```
 
-**Why it matters:** 1000 listeners use 1000x more memory than delegation. Delegation also handles dynamically added elements automatically.
-
-### 3. Forgetting preventDefault() on Form Submit
-**Mistake:** Form submits causing page refresh.
-
-```javascript
-// ❌ BAD: Page refreshes
-const form = document.getElementById('myForm');
-
-form.addEventListener('submit', (event) => {
-  const data = new FormData(event.target);
-  console.log('Data:', Object.fromEntries(data));
-  // Page refreshes here! Data not sent via AJAX
-});
-```
-
-```javascript
-// ✅ GOOD: Prevent default submit
-form.addEventListener('submit', (event) => {
-  event.preventDefault();  // Stop page refresh
-  
-  const data = new FormData(event.target);
-  
-  fetch('/api/submit', {
-    method: 'POST',
-    body: JSON.stringify(Object.fromEntries(data))
+```jsx
+// ✅ GOOD: abort the signal, and there is nothing to match
+useEffect(() => {
+  const controller = new AbortController();
+  window.addEventListener("resize", () => onResize(window.innerWidth), {
+    signal: controller.signal,
   });
-});
+  return () => controller.abort();
+}, [onResize]);
 ```
 
-**Why it matters:** Without preventDefault(), forms trigger browser's default submit behavior (page refresh), breaking SPA user experience.
-
-## Types of HTML Element Events
-
-**Common Categories of HTML Element Events**
-
-| Event Category         | Description                                                    | Example Events                |
-|-----------------------|----------------------------------------------------------------|-------------------------------|
-| Mouse Events          | Triggered by mouse actions                                     | click, mouseover, mouseout, mousedown, mouseup, dblclick |
-| Keyboard Events       | Triggered by keyboard actions                                  | keydown, keyup, keypress      |
-| Form Events           | Related to form input and submission                           | submit, change, input, focus, blur, reset |
-| Drag & Drop Events    | Involved in drag-and-drop operations                           | drag, dragstart, dragend, dragenter, dragleave, dragover, drop |
-| Clipboard Events      | Triggered by cut, copy, and paste actions                      | copy, cut, paste              |
-| Media Events          | Related to media elements like audio and video                 | play, pause, ended, volumechange, timeupdate |
-| Focus Events          | Occur when elements gain or lose focus                         | focus, blur, focusin, focusout |
-| Load/Unload Events    | Related to loading/unloading of documents or resources         | load, unload, beforeunload    |
-| Touch Events          | Triggered by touch interactions (mobile devices)               | touchstart, touchend, touchmove, touchcancel |
-| Wheel/Scroll Events   | Triggered by scrolling or mouse wheel actions                  | scroll, wheel                 |
-| Animation/Transition  | Related to CSS animations and transitions                      | animationstart, animationend, transitionend |
-| Input Events          | Triggered by changes to input fields                           | input, change                 |
-
-## Framework transformation of events
-
-HTML events are handled differently in modern frameworks and libraries to provide enhanced developer experience, maintainability, and integration with their component models. Here’s how each major technology transforms and manages HTML element events:
-
----
-
-### React
-
-- **Event Syntax**: Uses camelCase for event names (e.g., `onClick` instead of `onclick`).
-- **Handler Assignment**: Event handlers are passed as functions inside curly braces, e.g., `<button onClick={handleClick}>`.
-- **Synthetic Events**: React wraps native events in a *SyntheticEvent* system for cross-browser consistency.
-- **Passing Arguments**: To pass arguments, use an arrow function: `<button onClick={() => handleClick(arg)}>`[1][5].
-- **Event Object**: The event handler receives a synthetic event object, which closely mimics the native event but is normalized across browsers[1][5].
-
----
-
-### Angular
-
-- **Event Binding Syntax**: Uses parentheses around the event name, e.g., `<button (click)="doSomething()">`.
-- **Template Statements**: The handler is usually a method or expression in the component class.
-- **Event Object Access**: The special `$event` variable provides access to the native event object, e.g., `<input (keyup)="onKey($event)">`[2][6].
-- **Event Modifiers**: Angular supports key and code modifiers for keyboard events, such as `(keyup.enter)` to only trigger on Enter key, or combinations like `(keyup.shift.enter)`[2].
-- **Legacy AngularJS**: Uses directives like `ng-click`, `ng-mouseover`, etc., but the core concepts remain similar[6].
-
----
-
-### Vue
-
-- **Event Directive**: Uses the `v-on` directive or its shorthand `@`, e.g., `<button v-on:click="doSomething">` or `<button @click="doSomething">`.
-- **Handler Types**: Can use inline expressions or reference methods defined in the component.
-- **Event Modifiers**: Vue provides modifiers like `.stop`, `.prevent`, `.once`, `.capture`, and key modifiers for more granular control, e.g., `@submit.prevent="onSubmit"`[3][7].
-- **Automatic Reactivity**: When an event changes reactive data, the UI automatically updates[3][7].
-
----
-
-### Web Components
-
-- **Native Event Handling**: Use standard DOM methods like `addEventListener` directly on elements or within the component’s shadow DOM[8][10].
-- **Custom Events**: Web components often define and dispatch custom events using the `CustomEvent` constructor and `dispatchEvent`, enabling communication with parent components or the broader application[8][9].
-- **Event Delegation**: Common for optimizing performance, especially with dynamic lists—attach a single listener to a parent and handle events as they bubble up[8].
-- **Cleanup**: Event listeners should be removed in lifecycle callbacks (e.g., `disconnectedCallback`) to avoid memory leaks[10].
-- **Advanced Patterns**: The `handleEvent()` method can be used for cleaner event handler management in custom elements[10].
-
----
-
-### Comparison Table
-
-| Framework/Library | Event Syntax Example        | Handler Binding          | Event Object      | Modifiers/Features                     |
-|-------------------|----------------------------|-------------------------|-------------------|----------------------------------------|
-| React             | `<button onClick={fn}>`    | Function in JSX         | SyntheticEvent    | Arrow functions for args, preventDefault, stopPropagation |
-| Angular           | `<button (click)="fn()">`  | Method in component     | `$event` (native) | Key/code modifiers, template expressions |
-| Vue               | `<button @click="fn">`     | Method or inline        | Native event      | `.stop`, `.prevent`, `.once`, key modifiers |
-| Web Components    | `addEventListener('click', fn)` | Direct DOM binding | Native event      | Custom events, event delegation, cleanup in lifecycle |
-
----
-
-## Summary 
-HTML elements support a rich set of event types, including mouse, keyboard, form, media, drag-and-drop, clipboard, and more. Developers can attach event handlers using inline attributes, DOM properties, or the `addEventListener` method for robust and interactive web applications[1][2][3][5][6].
-
-- **React** transforms HTML events into camelCase props and uses a synthetic event system for consistency.
-- **Angular** binds events using parentheses and provides powerful modifiers and access to the native event object.
-- **Vue** uses the `v-on` directive (or `@` shorthand) with modifiers for expressive event handling and reactivity.
-- **Web Components** leverage standard DOM event APIs, with additional patterns for custom events and lifecycle management.
-
-Each approach reflects the framework's philosophy: React and Vue integrate events tightly with their component models, Angular provides declarative and expressive syntax with modifiers, and Web Components rely on native browser APIs for maximum flexibility and interoperability.
+**Why it matters:** The bad version has a cleanup, so it passes a review that looks for one. We ran it with an inline `onResize` in Strict Mode: after three re-renders, one resize called the handler five times.
 
 ## Quick Quiz
 
 {% include quiz.html id="events-1"
-   question="What is an HTML element event?"
-   options="A|A server-side hook in the HTTP protocol;;B|A CSS pseudo-class;;C|A signal the browser fires when something happens on a page (click, input change, load, keypress, etc.) that JS can listen to and respond to;;D|A React lifecycle method"
-   correct="C"
-   explanation="Events are how the DOM surfaces user and system activity. JS subscribes via addEventListener or framework-specific binding to react to them." %}
+   question="A click on a bin icon has to end as a delete action for one todo. Which layer should add the id to the event?"
+   options="A|The IconButton atom, through a data attribute;;B|The molecule that maps over the todos;;C|The container, by reading event.target;;D|The reducer, from the last selected todo"
+   correct="B"
+   explanation="TodoItems is the first layer that knows which todo the row belongs to. It drops the DOM event and reports the id. An atom has no idea what it is used for, and a container that reads event.target depends on the markup below it." %}
 
 {% include quiz.html id="events-2"
-   question="Which is the most flexible way to attach an event handler in plain HTML/JS?"
-   options="A|Assigning element.onclick = fn, which overwrites any existing handler;;B|Inline onclick attribute;;C|jQuery;;D|element.addEventListener('click', fn), which supports multiple handlers and easy removal via removeEventListener"
-   correct="D"
-   explanation="addEventListener lets you register multiple handlers, choose capture vs bubble, opt into passive/once, and cleanly remove listeners — properties on the element can only hold a single handler." %}
+   question="A page does not hear a custom event sent three shadow roots down. An agent suggests bubbles: true, composed: true. What do you ask for instead?"
+   options="A|A listener on window, removed on disconnect;;B|A store dispatch inside the component that sends it;;C|Each layer in between re-emits it with what it knows;;D|The same flags, plus stopPropagation() at the page"
+   correct="C"
+   explanation="A composed event fires on every host it crosses, so a layer that also re-emits the name delivers it more than once. Passing it on one level at a time keeps each payload deliberate." %}
 
 {% include quiz.html id="events-3"
-   question="What is the difference between event capturing and event bubbling?"
-   options="A|They are the same thing;;B|Capturing flows from the window DOWN to the target; bubbling flows from the target UP to the window. Listeners run during both phases;;C|Bubbling is disabled by default;;D|Capturing applies only to keyboard events"
-   correct="B"
-   explanation="The event travels in three phases: capture (top-down), target, then bubble (bottom-up). addEventListener defaults to bubble phase; pass `{ capture: true }` to run during capture." %}
+   question="To make a &lt;button&gt; accessible, generated code adds onKeyDown for Enter and Space next to its onClick. What is the effect?"
+   options="A|Keyboard users trigger the action twice;;B|Nothing, because React merges the two events;;C|Screen readers now announce the shortcut;;D|The button can finally be used without a mouse"
+   correct="A"
+   explanation="The browser already turns Enter and Space on a button into a click. The extra handler runs as well, so each press counts twice. A test that only clicks will not notice." %}
 
 {% include quiz.html id="events-4"
-   question="What does React's SyntheticEvent give you over a raw DOM event?"
-   options="A|A cross-browser normalized wrapper with consistent properties, event pooling (historically), and integration with React's update batching;;B|It disables preventDefault;;C|Nothing — it's a pass-through;;D|It replaces addEventListener for non-React code too"
-   correct="A"
-   explanation="SyntheticEvent smooths over browser differences and ties event dispatching into React's rendering model — that's why you write `onClick` in camelCase and pass a function, not a string." %}
+   question="You are about to ask an agent for an OrderRow component. Which line saves the most rework?"
+   options="A|Follow best practices for event handling;;B|Here is <code>orders.reducer.js</code>, so you can see how cancelling an order works;;C|Use event delegation for all clicks;;D|Events: <code>onCancelClick()</code>, <code>onQuantityChange(quantity: number)</code>"
+   correct="D"
+   explanation="Names and payloads are the part the repository cannot supply. The reducer invites names that describe the store, and delegation solves a problem that framework code does not have." %}
 
 {% include quiz.html id="events-5"
-   question="When attaching a scroll or touchmove listener, why is `{ passive: true }` important?"
-   options="A|It prevents the event from firing twice;;B|It makes the listener run in a Web Worker;;C|It tells the browser the handler will not call preventDefault, so it can start scrolling immediately without waiting for JS — critical for 60fps scrolling on mobile;;D|It automatically removes the listener after one call"
-   correct="C"
-   explanation="Passive listeners unblock the main thread's scroll handling. Non-passive scroll/touchmove handlers force the browser to wait for JS before scrolling, causing jank." %}
+   question="An effect adds a resize listener. Which check best shows that its cleanup works?"
+   options="A|Searching the file for removeEventListener;;B|Comparing getEventListeners(window) before and after three mounts and unmounts;;C|The component renders without a warning"
+   correct="B"
+   explanation="A cleanup can be present and still remove nothing, for example when it passes a new arrow function. Counting the listeners tests the result, not the text." %}
 
 ## References
 
-- https://developer.mozilla.org/en-US/docs/Web/Events
-- [1] https://www.w3schools.com/tags/ref_eventattributes.asp
-- [2] https://developer.mozilla.org/en-US/docs/Web/Events
-- [3] https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/Events
-- [4] https://html.spec.whatwg.org/dev/webappapis.html
-- [5] https://www.w3schools.com/js/js_htmldom_events.asp
-- [6] https://education.launchcode.org/intro-to-web-dev-curriculum/dom-and-events/reading/event-types/index.html
-- [7] https://www.w3schools.com/js/js_htmldom_eventlistener.asp
-- [8] https://stackoverflow.com/questions/59406682/is-there-any-event-type-for-html-element-in-typescript
-- [9] https://stackoverflow.com/questions/53356911/where-can-i-find-a-list-of-possible-events-for-an-html-element
-- [1] https://www.w3schools.com/react/react_events.asp
-- [2] https://angular.dev/guide/templates/event-listeners
-- [3] https://www.w3schools.com/vue/vue_events.php
-- [4] https://open-wc.org/guides/knowledge/events/
-- [5] https://withcodeexample.com/react-event-handling-guide/
-- [6] https://www.w3schools.com/angular/angular_events.asp
-- [7] https://vuejs.org/guide/essentials/event-handling
-- [8] https://blog.pixelfreestudio.com/how-to-use-event-handling-in-web-components/
-- [9] https://javascript.plainenglish.io/custom-event-handling-101-a-guide-to-web-component-communication-184bf115a81d
-- [10] https://ryanmulligan.dev/blog/handling-events-web-components/
-- [11] https://legacy.reactjs.org/docs/handling-events.html
-- [12] https://react.dev/learn/responding-to-events
-- [13] https://legacy.reactjs.org/docs/events.html
-- [14] https://www.shecodes.io/athena/39543-understanding-the-event-target-property-in-react
-- [15] https://stackoverflow.com/questions/60998463/react-dynamically-add-html-element-with-event-handler
-- [16] https://angular.love/optimizing-events-handling-in-angular
-- [17] https://v2.vuejs.org/v2/guide/events
-- [18] https://stackoverflow.com/questions/73055022/how-to-handle-event-on-html-render-by-computed-function-in-vue-js
-- [19] https://vuejs.org/guide/components/events
-- [20] https://stackoverflow.com/questions/43061417/how-to-listen-for-custom-events-defined-web-component
-- [21] https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements
-- [22] https://developer.mozilla.org/en-US/docs/Web/API/Web_components
-- [23] https://www.reddit.com/r/elm/comments/18j3iao/how_to_create_and_use_a_custom_web_component_with/
-- [24] https://www.freecodecamp.org/news/how-to-handle-events-in-react-19/
-- [25] https://stackoverflow.com/questions/56827863/is-there-a-way-to-attach-reactjs-events-to-dynamically-inserted-html-from-ajax-j
-- [26] https://www.geeksforgeeks.org/react-js-events/
-- [27] https://v17.angular.io/guide/event-binding
-- [28] https://stackoverflow.com/questions/59482603/how-to-grab-an-html-element-within-my-angular-component-and-apply-an-event-liste
-- [29] https://angular.dev/tutorials/learn-angular/7-event-handling
-- [30] https://docs.angular.lat/guide/event-binding
-- [31] https://v17.angular.io/guide/event-binding-concepts
-- [32] https://30dayscoding.com/blog/handling-events-and-event-handling-patterns-in-vuejs
-- [33] https://www.geeksforgeeks.org/vue-js-event-handling/
-- [34] https://www.freecodecamp.org/news/how-event-handling-works-in-vue-3-guide-for-devs/
-- [35] https://stackoverflow.com/questions/47435724/adding-events-to-dynamically-rendered-html-in-vue-js-component
-- [36] https://www.reddit.com/r/vuejs/comments/gn3ki0/vhtml_and_emitting_events/
-
+- [DOM Standard: Events](https://dom.spec.whatwg.org/#events), WHATWG: how an event is dispatched, bubbles and crosses shadow roots
+- [EventTarget: addEventListener()](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener), MDN: `passive`, `once` and `signal`
+- [Event: composed](https://developer.mozilla.org/en-US/docs/Web/API/Event/composed), MDN
+- [Responding to Events](https://react.dev/learn/responding-to-events), React documentation: naming handler props, and passing handlers instead of relying on propagation
+- [React 19.2](https://react.dev/blog/2025/10/01/react-19-2), The React Team, October 2025: `useEffectEvent`, which separates an event from the effect that listens for it
+- [Stop Using CustomEvent](https://justinfagnani.com/2025/06/25/stop-using-custom-event/), Justin Fagnani, June 2025: the case for a typed `Event` subclass over `detail`
+- [Props](props.html): the half of the contract that goes in
+- [Actions](../state/actions.html): what an event becomes once a container has interpreted it

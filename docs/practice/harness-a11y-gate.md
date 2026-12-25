@@ -40,9 +40,10 @@ Build the gate that survives that week.
 5. Suppression with a reason. `// a11y-disable-next-line color-contrast — brand
    colour, waiver #412` is auditable; a bare disable is not.
 
-**Then run it.** Introduce one new violation — a `<div onClick>`, a missing
-form label, a 3:1 contrast pair — and check that the gate catches exactly it
-and says which component.
+**Then run it.** Introduce one new violation — an icon button with no name, a
+missing form label, a 3:1 contrast pair — and check that the gate catches exactly
+it and says which component. Then add a `<div onClick>` and watch the gate stay
+green: `axe-core` cannot see a click handler.
 
 ## Deliverables
 
@@ -79,7 +80,9 @@ contrast rules separately in Playwright.
 **What this cannot catch.** Roughly half of accessibility is not automatable: a
 sensible reading order, an alt text that says something useful, a focus order
 that follows the visual layout. `axe-core` finds the half a machine can find,
-which is the half that regresses silently. Do not let a green gate be read as
+which is the half that regresses silently. A `<div onClick>` is outside that
+half: catch it with a lint rule, a search of the source, or a test that only
+presses keys. Do not let a green gate be read as
 "this is accessible" — say so in the report the gate prints.
 
 ## Trade-offs

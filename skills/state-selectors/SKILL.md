@@ -20,25 +20,25 @@ Selectors are pure functions that extract and compute derived data from state. T
 
 1. **Computed Properties**: Selectors derive data (filter active todos, calculate totals) from raw state. Never store derived data—compute it with selectors.
 
-2. **Memoization**: Reselect's `createSelector` caches results. Expensive computations (filtering 10,000 items) only run when inputs change.
+2. **Memoization**: `createSelector` (Reselect, Redux Toolkit, NgRx) returns the same reference until an input changes. Use it when a selector returns a new array or object, or does slow work.
 
 3. **State Shape Abstraction**: Components use selectors, not raw state paths. When you refactor state structure, update selectors—not every component.
 
 ## Best Practices
 
 ✅ **DO**:
-- Use `createSelector` from Reselect for derived data
-- Start with simple input selectors, compose complex ones
-- Memoize expensive computations
-- Colocate selectors with slices
-- Name selectors `selectXxx`
+- Use `createSelector` for selectors that return a new array or object
+- Keep input selectors to plain lookups; filter and map in the last function
+- Take the root state first, then at most one argument
+- Colocate selectors with slices, and search them before adding one
+- Keep the repository's prefix: the templates use `getXxx`, Redux recommends `selectXxx`
 
 ❌ **DON'T**:
 - Access state directly in components (`state.todos.items`)
 - Compute derived data in components
 - Create selectors that return new objects every time
-- Skip memoization for filtered/sorted lists
-- Make selectors impure
+- Memoize plain lookups, or fall back to a literal (`?? []`), which is new every time
+- Make selectors impure: no hooks, `dispatch`, `Date.now()` or in-place `sort()`
 
 ## Code Patterns
 
@@ -81,12 +81,11 @@ export const selectFilteredTodos = createSelector(
   }
 );
 
-// Composed selectors
-export const selectCompletedCount = createSelector(
-  [selectTodos],
-  (todos) => todos.filter(t => t.completed).length
-);
+// A number compares by value, so it needs no memoising
+export const selectCompletedCount = (state) =>
+  selectTodos(state).filter(t => t.completed).length;
 
+// A new object on every call, so this one does
 export const selectTodoStats = createSelector(
   [selectTodos],
   (todos) => ({
@@ -100,15 +99,15 @@ export const selectTodoStats = createSelector(
 ### Parameterized Selectors
 
 ```javascript
-// Selector factory for passing arguments
-export const makeSelectTodoById = () => createSelector(
-  [selectTodos, (_, todoId) => todoId],
-  (todos, todoId) => todos.find(t => t.id === todoId)
+// Reselect 5 keeps a result per argument, so share one selector. A factory per
+// component is only needed with Reselect 4, lruMemoize or NgRx.
+export const selectTodosMatching = createSelector(
+  [selectTodos, (_, text) => text],
+  (todos, text) => todos.filter(t => t.text.includes(text))
 );
 
 // Usage in component
-const selectTodoById = useMemo(makeSelectTodoById, []);
-const todo = useSelector(state => selectTodoById(state, todoId));
+const todos = useSelector(state => selectTodosMatching(state, text));
 ```
 
 ### RTK Integration
@@ -126,10 +125,7 @@ const todosSlice = createSlice({
 // Colocated selectors
 export const selectTodosState = (state) => state.todos;
 
-export const selectAllTodos = createSelector(
-  [selectTodosState],
-  (todosState) => todosState.items
-);
+export const selectAllTodos = (state) => state.todos.items; // a lookup, not memoised
 
 export const selectVisibleTodos = createSelector(
   [selectAllTodos, selectTodosState],
@@ -165,7 +161,7 @@ function TodoList() {
 
 ## In the Zustand template (`chota-react-zustand`)
 
-Because selectors are plain functions of state, the elegant templates reuse the **same** ones across Redux and Zustand. `chota-react-zustand` keeps the identical `state.todo/filters/config` shape and calls the same `getVisibleTodos`/`getSelectedFilter` selectors through the `useStore` hook — no rewrite:
+Because selectors are plain functions of state, the elegant templates reuse the **same** ones across Redux and Zustand. `chota-react-zustand` keeps the identical `state.todo/filters/config` shape and calls the same `getVisibleTodos`/`getSelectedFilter` selectors with the `useStore` hook, no rewrite. Subscribe to the slice and derive afterwards: called inside `useStore`, `getVisibleTodos` returns a new object each time and Zustand 5 loops:
 
 ```js
 const selectedFilter = useStore(getSelectedFilter);
@@ -183,10 +179,10 @@ const todoData = getVisibleTodos(todoState, selectedFilter.id);
 ## Quality Gates
 
 - [ ] Input selectors for raw state paths
-- [ ] `createSelector` for derived data
-- [ ] Memoization for expensive computations
+- [ ] `createSelector` for selectors that return a new array or object
+- [ ] A test changes another slice and expects the same reference (`toBe`)
 - [ ] Selectors colocated with slices
 - [ ] No direct state access in components
-- [ ] Naming convention (`selectXxx`)
+- [ ] One naming prefix across the repository
 
 **Source**: `/docs/state/selectors.md`

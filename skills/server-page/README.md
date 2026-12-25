@@ -4,11 +4,11 @@
 
 > `server-page` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Page components — the thin route-level composition layer that binds a route to a layout template and the containers it hosts. In the elegant SPA templates a page is pure composition (no data fetching); in a Next.js app it additionally invokes getServerSideProps/getStaticProps. Use when creating a new route, composing containers inside a layout, or reviewing whether a page is doing template-level work it shouldn't.
+Page components — the thin route-level composition layer that binds a route to a layout template and the containers it hosts. In the elegant SPA templates a page is pure composition (no data fetching); in a Next.js App Router page it also awaits params, sets the metadata and answers notFound(). Use when creating a new route, composing containers inside a layout, or reviewing whether a page is doing template-level work it shouldn't.
 
 ## When to use
 
-Adding a new route/page file; composing containers inside a layout template; (Next.js only) deciding between getServerSideProps, getStaticProps, and ISR; keeping pages thin and templates dumb.
+Adding a new route/page file; composing containers inside a layout template; setting the title and the not-found answer for a route; reading path parameters and passing them to containers; keeping pages thin and templates dumb.
 
 ## Install
 
@@ -24,7 +24,7 @@ Or copy the [`server-page/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
-- `**/pages/**/*.{jsx,tsx,vue}`
+- `**/{pages,views}/**/*.{js,jsx,ts,tsx,vue}`
 - `**/app/**/*.{jsx,tsx}`
 
 ## Full guidance

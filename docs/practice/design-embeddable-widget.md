@@ -29,8 +29,8 @@ path and what you measure.
 
 ### The shape
 
-A two-stage load. The pasted tag is a tiny, forever-cached **loader**
-(~2 KB): it reads its own `data-*` configuration, injects a placeholder with
+A two-stage load. The pasted tag is a tiny **loader** (~2 KB), cached
+for minutes: it reads its own `data-*` configuration, injects a placeholder with
 reserved height, and requests the versioned **bundle** from your CDN. The
 bundle renders into a shadow root and talks to your API.
 
@@ -47,11 +47,17 @@ host page
 
 ### Isolation
 
-Shadow DOM is the default: host CSS cannot reach in, your CSS cannot leak out,
-and you stay in the host's DOM so layout and accessibility work normally. An
-iframe isolates more completely but costs you auto-height (you need a
-`postMessage` resize protocol), inherits none of the host's fonts, and is the
-wrong default for something that must look inline.
+Shadow DOM is the default: host selectors cannot reach in, your CSS cannot leak
+out, and you stay in the host's DOM so layout and accessibility work normally.
+Inherited text styles still come in, so reset them on a wrapper inside the root.
+Host scripts can still read your nodes. An iframe isolates more completely, but it
+costs you auto-height, inherits none of the host's fonts, and is the wrong default
+for something that must look inline.
+
+Chrome 154 can size a frame to its content: the host sets
+`frame-sizing: content-height`, and your page opts in with a
+`responsive-embedded-sizing` meta tag. Firefox and Safari do not have it yet, so
+keep a `postMessage` resize message as the fallback.
 
 Use an iframe only for the **write** path — the review composer — because that
 form handles the user's session and an iframe gives you a real origin boundary
@@ -73,10 +79,13 @@ cannot take back.
 Read is anonymous and cacheable at the edge. Write needs identity, and you
 cannot rely on third-party cookies. Offer both:
 
-- **Hosted identity** — the composer iframe on `you.com` carries its own
-  first-party session; the host never sees the token.
-- **Delegated identity** — the host signs a short-lived JWT with a shared
-  secret server-side and passes it to the loader; you verify the signature and
+- **Hosted identity** — the user signs in inside the composer iframe on
+  `you.com`, and the host never sees the session. Do not count on a login cookie
+  from an earlier visit: Safari blocks it in a third-party frame, and Firefox
+  partitions it by host site.
+- **Delegated identity** — the host's server signs a short-lived JWT with a shared
+  secret, and the page sends it to the composer in a message, never in the
+  iframe's URL, which ends up in logs. You verify the signature and
   the audience. This is what enterprise customers want because the reviewer is
   already logged into *their* site.
 
@@ -107,9 +116,9 @@ is the difference between a ten-minute integration and a support ticket.
 
 ## Trade-offs
 
-**Shadow DOM vs iframe** — isolation against integration. Shadow DOM inherits
-nothing and blocks nothing; an iframe protects the host from your JavaScript
-entirely but makes height, fonts and focus management your problem.
+**Shadow DOM vs iframe** — isolation against integration. Shadow DOM stops
+selectors and nothing else. An iframe protects the host from your JavaScript, and
+your data from the host's scripts, but makes height, fonts and focus management your problem.
 
 **Channel indirection vs direct pinning** — the loader hop costs one extra
 round trip on a cold cache and buys you the ability to ship at all. If you skip

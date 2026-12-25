@@ -21,21 +21,22 @@ AJAX (Asynchronous JavaScript and XML) enables fetching data from servers withou
 
 2. **State Integration**: AJAX results flow into state management. Track loading, success, and error states for each request.
 
-3. **Fetch API or Axios**: Fetch is native (no dependencies). Axios adds interceptors, request cancellation, and better error handling.
+3. **Fetch API or Axios**: Fetch is native (no dependencies). Axios adds interceptors and rejects on a non-2xx status. `fetch` resolves on a 404 or 500, so check `response.ok` once, in the API client. Both cancel through an `AbortSignal`.
 
 ## Best Practices
 
 ✅ **DO**:
 - Use async/await for cleaner code
 - Handle loading, success, and error states
-- Implement request cancellation (AbortController)
-- Use axios interceptors for auth/error handling
+- Abort reads that a newer read replaces (AbortController); let writes finish
+- Handle auth and HTTP errors in one API client (`src/utils/api`)
 - Cache responses appropriately
 
 ❌ **DON'T**:
 - Forget error handling (network failures happen)
 - Ignore loading states (show feedback)
-- Leave requests hanging on unmount
+- Leave reads hanging on unmount
+- Start a request in a component or reducer
 - Hardcode API URLs (use environment variables)
 - Skip request/response transformation
 
@@ -104,10 +105,10 @@ export default apiClient;
 import apiClient from './apiClient';
 
 const UserService = {
-  getAll: () => apiClient.get('/users'),
+  getAll: (config) => apiClient.get('/users', config),
   getById: (id) => apiClient.get(`/users/${id}`),
   create: (data) => apiClient.post('/users', data),
-  update: (id, data) => apiClient.put(`/users/${id}`, data),
+  update: (id, data) => apiClient.patch(`/users/${id}`, data),
   delete: (id) => apiClient.delete(`/users/${id}`)
 };
 
@@ -122,9 +123,9 @@ import UserService from '../services/userService';
 
 export const fetchUsers = createAsyncThunk(
   'users/fetch',
-  async (_, { rejectWithValue }) => {
+  async (_, { signal, rejectWithValue }) => {
     try {
-      return await UserService.getAll();
+      return await UserService.getAll({ signal });
     } catch (error) {
       return rejectWithValue(error.message);
     }
@@ -134,16 +135,20 @@ export const fetchUsers = createAsyncThunk(
 // Slice handles pending/fulfilled/rejected
 extraReducers: (builder) => {
   builder
-    .addCase(fetchUsers.pending, (state) => {
+    .addCase(fetchUsers.pending, (state, action) => {
+      state.requestId = action.meta.requestId;
       state.status = 'loading';
+      state.error = null;
     })
     .addCase(fetchUsers.fulfilled, (state, action) => {
+      if (action.meta.requestId !== state.requestId) return;
       state.status = 'succeeded';
       state.items = action.payload;
     })
     .addCase(fetchUsers.rejected, (state, action) => {
-      state.status = 'failed';
-      state.error = action.payload;
+      if (action.meta.requestId !== state.requestId) return;
+      state.status = action.meta.aborted ? 'idle' : 'failed';
+      state.error = action.meta.aborted ? null : action.payload;
     });
 }
 ```
@@ -151,26 +156,11 @@ extraReducers: (builder) => {
 ### Request Cancellation
 
 ```javascript
-// Cancel on unmount
-function UserList() {
-  useEffect(() => {
-    const controller = new AbortController();
-    
-    fetch('/api/users', { signal: controller.signal })
-      .then(r => r.json())
-      .then(setUsers)
-      .catch(e => {
-        if (e.name !== 'AbortError') console.error(e);
-      });
-    
-    return () => controller.abort();
-  }, []);
-}
-
-// With axios
-const source = axios.CancelToken.source();
-axios.get('/users', { cancelToken: source.token });
-source.cancel('Cancelled');
+// Abort a read on unmount: the container holds the dispatched thunk
+useEffect(() => {
+  const request = dispatch(fetchUsers());
+  return () => request.abort();
+}, [dispatch]);
 ```
 
 ## API Comparison
@@ -181,7 +171,8 @@ source.cancel('Cancelled');
 | Interceptors | ❌ | ✅ |
 | Auto JSON | ❌ | ✅ |
 | Timeout | Manual | Built-in |
-| Cancel | AbortController | CancelToken |
+| Cancel | AbortSignal | AbortSignal (CancelToken is deprecated) |
+| Non-2xx status | Resolves | Rejects |
 
 ## In the Zustand template (`chota-react-zustand`)
 
@@ -209,7 +200,9 @@ readTodo: async () => {
 ## Quality Gates
 
 - [ ] Loading/error states handled
-- [ ] Request cancellation on unmount
+- [ ] A stubbed 500 response ends in the error action and clears the loading flag
+- [ ] The request action clears the previous error
+- [ ] Overlapping reads: the newest wins, the older is aborted; writes are never aborted
 - [ ] Error handling with user feedback
 - [ ] Centralized API client
 - [ ] Environment-based URLs

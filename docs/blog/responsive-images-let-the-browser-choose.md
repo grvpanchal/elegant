@@ -68,14 +68,16 @@ query or type:
 
 ```html
 <picture>
+  <!-- tighter crop on phones -->
+  <source media="(max-width: 600px)" srcset="/hero-square.jpg" width="600" height="600">
   <source type="image/avif" srcset="/hero.avif">   <!-- modern format if supported -->
-  <source media="(max-width: 600px)" srcset="/hero-square.jpg"> <!-- tighter crop on phones -->
   <img src="/hero.jpg" alt="A city skyline at dusk" width="800" height="450">
 </picture>
 ```
 
 The browser takes the first `<source>` it supports and matches, falling back to the
-`<img>`.
+`<img>`. So the order matters: with the AVIF line first, most phones would never get the
+crop.
 
 ## Always reserve the box, and lazy-load below the fold
 

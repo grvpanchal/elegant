@@ -36,7 +36,7 @@ convenient choice and the correct one usually disagree.
    question="Your access token lives 15 minutes and a refresh token renews it. Two tabs hit expiry at the same moment. What goes wrong, and what fixes it?"
    options="A|Nothing, refresh is idempotent;;B|Both tabs refresh; with refresh-token rotation the second presents a token the server has already retired, and the user is logged out. Serialise refresh across tabs;;C|The tokens merge;;D|The second tab waits automatically"
    correct="B"
-   explanation="Rotation is the right security posture — a reused refresh token is the signal of theft — and it turns a race between tabs into a forced logout. Fix it by making one refresh happen at a time: a lock in a shared worker or via the storage event, with the other tabs awaiting the same in-flight promise." %}
+   explanation="Rotation is the right security posture — a reused refresh token is the signal of theft — and it turns a race between tabs into a forced logout. Fix it by making one refresh happen at a time: take a lock that all tabs share, such as navigator.locks, and let the tabs that waited use the new token instead of refreshing again." %}
 
 ## Related
 

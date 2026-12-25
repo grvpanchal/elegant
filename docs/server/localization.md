@@ -2,706 +2,393 @@
 title: Localization
 layout: doc
 slug: localization
+reviewed: 2026-12-24
 ---
 
 # Localization
 
+> - Words, formats and direction are data that a component receives
+> - A message is a whole sentence, with its plural forms inside it
+> - English always looks right, so test with a language you made up
+
 ## Key Insight
 
-Localization (i18n/L10n) in frontend applications extends beyond translating strings—it requires internationalization architecture supporting dynamic language switching, RTL layouts, pluralization rules varying by language (English 2 forms vs Arabic 6 vs Japanese 1), date/number/currency formatting respecting regional conventions (12/31/2025 vs 31.12.2025 vs 2025-12-31, $1,000.00 vs 1.000,00€), lazy-loading translation bundles minimizing initial payload, and server-side locale detection ensuring crawlers and users receive content in correct language without client-side flicker—transforming monolingual apps into globally accessible experiences serving billions of users in 100+ languages while maintaining a single codebase.
+Localisation keeps everything that changes with language or region, such as words, plurals, dates and direction, as data outside your components. A component that receives its words can speak any language. A component that contains them speaks English, whatever the rest of the app supports.
+
+The drift comes one literal at a time and nobody sees it. A "Save" typed into JSX looks the same on screen as a "Save" that came from the catalogue, and the same tests pass. So decide where words live while the app still has one language, and write the decision where an agent will read it.
 
 ## Detailed Description
 
-Localization addresses the challenge of serving global audiences while respecting regional linguistic, cultural, and formatting conventions: users expect applications in their native language (Spanish in Mexico, Portuguese in Brazil), culturally appropriate content (imagery, colors, idioms avoiding offensive symbols), and familiar formats (dates DD/MM/YYYY vs MM/DD/YYYY, currencies $1,234.56 vs 1.234,56€ vs ¥1,235, measurement units miles vs kilometers). Traditional approaches hardcode English strings, making internationalization an expensive refactoring exercise, but modern i18n architecture builds language flexibility from day one using translation keys, parameter interpolation, and format helpers enabling painless expansion from 1 language to 100+ languages sharing single codebase.
+Two jobs share the name. Internationalisation is the work you do once in code: words behind keys, formats through `Intl`, a layout that can mirror. Localisation is the work you repeat per language: translating, and having someone check it. You can verify the first in code. For the second you need a person who reads the language.
 
-The two-phase internationalization process separates infrastructure from content: (1) **Internationalization (i18n)** prepares application architecture supporting multiple locales (extract hardcoded strings to translation files, implement language switcher, add locale-aware formatting for dates/numbers/currencies, design RTL-compatible layouts using logical CSS properties `margin-inline-start` instead of `margin-left`, support dynamic content loading), (2) **Localization (L10n)** adapts content for specific markets (professional human translation of strings ensuring cultural appropriateness, regional formatting configurations, locale-specific assets like localized images with region-appropriate models/landmarks, legal compliance with local regulations like GDPR cookie consent copy). I18n happens once, enabling L10n for unlimited locales thereafter.
+### Where the words live
 
-Translation management separates code from content using key-based lookup: **Translation Keys** (`user.welcome` instead of "Welcome" hardcoded), **Translation Files** (JSON/YAML per language `en.json`, `es.json`, `ja.json` storing key-value mappings), **Fallback Chain** (user locale es-MX → es → en avoiding missing translations), **Namespace Organization** (`common.button.save`, `dashboard.metrics.title` preventing conflicts). Developers reference keys `t('user.welcome', { name })` with interpolation parameters, runtime resolves to translated string "Welcome, John" (en) or "Bienvenido, John" (es) or "ようこそ、John" (ja), missing keys fall back to default language preventing blank UI, warnings in development highlight missing translations.
+`chota-react-saga` has a file for them: `src/constants/translations/EN.js`, one object of keys and English text. It is plain data and imports nothing. A [container](container.html) should read it and pass finished text down next to the data and the events. Components in `ui/` then get a label the way they get a click handler: as a prop.
 
-Pluralization complexity varies dramatically by language: English has 2 forms (1 item vs 2+ items), Russian has 3 forms (1, 2-4, 5+), Arabic has 6 forms (zero, one, two, few, many, other), Japanese has 1 form (no distinction). i18n libraries implement CLDR plural rules automatically: `t('items_count', { count: 0 })` resolves to "0 items" (English), "0 elementos" (Spanish zero form), "0個のアイテム" (Japanese no plural), `t('items_count', { count: 1 })` → "1 item", "1 elemento", "1個のアイテム", `t('items_count', { count: 5 })` → "5 items", "5 elementos", "5個のアイテム". Translation files define all forms: `{ "items_count_zero": "no items", "items_count_one": "{{count}} item", "items_count_other": "{{count}} items" }`, library selects correct form based on locale's plural rules.
+Many apps call the library's `t()` inside the component instead. That saves passing labels down through three levels. The price is that every story and test of that component needs the library's provider. Choose one of the two and write it down, because a mix is the hardest to search.
 
-Date and number formatting follows regional conventions using Intl API: **Dates** (`new Intl.DateTimeFormat('en-US').format(date)` → "12/31/2025", `'en-GB'` → "31/12/2025", `'ja-JP'` → "2025/12/31", `'ar-SA'` → "١٤٤٧/٦/٣٠" Arabic numerals with Hijri calendar option), **Numbers** (`new Intl.NumberFormat('en-US').format(1234.56)` → "1,234.56", `'de-DE'` → "1.234,56" reversed separators, `'hi-IN'` → "1,234.56" Indian lakhs system "1,00,000"), **Currency** (`new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(1234.56)` → "$1,234.56", `'de-DE'` + EUR → "1.234,56 €", `'ja-JP'` + JPY → "¥1,235" no decimals for yen), **Relative Time** (`new Intl.RelativeTimeFormat('en').format(-1, 'day')` → "1 day ago", `'es'` → "hace 1 día", `'ja'` → "1 日前"). Intl API handles all complexity internally respecting locale conventions.
+Name a key after its use, not after the word. "Open" on a button is a verb and "Open" on a ticket is a state. German needs `Öffnen` for one and `Offen` for the other, so they are two keys, even while the English is the same.
 
-RTL (right-to-left) support for Arabic and Hebrew requires layout mirroring: **Logical Properties** (`margin-inline-start` instead of `margin-left` flips automatically in RTL, `padding-inline-end` instead of `padding-right`, `inset-inline-start` instead of `left`), **Direction Attribute** (`<html dir="rtl">` triggers browser RTL mode, `dir="auto"` auto-detects based on content), **Icon Flipping** (arrows, chevrons mirror horizontally, but checkmarks, crosses don't flip), **Text Alignment** (`text-align: start` instead of `left` respects direction). CSS frameworks handle RTL automatically when using logical properties, older codebases require separate RTL stylesheets or PostCSS plugins generating mirrored versions.
+### Four values that look like one
 
-Dynamic language switching enables user preference: **Language Selector** (dropdown in header allowing instant locale change), **Persistence** (save preference to localStorage/cookie surviving sessions), **URL Strategy** (subdomain `es.example.com`, subdirectory `/es/about`, query parameter `?lang=es`, each affecting SEO differently), **Server Detection** (Accept-Language header indicating browser preferences, IP geolocation suggesting country-specific locale, user account settings overriding auto-detection). Server-side rendering requires locale detection before rendering to prevent an English flash followed by Spanish content; client-side apps can show a language selector during load, allowing the user to choose before hydration.
+Setting the language is not setting the region. Four things vary, and each has its own owner:
 
-Bundle optimization prevents loading all languages upfront: **Code Splitting** (separate chunk per locale `en-<hash>.js`, `es-<hash>.js`, `ja-<hash>.js`), **Lazy Loading** (fetch translation bundle on demand when user switches language or browser navigates to localized route), **Tree Shaking** (remove unused translation keys reducing bundle size), **Compression** (gzip/brotli compress repetitive JSON translation files efficiently). Initial load includes only active locale (en bundle 50KB) avoiding 100-language bundle (5MB), language switcher triggers dynamic import fetching Spanish bundle (55KB) then hot-swaps translations without page reload.
+| Value | Who owns it |
+| --- | --- |
+| Language, such as `es` or `es-MX` | The URL, or the user's setting |
+| Direction, `ltr` or `rtl` | Follows from the language |
+| Currency | The price |
+| Time zone | The reader or the event |
 
-SEO considerations for multilingual sites: **Separate URLs** per language (Google requires distinct URLs not JavaScript switching single URL), **hreflang Tags** (`<link rel="alternate" hreflang="es" href="https://example.com/es/about">` indicating Spanish version, `hreflang="en"` English, `hreflang="x-default"` fallback for unmatched locales), **Content Translation** (full page content not just UI strings, translated meta tags title/description, localized structured data), **Sitemap Internationalization** (XML sitemap listing all language variants with hreflang annotations). Search engines index each language separately ranking Spanish site for Spanish queries, English site for English queries, hreflang prevents duplicate content penalties.
+A French speaker in Tokyo who pays in dollars is an ordinary user. Code that derives all four from `fr` gets two of them wrong.
+
+### The URL carries the language
+
+For a page that anyone can open, put the language in the path: `/es/about`. It can be shared and cached, and it can be crawled. [Google recommends](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites) a separate URL per language over cookies or browser settings. Its crawler sends no `Accept-Language` header, so a page that switches on that header alone is crawled in your default language. The `hreflang` links between versions belong to [SEO](seo.html).
+
+Guess once. On the bare `/`, use the saved choice, then the header, then your default, and redirect. Never redirect a URL that already names a language, because someone chose it.
+
+The server needs the answer before its first byte, since `lang`, `dir` and every word depend on it. It cannot read `localStorage`. A choice kept only there shows the default language first and then swaps, even with [server rendering](ssr.html). Behind a login, a setting in the [store](../state/store.html) is enough. Just don't keep two copies: if the URL has the language, everything else reads it from there.
+
+### A message is a whole sentence
+
+Languages disagree about word order and about counting. English has two plural forms, Russian four, Arabic six and Japanese one, and Unicode's locale data, the [CLDR](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html), lists the rules for each. The names mislead: Russian uses its `one` form for 1, and also for 21 and 31. So the choice of form belongs inside the message, where a translator can make it.
+
+{% raw %}
+
+Pick one message syntax and write its name down. ICU puts all forms in one string and marks a value with `{count}`. i18next puts each form in its own key, `items_one` and `items_other`, and marks a value with `{{count}}`. Mix them and nothing complains: in a test for this page, i18next 27 showed the text `{count} items` exactly like that, braces included.
+
+{% endraw %}
+
+### Direction and length belong to the layout
+
+Arabic, Hebrew, Persian and Urdu run from right to left. Set `dir="rtl"` on `<html>` and write CSS in terms of start and end, and one stylesheet serves both directions. Arrows need to be mirrored, but check marks do not. Text that users type has a direction of its own, so put `dir="auto"` on the element that shows it.
+
+Length is the other surprise. The W3C [quotes an average expansion of 200 to 300%](https://www.w3.org/International/articles/article-text-size) for English texts of up to ten characters, which covers most buttons. Let labels wrap or widen, and never fix the width of a box around a word.
+
+### Load one language at a time
+
+With two languages you can import both, as the first example below does. With ten, every visitor downloads nine catalogues they never read. Load each with `import()`, and write the loaders out by name, as in `{ es: () => import("./ES.js") }`. That list also tells everyone which languages exist.
+
+A path built from a variable, such as `` import(`./translations/${lang}.js`) ``, makes Vite bundle every file that matches. In a trial build of the template's folder with Vite 8, its test came out in `dist` too, as a chunk of `EN.test.js`.
+
+### What an agent gets wrong here
+
+Ask for an empty state and you get an English sentence between two tags. The templates teach it. `TodoItems` contains "Nothing to display here. Carry on." and `TodoList` contains "Save" and "Add". `EN.js` has "Save" and "Add" as well, but only its own test imports it, so every example in use says: type the word.
+
+Ask for a language switch and the second trap opens. Seven of the eight templates keep `lang: "en"` in their config state, and in `chota-react-saga` a passing test already sets it to `es`. An agent can wire a button to that, see green tests and report success. No component reads the value, so the screen stays English.
 
 ## Code Examples
 
-### Basic Example: React i18next Setup
+### Basic Example: getting the words out of the component
 
-Simple internationalization with react-i18next:
+This is the catalogue, and the component that ignores it:
 
-{% raw %}
-```javascript
-// ===== i18n.js - Configuration =====
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
-
-// Translation resources
-const resources = {
-  en: {
-    translation: {
-      welcome: "Welcome, {{name}}!",
-      items_count_zero: "No items",
-      items_count_one: "{{count}} item",
-      items_count_other: "{{count}} items",
-      button: {
-        save: "Save",
-        cancel: "Cancel",
-        delete: "Delete"
-      }
-    }
-  },
-  es: {
-    translation: {
-      welcome: "¡Bienvenido, {{name}}!",
-      items_count_zero: "Sin elementos",
-      items_count_one: "{{count}} elemento",
-      items_count_other: "{{count}} elementos",
-      button: {
-        save: "Guardar",
-        cancel: "Cancelar",
-        delete: "Eliminar"
-      }
-    }
-  },
-  ja: {
-    translation: {
-      welcome: "ようこそ、{{name}}！",
-      items_count: "{{count}}個のアイテム",
-      button: {
-        save: "保存",
-        cancel: "キャンセル",
-        delete: "削除"
-      }
-    }
-  }
+```js
+// templates/chota-react-saga/src/constants/translations/EN.js
+const EN = {
+  buttonAdd: "Add",
+  buttonSave: "Save",
 };
 
-i18n
-  .use(LanguageDetector) // Detect user language
-  .use(initReactI18next) // React integration
-  .init({
-    resources,
-    fallbackLng: 'en', // Default language
-    interpolation: {
-      escapeValue: false // React already escapes
-    },
-    detection: {
-      // Detection order
-      order: ['querystring', 'cookie', 'localStorage', 'navigator'],
-      caches: ['localStorage', 'cookie']
-    }
-  });
-
-export default i18n;
-
-
-// ===== App.js - Using translations =====
-import { useTranslation } from 'react-i18next';
-import './i18n';
-
-function App() {
-  const { t, i18n } = useTranslation();
-  
-  const userName = "John";
-  const itemCount = 5;
-  
-  const changeLanguage = (lng) => {
-    i18n.changeLanguage(lng);
-  };
-  
-  return (
-    <div>
-      <nav>
-        <button onClick={() => changeLanguage('en')}>English</button>
-        <button onClick={() => changeLanguage('es')}>Español</button>
-        <button onClick={() => changeLanguage('ja')}>日本語</button>
-      </nav>
-      
-      <h1>{t('welcome', { name: userName })}</h1>
-      {/* en: "Welcome, John!" | es: "¡Bienvenido, John!" | ja: "ようこそ、John！" */}
-      
-      <p>{t('items_count', { count: itemCount })}</p>
-      {/* en: "5 items" | es: "5 elementos" | ja: "5個のアイテム" */}
-      
-      <button>{t('button.save')}</button>
-      {/* en: "Save" | es: "Guardar" | ja: "保存" */}
-    </div>
-  );
-}
-
-export default App;
-
-
-// ===== Formatting dates and numbers =====
-import { useTranslation } from 'react-i18next';
-
-function ProductCard({ price, releaseDate }) {
-  const { i18n } = useTranslation();
-  const locale = i18n.language;
-  
-  // Format currency
-  const formattedPrice = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: locale === 'ja' ? 'JPY' : locale === 'es' ? 'EUR' : 'USD'
-  }).format(price);
-  // en-US: "$1,234.56" | es: "1.234,56 €" | ja: "¥1,235"
-  
-  // Format date
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }).format(releaseDate);
-  // en: "December 31, 2025" | es: "31 de diciembre de 2025" | ja: "2025年12月31日"
-  
-  return (
-    <div>
-      <p>Price: {formattedPrice}</p>
-      <p>Release: {formattedDate}</p>
-    </div>
-  );
-}
+export default EN;
 ```
-{% endraw %}
-
-### Practical Example: Next.js with Dynamic Locale Routes
-
-Internationalized routing with SSR:
 
 {% raw %}
-```javascript
-// ===== next.config.js =====
-module.exports = {
-  i18n: {
-    locales: ['en', 'es', 'ja', 'ar'],
-    defaultLocale: 'en',
-    localeDetection: true, // Auto-detect from Accept-Language header
-  },
+
+```jsx
+// templates/chota-react-saga/src/ui/organisms/TodoList/TodoList.component.jsx
+// ...
+      <AddTodoForm
+        // ...
+        placeholder="Add your task"
+        isLoading={todoData.isActionLoading}
+        buttonInfo={{
+          label: todoData.currentTodoItem.text ? "Save" : "Add",
+          variant: "primary",
+        }} // TODO: Work on Labels Concept
+      />
+```
+
+{% endraw %}
+
+`AddTodoForm` is ready for any language, because its label and placeholder are props. The organism above it types the words. Two changes connect the ends:
+
+```jsx
+// TodoListContainer.jsx, with labels added
+const catalogues = { en: EN, es: { ...EN, ...ES } };
+
+// inside the component
+const lang = useSelector((state) => state.config.lang);
+const labels = catalogues[lang] ?? EN; // a language without a file
+
+return <TodoList todoData={todoData} labels={labels} events={events} />;
+```
+
+```jsx
+// TodoList.component.jsx
+label: todoData.currentTodoItem.text ? labels.buttonSave : labels.buttonAdd,
+```
+
+Spreading `EN` first is the fallback: a key that Spanish lacks shows in English instead of a blank button. `ConfigContainer`, which applies the theme class today, is also the place to set `lang` and `dir` on `<html>`.
+
+### Practical Example: one message, three languages
+
+The caller passes a number and never looks at it:
+
+```js
+import { IntlMessageFormat } from "intl-messageformat";
+
+const tasksLeft = {
+  en: "{count, plural, one {# task left} other {# tasks left}}",
+  ru: `{count, plural, one {Осталась # задача} few {Осталось # задачи}
+    many {Осталось # задач} other {Осталось # задачи}}`,
+  ja: "残りのタスク：{count}件",
 };
 
+const say = (locale, count) =>
+  new IntlMessageFormat(tasksLeft[locale], locale).format({ count });
 
-// ===== public/locales/en/common.json =====
-{
-  "nav": {
-    "home": "Home",
-    "products": "Products",
-    "about": "About"
-  },
-  "products": {
-    "title": "Our Products",
-    "description": "Browse our selection of {{count}} products",
-    "filter": {
-      "category": "Category",
-      "price": "Price Range"
-    }
-  }
-}
-
-
-// ===== public/locales/es/common.json =====
-{
-  "nav": {
-    "home": "Inicio",
-    "products": "Productos",
-    "about": "Acerca de"
-  },
-  "products": {
-    "title": "Nuestros Productos",
-    "description": "Explora nuestra selección de {{count}} productos",
-    "filter": {
-      "category": "Categoría",
-      "price": "Rango de Precio"
-    }
-  }
-}
-
-
-// ===== lib/i18n.js - Server-side configuration =====
-import NextI18Next from 'next-i18next';
-import path from 'path';
-
-export const nextI18Next = new NextI18Next({
-  defaultLanguage: 'en',
-  otherLanguages: ['es', 'ja', 'ar'],
-  localeSubpaths: {
-    en: 'en',
-    es: 'es',
-    ja: 'ja',
-    ar: 'ar'
-  },
-  localePath: path.resolve('./public/locales')
-});
-
-export const { appWithTranslation, useTranslation } = nextI18Next;
-
-
-// ===== pages/_app.js =====
-import { appWithTranslation } from '../lib/i18n';
-import '../styles/globals.css';
-
-function MyApp({ Component, pageProps }) {
-  return <Component {...pageProps} />;
-}
-
-export default appWithTranslation(MyApp);
-
-
-// ===== pages/products.js - SSR with translations =====
-import { useTranslation } from 'next-i18next';
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations';
-
-export default function Products({ products }) {
-  const { t } = useTranslation('common');
-  
-  return (
-    <div>
-      <h1>{t('products.title')}</h1>
-      <p>{t('products.description', { count: products.length })}</p>
-      
-      {products.map(product => (
-        <ProductCard key={product.id} product={product} />
-      ))}
-    </div>
-  );
-}
-
-// Server-side: load translations before rendering
-export async function getStaticProps({ locale }) {
-  const products = await fetchProducts();
-  
-  return {
-    props: {
-      products,
-      ...(await serverSideTranslations(locale, ['common']))
-    }
-  };
-}
-
-
-// ===== components/LanguageSwitcher.js =====
-import { useRouter } from 'next/router';
-import Link from 'next/link';
-
-export default function LanguageSwitcher() {
-  const router = useRouter();
-  const { locales, locale: activeLocale } = router;
-  
-  const languages = {
-    en: 'English',
-    es: 'Español',
-    ja: '日本語',
-    ar: 'العربية'
-  };
-  
-  return (
-    <select
-      value={activeLocale}
-      onChange={(e) => {
-        const newLocale = e.target.value;
-        router.push(router.pathname, router.asPath, { locale: newLocale });
-      }}
-    >
-      {locales.map(locale => (
-        <option key={locale} value={locale}>
-          {languages[locale]}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-
-// ===== pages/_document.js - SEO hreflang tags =====
-import Document, { Html, Head, Main, NextScript } from 'next/document';
-
-class MyDocument extends Document {
-  render() {
-    const { locale, locales } = this.props.__NEXT_DATA__;
-    const currentPath = this.props.__NEXT_DATA__.page;
-    
-    return (
-      <Html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-        <Head>
-          {/* hreflang tags for SEO */}
-          {locales.map(loc => (
-            <link
-              key={loc}
-              rel="alternate"
-              hrefLang={loc}
-              href={`https://example.com/${loc}${currentPath}`}
-            />
-          ))}
-          <link
-            rel="alternate"
-            hrefLang="x-default"
-            href={`https://example.com/en${currentPath}`}
-          />
-        </Head>
-        <body>
-          <Main />
-          <NextScript />
-        </body>
-      </Html>
-    );
-  }
-}
-
-export default MyDocument;
+say("en", 21); // "21 tasks left"
+say("ru", 21); // "Осталась 21 задача"
+say("ru", 3);  // "Осталось 3 задачи"
+say("ja", 21); // "残りのタスク：21件"
 ```
-{% endraw %}
 
-### Advanced Example: RTL Support and Lazy Loading
+In Russian the verb changes together with the noun, and in Japanese the number comes at the end. No amount of code around the word "task" could do that. For "Nothing left" at zero, add `=0 {Nothing left}` to the message. English has no `zero` form, so a `zero {...}` branch in this message would never be used.
 
-Dynamic bundle loading with RTL layout:
+### Advanced Example: the server picks the language once
+
+A Next.js 16 app, with one entry per language and a redirect that runs on the bare path only:
+
+```ts
+// i18n/locales.ts
+export const locales = {
+  en: { dir: "ltr", load: () => import("./en.json") },
+  es: { dir: "ltr", load: () => import("./es.json") },
+  ar: { dir: "rtl", load: () => import("./ar.json") },
+} as const;
+
+export type Locale = keyof typeof locales;
+export const isLocale = (value = ""): value is Locale => Object.hasOwn(locales, value);
+```
+
+```ts
+// proxy.ts
+import { NextResponse, type NextRequest } from "next/server";
+import { match } from "@formatjs/intl-localematcher";
+import Negotiator from "negotiator";
+import { isLocale, locales } from "./i18n/locales";
+
+export function proxy(request: NextRequest) {
+  const saved = request.cookies.get("locale")?.value;
+  const asked = new Negotiator({ headers: Object.fromEntries(request.headers) })
+    .languages()
+    .filter((tag) => tag !== "*"); // "*" means no preference
+  const lang = isLocale(saved) ? saved : match(asked, Object.keys(locales), "en");
+  return NextResponse.redirect(new URL(`/${lang}`, request.url));
+}
+
+export const config = { matcher: "/" };
+```
+
+```tsx
+// app/[lang]/layout.tsx
+import { notFound } from "next/navigation";
+import { isLocale, locales } from "../../i18n/locales";
+
+export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound(); // /about is not a language
+  return (
+    <html lang={lang} dir={locales[lang].dir}>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+The `filter` line is the one that gets left out. Without the header, `negotiator` answers `*`, and `match` throws a `RangeError` on it. Your browser always sends the header, so you never see it. Google's crawler does not, and gets an error in place of your home page.
+
+## Context Engineering
+
+An agent cannot tell from a component that the app has a second language. English is in front of it and works. What it needs is small: where words go, how a message is written, and which languages are on the list.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/constants/translations/EN.js` | The keys that exist, and how they are named |
+| One container that passes `labels` | Shows where the lookup happens, so components stay free of it |
+| One message with a plural | Settles the syntax better than the library's name |
+| The list of languages | With Arabic on it, `margin-right` is a bug today |
+| [`server-localization`](/skills/server-localization/SKILL.md) skill | The rules, loaded when a catalogue is open |
+
+**Leave out** the catalogues for the other languages. With six files open, an agent fills in six, and in the diff its guess at Polish looks the same as a sentence that a translator checked. Let it write the English message and a comment for the translator, such as "verb, on the button that adds a task". Until the translation arrives, the fallback covers the gap.
+
+### A rule worth writing down
 
 {% raw %}
-```javascript
-// ===== i18n.js - Lazy loading configuration =====
-import i18n from 'i18next';
-import { initReactI18next } from 'react-i18next';
-import HttpBackend from 'i18next-http-backend';
 
-i18n
-  .use(HttpBackend) // Lazy load translations
-  .use(initReactI18next)
-  .init({
-    fallbackLng: 'en',
-    backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json',
-    },
-    ns: ['common', 'products', 'dashboard'],
-    defaultNS: 'common',
-    interpolation: {
-      escapeValue: false
-    },
-    react: {
-      useSuspense: true // Use Suspense for loading states
-    }
-  });
-
-export default i18n;
-
-
-// ===== App.js - Suspense boundary for loading =====
-import { Suspense } from 'react';
-import { useTranslation } from 'react-i18next';
-import './i18n';
-
-function App() {
-  return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <AppContent />
-    </Suspense>
-  );
-}
-
-function AppContent() {
-  const { t, i18n } = useTranslation();
-  const isRTL = ['ar', 'he', 'fa'].includes(i18n.language);
-  
-  // Apply RTL when needed
-  useEffect(() => {
-    document.documentElement.setAttribute('dir', isRTL ? 'rtl' : 'ltr');
-    document.documentElement.setAttribute('lang', i18n.language);
-  }, [i18n.language, isRTL]);
-  
-  return <div>{t('welcome')}</div>;
-}
-
-
-// ===== styles/globals.css - RTL-compatible styles =====
+```markdown
+## Text the user can read
+- No words in src/ui. Text, placeholder, alt and aria-label arrive as props.
+- Containers read the catalogue. Name a key after its use: buttonSave, not save.
+- New text goes in EN.js only, with a comment for the translator. Leave other languages alone.
+- Messages are ICU: {name}, {count, plural, ...}. Never {{count}}, never key_one and key_other.
+- One sentence is one message. No joining of translated parts, no if on count or lang.
+- Dates, numbers and money go through Intl. Currency comes with the price. Pass timeZone.
+- State holds ids and error codes, never sentences.
+- CSS says start and end, never left and right.
 ```
+
 {% endraw %}
 
-```css
-/* Use logical properties for automatic RTL support */
+### How to check the result
 
-.container {
-  /* ❌ Avoid: margin-left, margin-right */
-  /* ✅ Good: logical properties */
-  margin-inline-start: 20px;  /* Left in LTR, Right in RTL */
-  margin-inline-end: 20px;    /* Right in LTR, Left in RTL */
-  padding-inline: 16px;       /* Horizontal padding */
-  padding-block: 12px;        /* Vertical padding */
-}
+- **Literals.** Search for text between tags and in the attributes people read. In `chota-react-saga` this prints eight lines. Three are `alt` texts on icon buttons, which you would not find by looking at the screen:
 
-.card {
-  border-inline-start: 2px solid blue;  /* Left border in LTR, right in RTL */
-  text-align: start;  /* Left in LTR, right in RTL */
-}
+  ```bash
+  grep -rnE '>[^<>{}=]*[A-Za-z]{2,}[^<>{}=]*</|(label|placeholder|alt|title|aria-label)[=:] *"[A-Za-z]' \
+    src --include='*.js' --include='*.jsx' --exclude='*.test.*' --exclude='*.stories.*'
+  ```
 
-/* Icons that need flipping in RTL */
-.icon-arrow {
-  transform: scaleX(1);
-}
-
-[dir="rtl"] .icon-arrow {
-  transform: scaleX(-1);  /* Mirror horizontally */
-}
-
-/* Icons that DON'T flip */
-.icon-check,
-.icon-close {
-  /* Same in both directions */
-}
-
-/* Flexbox automatically mirrors in RTL */
-.nav {
-  display: flex;
-  gap: 1rem;
-}
-/* In RTL, items automatically reverse order */
-```
-
-```javascript
-// ===== Dynamic import for large translation bundles =====
-async function loadLocale(locale) {
-  // Lazy load translation bundle
-  const translations = await import(`../locales/${locale}/translations.json`);
-  
-  i18n.addResourceBundle(locale, 'translation', translations.default, true, true);
-  await i18n.changeLanguage(locale);
-}
-
-// Language switcher with lazy loading
-function LanguageSwitcher() {
-  const [loading, setLoading] = useState(false);
-  const { i18n } = useTranslation();
-  
-  const handleLanguageChange = async (newLang) => {
-    setLoading(true);
-    
-    try {
-      // Check if already loaded
-      if (!i18n.hasResourceBundle(newLang, 'translation')) {
-        await loadLocale(newLang);
-      } else {
-        await i18n.changeLanguage(newLang);
-      }
-      
-      // Save preference
-      localStorage.setItem('preferredLanguage', newLang);
-    } catch (error) {
-      console.error('Failed to load language:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  return (
-    <select
-      disabled={loading}
-      value={i18n.language}
-      onChange={(e) => handleLanguageChange(e.target.value)}
-    >
-      <option value="en">English</option>
-      <option value="es">Español</option>
-      <option value="ar">العربية</option>
-      <option value="ja">日本語</option>
-    </select>
-  );
-}
-
-
-// ===== Locale detection with fallback chain =====
-function detectLocale() {
-  // 1. URL parameter (?lang=es)
-  const urlParams = new URLSearchParams(window.location.search);
-  const urlLang = urlParams.get('lang');
-  if (urlLang && supportedLocales.includes(urlLang)) {
-    return urlLang;
-  }
-  
-  // 2. Saved preference
-  const saved = localStorage.getItem('preferredLanguage');
-  if (saved && supportedLocales.includes(saved)) {
-    return saved;
-  }
-  
-  // 3. Browser language
-  const browserLang = navigator.language || navigator.userLanguage;
-  const primaryLang = browserLang.split('-')[0]; // 'en-US' -> 'en'
-  
-  // Try exact match (en-US)
-  if (supportedLocales.includes(browserLang)) {
-    return browserLang;
-  }
-  
-  // Try primary language (en)
-  if (supportedLocales.includes(primaryLang)) {
-    return primaryLang;
-  }
-  
-  // 4. Default fallback
-  return 'en';
-}
-
-const supportedLocales = ['en', 'es', 'ja', 'ar'];
-const userLocale = detectLocale();
-i18n.changeLanguage(userLocale);
-```
+- **A made-up language.** The search misses words inside an expression, like `"Save" : "Add"`. So generate a catalogue from `EN` with each text wrapped as `[Save ~~~~~]`, and run the app in it. Text without brackets, apart from what the user typed, never went through the catalogue. A missing closing bracket means the box is too small.
+- **Sides.** `grep -rnE '(margin|padding|border)-(left|right)|(float|text-align): *(left|right)' src --include='*.css'` prints three lines in the same template. All three are wrong in Arabic.
+- **Catalogues.** A test compares each language with `EN`: no unknown keys, and the same names inside the braces. If a translation says `{nombre}` where the code passes `name`, `intl-messageformat` throws at run time.
 
 ## Common Mistakes
 
-### 1. Hardcoding Strings Instead of Using Translation Keys
-**Mistake:** Embedding translatable text directly in code.
+### 1. Building a sentence from parts
+**Mistake:** Translating each word, and leaving the grammar in the code.
 
-```jsx
-// ❌ BAD: Hardcoded English strings
-function Welcome({ userName }) {
-  return (
-    <div>
-      <h1>Welcome, {userName}!</h1>
-      <p>You have 5 new messages</p>
-      <button>View Profile</button>
-    </div>
-  );
-}
-// Impossible to translate without modifying code
+```js
+// ❌ BAD: English order and English plurals, in every language
+const noun = count === 1 ? t("task") : t("tasks");
+const summary = `${count} ${noun} ${t("left")}`;
 ```
 
-```jsx
-// ✅ GOOD: Translation keys
-function Welcome({ userName, messageCount }) {
-  const { t } = useTranslation();
-  
-  return (
-    <div>
-      <h1>{t('welcome', { name: userName })}</h1>
-      <p>{t('messages_new', { count: messageCount })}</p>
-      <button>{t('button.view_profile')}</button>
-    </div>
-  );
-}
-// Easy to add new languages by adding translation files
+```js
+// ✅ GOOD: the translator owns the sentence
+const summary = t("tasksLeft", { count });
 ```
 
-**Why it matters:** Separating content from code enables translation without touching source code, supports multiple languages with single codebase.
+**Why it matters:** Every word in the first version is translated, so it passes a review by someone who reads only English. In Russian it says "21 tasks" where the grammar asks for "21 task", and the translator has no way to repair it from the catalogue.
 
-### 2. Not Handling Pluralization Correctly
-**Mistake:** Manual plural logic doesn't work across languages.
+### 2. Letting the language pick the currency
+**Mistake:** Treating the money as part of the format.
 
-```javascript
-// ❌ BAD: English-only pluralization
-function ItemCount({ count }) {
-  return (
-    <p>
-      {count} {count === 1 ? 'item' : 'items'}
-    </p>
-  );
-}
-// Breaks in Russian (1, 2-4, 5+ forms), Arabic (6 forms), Japanese (no plurals)
+```js
+// ❌ BAD: €1,234.50 turns into ¥1,235
+new Intl.NumberFormat(locale, {
+  style: "currency",
+  currency: locale === "ja" ? "JPY" : "EUR",
+}).format(price.amount);
 ```
 
-{% raw %}
-```javascript
-// ✅ GOOD: i18n library handles plural rules
-// en.json
-{
-  "items_count_zero": "no items",
-  "items_count_one": "{{count}} item",
-  "items_count_other": "{{count}} items"
-}
-
-// ru.json (Russian has 3 forms)
-{
-  "items_count_one": "{{count}} товар",     // 1, 21, 31...
-  "items_count_few": "{{count}} товара",    // 2-4, 22-24...
-  "items_count_many": "{{count}} товаров"   // 5-20, 25-30...
-}
-
-function ItemCount({ count }) {
-  const { t } = useTranslation();
-  return <p>{t('items_count', { count })}</p>;
-}
-// Library automatically selects correct plural form per language
+```js
+// ✅ GOOD: the language changes the format, never the price
+new Intl.NumberFormat(locale, {
+  style: "currency",
+  currency: price.currency,
+}).format(price.amount);
 ```
-{% endraw %}
 
-**Why it matters:** Each language has different pluralization rules—i18n libraries handle complexity automatically using CLDR data.
+**Why it matters:** `Intl` formats and never converts, so the first version offers the same number in a much cheaper currency. A missing `timeZone` fails in the same quiet way. For 23:30 UTC on 4 March, a server in UTC prints 4 March and a browser in Tokyo prints 5 March. In a server-rendered page that is also a hydration mismatch.
 
-### 3. Using LTR-Only CSS Properties
-**Mistake:** Hard-coded directional properties break RTL layouts.
+### 3. Storing words in state
+**Mistake:** Putting the label next to the id, because the list is defined there. The templates do this too:
+
+```js
+// ❌ BAD: the store speaks English
+// templates/chota-react-saga/src/state/filters/filters.initial.js
+// ...
+  {
+    id: SHOW_COMPLETED,
+    label: "Completed",
+    selected: false,
+  },
+```
+
+```js
+// ✅ GOOD: ids in the store, words added in TodoFiltersContainer.jsx
+const filtersData = filters.map((filter) => ({
+  ...filter,
+  label: labels[filter.id],
+}));
+```
+
+**Why it matters:** The initial state is read once. Switch the language and the buttons change, while the filters stay as they were. Errors have the same problem: the saga stores `error.toString()`, and `Alert` shows "Unable to get Items" to everyone. Store a code such as `todo/load-failed`, and look up the sentence when you draw it.
+
+### 4. Left and right in the stylesheet
+**Mistake:** Naming a side of the screen when you mean the start or the end of the line.
 
 ```css
-/* ❌ BAD: Fixed directions */
-.sidebar {
-  float: left;        /* Always left, even in RTL */
-  margin-left: 20px;
-  text-align: left;
+/* ❌ BAD: correct in one direction */
+/* templates/chota-react-saga/src/ui/atoms/TodoItem/TodoItem.style.css */
+/* ... */
+.todo-item input {
+  margin-right: 1.5rem;
+  /* ... */
 }
 
-.icon-arrow {
-  /* Doesn't flip in RTL */
+.todo-item .icon-buttons {
+  float: right;
 }
 ```
 
 ```css
-/* ✅ GOOD: Logical properties */
-.sidebar {
-  float: inline-start;        /* Left in LTR, right in RTL */
-  margin-inline-start: 20px;  /* Adapts to direction */
-  text-align: start;          /* Respects text direction */
+/* ✅ GOOD: the same picture in English, mirrored in Arabic */
+.todo-item input {
+  margin-inline-end: 1.5rem;
 }
 
-/* Flip icons in RTL */
-.icon-arrow {
-  transform: scaleX(1);
-}
-
-[dir="rtl"] .icon-arrow {
-  transform: scaleX(-1);
+.todo-item .icon-buttons {
+  float: inline-end;
 }
 ```
 
-**Why it matters:** Arabic and Hebrew require RTL (right-to-left) layouts—logical CSS properties automatically mirror without duplicate stylesheets.
+**Why it matters:** We drew this row in Chromium with `dir="rtl"`. The edit and delete buttons sat before the checkbox, and the gap was on the wrong side of it, so the text touched the box. The second version fixed both.
 
 ## Quick Quiz
 
 {% include quiz.html id="localization-1"
-   question="What is the difference between i18n (internationalization) and L10n (localization)?"
-   options="A|They are the same term;;B|L10n comes first;;C|i18n is the one-time engineering work of making a product capable of being localised (extracting strings, locale-aware formatting, RTL support, bidi-safe layouts). L10n is the per-locale work of actually translating content and adapting it culturally. i18n is the platform, L10n is the payload;;D|Only i18n applies to React apps"
+   question="A Russian translator fills in the <code>one</code> form as &quot;Осталась 1 задача&quot;, with a typed 1 in place of <code>#</code>. What does a user with 21 tasks see?"
+   options="A|The <code>other</code> form with the number 21;;B|An error, because the message has no <code>#</code>;;C|That 1 task is left;;D|The English message, through the fallback"
    correct="C"
-   explanation="Get i18n right once and adding a new locale (L10n) is mostly translation + QA. Skip i18n and every locale requires new engineering." %}
+   explanation="In Russian 21 belongs to the one form, as 1 and 31 do. The form names a grammar group, not the number 1, so every form that covers more than one number needs the placeholder." %}
 
 {% include quiz.html id="localization-2"
-   question="Why can't you just use &quot;{n} items&quot; for pluralisation?"
-   options="A|Pluralisation is deprecated;;B|Languages have different plural categories (English: one/other; Russian: one/few/many/other; Arabic: zero/one/two/few/many/other). Use a CLDR-driven API like Intl.PluralRules or an i18n library's plural syntax — hand-rolling breaks most non-English locales;;C|You can — English and French work the same way;;D|JavaScript can't count"
+   question="A product costs 49 euros. A customer switches the interface to Japanese. What should the price show?"
+   options="A|¥49;;B|€49.00, formatted by the Japanese rules;;C|The yen amount, converted by <code>Intl.NumberFormat</code>;;D|49.00 without a symbol, until the customer picks a country"
    correct="B"
-   explanation="Intl.PluralRules (or ICU MessageFormat via i18next/FormatJS) knows each language's categories. &quot;1 item / 2 items&quot; is an English assumption most of the world doesn't share." %}
+   explanation="The currency belongs to the price. Reading Japanese does not change what the shop charges, and Intl has no exchange rates. Charging in yen is a decision for the shop, made with a real yen price." %}
 
 {% include quiz.html id="localization-3"
-   question="Which URL strategy is best for SEO of localised content?"
-   options="A|Subdirectory (/fr/...) or subdomain (fr.example.com) with hreflang link tags telling search engines which locale each page is for — give each localised page a stable, crawlable URL;;B|Cookie-only, so all locales share one URL;;C|Query string (?lang=fr) — Google treats these as the same URL;;D|JavaScript redirects"
+   question="An agent has to add an empty-state message to an app with six languages. What do you put in its context?"
+   options="A|The English catalogue, and a container that passes labels;;B|All six catalogues, so that the feature is finished in one go;;C|The empty component and a screenshot of the design;;D|The message library's full documentation"
    correct="A"
-   explanation="Cookie/query-based switches give search engines nothing to index per locale. Stable URL + hreflang is the standard recommendation from Google's i18n docs." %}
+   explanation="Those two show where the words go and how they reach the component. With all six catalogues it will write five translations that nobody has checked, and the diff will not say which ones they are." %}
 
 {% include quiz.html id="localization-4"
-   question="What does RTL (right-to-left) language support require beyond translation?"
-   options="A|Using a bigger font;;B|Setting dir=&quot;rtl&quot; on the root, using logical CSS properties (margin-inline-start, padding-inline-end, text-align: start) so layout mirrors correctly, auditing icons/arrows for directionality, and handling mixed-direction text with bidi controls where needed;;C|Reversing the JavaScript array;;D|Only translating strings"
-   correct="B"
-   explanation="CSS logical properties flip automatically with dir=&quot;rtl&quot;. Physical properties (left/right, margin-left) don't — they're the source of most RTL bugs." %}
+   question="An agent added a language switch. The reducer test that sets <code>lang</code> to <code>es</code> passes. What tells you whether the switch works?"
+   options="A|A second reducer test, for <code>fr</code>;;B|The Spanish file has as many keys as the English one;;C|The new value is visible in Redux DevTools;;D|Running the app in a bracketed test language and looking for bare text"
+   correct="D"
+   explanation="The other three can all be true while no component reads the value, which is the state the templates are in. Only the screen shows whether the words come from the catalogue." %}
 
 {% include quiz.html id="localization-5"
-   question="How do you keep i18n from bloating the bundle?"
-   options="A|Inline all translations as strings;;B|Load only the active locale's messages (dynamic import by locale code), lazy-load additional locales on language switch, split messages per route where possible, and consider server-side locale negotiation so you never ship other-locale text to the client at all;;C|Ship every locale's JSON in the main bundle;;D|Use one giant JSON for every language"
+   question="A public site stores the language in <code>localStorage</code> and swaps the text after loading. What is the main problem?"
+   options="A|<code>localStorage</code> is too small for a catalogue;;B|The server has already sent the page in the default language;;C|<code>Intl</code> does not work before hydration"
    correct="B"
-   explanation="Locale-split bundles scale linearly per-locale instead of adding every locale's cost to every visitor. CDN-served localised JSON loaded on demand is the standard pattern." %}
+   explanation="The server cannot read localStorage, so crawlers, shared links and the first paint all get the default language. A path such as /es/ answers the question in the request itself." %}
 
 ## References
 
-- [i18next Documentation](https://www.i18next.com/) - Core library, namespaces, plural and interpolation syntax
-- [React i18next](https://react.i18next.com/) - `useTranslation` hook, `<Trans>` component, Suspense integration
-- [Next.js Internationalization](https://nextjs.org/docs/advanced-features/i18n-routing) - Locale routing, sub-paths, and Accept-Language detection
-- [Unicode CLDR Plural Rules](https://cldr.unicode.org/index/cldr-spec/plural-rules) - Authoritative plural categories per language
-- [MDN Intl API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl) - `DateTimeFormat`, `NumberFormat`, `RelativeTimeFormat`, `PluralRules`
-- [CSS Logical Properties](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Logical_Properties) - `inline-start`/`block-end` properties for bidi-safe layouts
-- [Google Search Central: Managing Multi-Regional Sites](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites) - hreflang, URL structure, geotargeting guidance
+- [Tell Google about localized versions of your page](https://developers.google.com/search/docs/specialty/international/localized-versions), Google Search Central, updated September 2026: how `hreflang` links have to point at each other
+- [Intl](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl), MDN, updated November 2026: number, date, plural and list formatting in the browser
+- [Internationalization](https://nextjs.org/docs/app/guides/internationalization), Next.js documentation, updated December 2026
+- [ICU message syntax](https://formatjs.github.io/docs/core-concepts/icu-syntax/), FormatJS documentation
+- [Structural markup and right-to-left text in HTML](https://www.w3.org/International/questions/qa-html-dir), W3C
+- [Text size in translation](https://www.w3.org/International/articles/article-text-size), W3C
+- [SEO](seo.html): one URL per language, and how search engines connect them
+- [Theme](../ui/theme.html): the same idea for colour, with names in components and values elsewhere

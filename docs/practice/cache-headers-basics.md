@@ -24,7 +24,7 @@ each policy is wrong.
 **Hashed bundles** (`app.8f3c1a.js`) — `Cache-Control: public, max-age=31536000,
 immutable`. The filename changes whenever the content changes, so the URL is a
 permanently stable identity and there is nothing to revalidate. `immutable` tells the
-browser not to send a conditional request even on a hard refresh.
+browser not to send a conditional request even when the user presses reload.
 
 **The HTML shell** — `Cache-Control: no-cache` (revalidate every time), or a
 short `max-age` of a minute or two at the edge. The shell is the file that
@@ -47,7 +47,7 @@ alone will hand one user another user's data.
 
 | Wrong policy | What the user sees |
 |---|---|
-| HTML cached long | A shell pointing at bundle hashes that no longer exist — a blank page that a refresh does not fix, for as long as the TTL runs |
+| HTML cached long | A shell pointing at bundle hashes that no longer exist — a blank page for everyone who opens the site from a link, for as long as the TTL runs |
 | Bundles not cached | Every visit re-downloads the whole app |
 | Personalised JSON in a shared cache | Another user's data. The worst failure on this list and the easiest to ship |
 | Images `no-store` | A slow gallery and a large bill |

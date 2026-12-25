@@ -10,20 +10,22 @@ description: "Cookies, memory and web storage each have one job in a session: le
 insight: "HTTP forgets you after every request; a session is the layered pretence that it does not. Secrets go in httpOnly cookies, short-lived access tokens stay in memory, only non-sensitive UI state goes in web storage, and anything you must be able to revoke needs server-side truth."
 ---
 
-## Three layers, three lifetimes
+## Three things, three places
 
-The [Session doc]({{ '/server/session.html' | relative_url }}) separates three
-sessions that expire independently. The **application session** is UI state —
-preferences, a cart, form drafts — in `localStorage`, `sessionStorage` or
-IndexedDB. The **authentication session** is your auth provider's: a refresh
-token in an `httpOnly` cookie and a short-lived access token (around fifteen
-minutes) held in memory. The **identity-provider session** is Google's or
-Okta's single sign-on, controlled by the IdP and not by your code. That
-independence is where "I was just logged into Gmail, why did your app log me
-out?" comes from.
+The [Session doc]({{ '/server/session.html' | relative_url }}) sorts what has to
+outlive a request. **Who you are** is a record on the server, found through a
+random id in an `httpOnly` cookie. This is the session. **Work in progress**,
+such as a draft, goes in `sessionStorage` and ends with its tab.
+**Preferences** go in `localStorage`, because nobody can impersonate you with a
+theme. Only when the API is on another site do you need a token pair: an access
+token in memory and a refresh token in a cookie.
 
-The rule the doc calls load-bearing: an injected `<script>` can read everything
-in `localStorage`, but it cannot read an `httpOnly` cookie.
+An identity provider keeps a session of its own. Logging out of your app does
+not log anybody out of Google, so the next "Continue with Google" may let them
+straight back in.
+
+The rule behind the split: an injected `<script>` can read everything in
+`localStorage`, but it cannot read an `httpOnly` cookie.
 
 ## The plausible answer is the insecure one
 
@@ -32,8 +34,9 @@ An agent asked to keep a user signed in after a reload reaches for
 on your origin can read it, so one compromised dependency or one XSS and the
 token leaves with the attacker. Moving to an `httpOnly` cookie does not finish
 the job either — the browser now attaches the cookie automatically, which is
-what makes CSRF possible, so pair `SameSite=Lax` or `Strict` with a CSRF token
-on state-changing requests.
+what makes CSRF possible. `SameSite=Lax` stops other sites but not your own
+subdomains, so the server also checks `Sec-Fetch-Site: same-origin`, or a CSRF
+token, on state-changing requests.
 
 The skill's other rules are the ones a confident agent skips:
 
@@ -48,17 +51,18 @@ The skill's other rules are the ones a confident agent skips:
 
 ## The refresh race
 
-Two tabs hit expiry at the same moment and both refresh. With refresh-token
-rotation, the second presents a token the server has already retired — the
-signal of theft — and the user is logged out. The fix is one refresh at a time:
-concurrent 401s await the same in-flight promise, and tabs coordinate through a
-shared worker or the `storage` event.
+This one is for token pairs only. Two tabs hit expiry at the same moment and both
+refresh. With refresh-token rotation, the second presents a token the server has
+already retired — the signal of theft — and the user is logged out. The fix is
+one refresh at a time: a shared promise covers one tab, and a Web Lock covers
+them all.
 
 ```js
 let refreshing = null;
-function refreshOnce(refreshUrl) {
-  refreshing ??= fetch(refreshUrl, { method: "POST", credentials: "include" })
-    .finally(() => { refreshing = null; });
+function refreshOnce(refresh) {
+  refreshing ??= navigator.locks             // one per browser
+    .request("refresh-token", refresh)
+    .finally(() => { refreshing = null; });  // one per tab
   return refreshing;
 }
 ```
@@ -66,9 +70,9 @@ function refreshOnce(refreshUrl) {
 ## Review checklist for agent session code
 
 1. No token or session secret is written to `localStorage` or `sessionStorage`.
-2. Session cookies set `httpOnly`, `Secure`, `SameSite` and an explicit
-   `Max-Age`.
+2. Session cookies have a `__Host-` name and set `httpOnly`, `Secure`,
+   `SameSite` and an explicit `Max-Age`.
 3. The session id changes at login.
-4. Logout calls the server, then clears state in every tab
-   (`BroadcastChannel`, with the `storage` event as fallback).
-5. Concurrent 401s share a single refresh.
+4. Logout calls the server, then tells every tab (`BroadcastChannel`). The old
+   cookie value, sent again, gets a 401.
+5. Concurrent 401s share a single refresh, across tabs too.

@@ -20,12 +20,12 @@ Atoms are the fundamental building blocks of UI—single-purpose components that
 
 2. **Framework Agnostic Props**: Accept simple, primitive props (strings, numbers, booleans, callbacks). Avoid framework-specific patterns in the interface.
 
-3. **Design Token Integration**: Use design tokens (colors, spacing, typography) from theme—atoms enforce visual consistency across the entire application.
+3. **Design Token Integration**: Take colors and fonts from the theme's custom properties, so one edit reaches every atom. Use only tokens that exist: `chota` has no spacing scale, so spacing is plain `rem`.
 
 ## Best Practices
 
 ✅ **DO**:
-- Keep atoms under 50 lines of code
+- Keep atoms short: the longest in the templates is about 60 lines. At 100, look for a second purpose
 - Accept `className` or `style` for customization
 - Include accessibility attributes (aria-label, role)
 - Make atoms stateless when possible—receive data via props
@@ -34,8 +34,9 @@ Atoms are the fundamental building blocks of UI—single-purpose components that
 ❌ **DON'T**:
 - Fetch data inside atoms
 - Include business logic
-- Hardcode colors/spacing—use theme tokens
-- Create atoms that render other atoms (that's a molecule)
+- Hardcode colors—use theme tokens, and never invent a token that `theme.css` does not define
+- Import from `state/`, `containers/`, `molecules/` or `organisms/`
+- Combine atoms that serve separate purposes (a label, an input and an error are a molecule). Rendering another atom as part of one purpose is fine: `Button` shows a `Loader`
 - Manage complex internal state
 
 ## Code Patterns
@@ -43,21 +44,10 @@ Atoms are the fundamental building blocks of UI—single-purpose components that
 ### Recommended
 
 ```jsx
-// Button.jsx - Single purpose atom
-const Button = ({ 
-  label, 
-  onClick, 
-  variant = 'primary',
-  disabled = false,
-  ariaLabel 
-}) => (
-  <button
-    className={`btn btn--${variant}`}
-    onClick={onClick}
-    disabled={disabled}
-    aria-label={ariaLabel || label}
-  >
-    {label}
+// Button.jsx - Single purpose atom. Native names (onClick, disabled, aria-label) pass straight through
+const Button = ({ variant = 'primary', children, ...props }) => (
+  <button className={`btn btn--${variant}`} {...props}>
+    {children}
   </button>
 );
 ```
@@ -77,9 +67,9 @@ const Button = ({ onClick }) => {
 };
 
 // ✅ CORRECT - Parent handles logic, atom stays pure
-const Button = ({ label, onClick, loading }) => (
-  <button onClick={onClick} disabled={loading}>
-    {loading ? 'Loading...' : label}
+const Button = ({ children, onClick, isLoading }) => (
+  <button onClick={onClick} disabled={isLoading}>
+    {isLoading ? 'Loading...' : children}
   </button>
 );
 ```
@@ -96,6 +86,7 @@ const Button = ({ label, onClick, loading }) => (
 - [ ] Single responsibility maintained
 - [ ] Props are simple primitives or callbacks
 - [ ] No data fetching or business logic
+- [ ] No import from `state/`, `containers/`, `molecules/` or `organisms/`
 - [ ] Accessibility attributes included
 - [ ] Uses design tokens from theme
 

@@ -30,14 +30,16 @@ State is the memory of your application—any data that changes over time: user 
 | Global | Store | User, theme, cart | Redux/Zustand |
 | Server | Cache | API data | React Query/RTK Query |
 | URL | Browser | Page, filters | React Router |
+| Derived | Nowhere | Filtered list, count | Selector or render |
 
 ## Best Practices
 
 ✅ **DO**:
 - Start with local state, lift up when needed
-- Use server state tools for API data (React Query)
+- Keep API data in one cache: a slice with loading and error state (as the templates do) or a query library, never both
 - Keep state normalized in global store
 - Derive computed values (don't store them)
+- Point to an entity by id instead of keeping a second copy
 - Use URL state for shareable state (filters, pagination)
 
 ❌ **DON'T**:
@@ -97,15 +99,13 @@ function ProductPage() {
 // State needed across app
 const userSlice = createSlice({
   name: 'user',
-  initialState: { profile: null, isAuthenticated: false },
+  initialState: { profile: null }, // signed in = profile !== null, derived
   reducers: {
     login(state, action) {
       state.profile = action.payload;
-      state.isAuthenticated = true;
     },
     logout(state) {
       state.profile = null;
-      state.isAuthenticated = false;
     }
   }
 });
@@ -119,7 +119,7 @@ function UserProfile({ userId }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['user', userId],
     queryFn: () => api.getUser(userId),
-    staleTime: 5 * 60 * 1000  // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000  // Treat as fresh for 5 minutes
   });
   
   if (isLoading) return <Skeleton />;
@@ -139,7 +139,12 @@ function ProductList() {
   const page = parseInt(searchParams.get('page') || '1');
   
   const setFilter = (newFilter) => {
-    setSearchParams({ filter: newFilter, page: '1' });
+    // The callback form keeps the page's other params
+    setSearchParams((prev) => {
+      prev.set('filter', newFilter);
+      prev.set('page', '1');
+      return prev;
+    });
   };
   
   // URL: /products?filter=active&page=2
@@ -149,13 +154,15 @@ function ProductList() {
 ## State Decision Tree
 
 ```
-Is state needed by multiple unrelated components?
-  Yes → Global state (Redux/Zustand)
-  No → Is it from an API?
-    Yes → Server state (React Query)
-    No → Is it shareable/bookmarkable?
+Can it be computed from props or other state?
+  Yes → Derive it, store nothing
+  No → Does the server own it?
+    Yes → Server state (one slice or query cache)
+    No → Must a reload, a shared link or Back restore it?
       Yes → URL state (searchParams)
-      No → Local state (useState)
+      No → Do several containers need it?
+        Yes → Global state (a slice in the store)
+        No → Local state (useState)
 ```
 
 ## Related Terminologies
@@ -170,8 +177,10 @@ Is state needed by multiple unrelated components?
 - [ ] Appropriate state location chosen
 - [ ] No duplicated state
 - [ ] Loading/error states handled
-- [ ] Server state uses caching layer
-- [ ] Derived data computed, not stored
+- [ ] Server state has exactly one cache
+- [ ] Derived data computed, not stored: no count, total or filtered list in `*.initial.*`
+- [ ] No effect or watcher whose only job is to copy props or state into state
+- [ ] Every new value listed with its home before the code was written
 - [ ] State is serializable
 
 **Source**: `/docs/state/state.md`

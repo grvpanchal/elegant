@@ -1,6 +1,6 @@
 ---
 name: server-pwa
-description: Progressive Web Apps — web app manifest fields and icon sizes, service-worker lifecycle (register/install/activate/fetch) with `skipWaiting`/`clients.claim`, cache strategies (cache-first, network-first, stale-while-revalidate), offline fallbacks and cache trimming, Background Sync via IndexedDB, Push + Notifications with VAPID, `beforeinstallprompt`, and the PRPL pattern. Use when making a site installable, adding or debugging a service worker, choosing a cache strategy, or shipping offline/push behaviour.
+description: Progressive Web Apps — web app manifest fields and icon sizes, service-worker lifecycle (register/install/wait/activate/fetch) with `skipWaiting` and an update prompt, cache strategies (cache-first, network-first, stale-while-revalidate), offline fallbacks and cache trimming, Background Sync via IndexedDB, Push + Notifications with VAPID, `beforeinstallprompt`, and the PRPL pattern. Use when making a site installable, adding or debugging a service worker, choosing a cache strategy, or shipping offline/push behaviour.
 when_to_use: Writing or reviewing a `manifest.json`/`manifest.webmanifest`; registering or versioning a service worker; picking a cache strategy per resource type; adding an offline fallback page; queueing offline form submissions with Background Sync; wiring web push with VAPID keys; building a custom install button; diagnosing why the install prompt never fires or why users are stuck on a stale worker.
 paths:
   - "**/manifest.{json,webmanifest}"
@@ -12,33 +12,35 @@ paths:
 
 ## What is a PWA?
 
-A Progressive Web App is an ordinary website that adds three things: a **service worker** (a background script acting as a programmable network proxy), a **web app manifest** (JSON describing name, icons, `start_url`, `display`), and **HTTPS** (required for both). Together they buy offline support, home-screen installation, and push notifications without an app store, a native codebase, or a review queue.
+A Progressive Web App is an ordinary website that adds three things: a **service worker** (a background script acting as a programmable network proxy), a **web app manifest** (JSON describing name, icons, `start_url`, `display`), and **HTTPS** (required for both). The manifest alone is enough to install the app; the worker adds offline support and push notifications.
 
 ## Key Principles
 
 1. **The Service Worker Is a Proxy, Not a Cache**: It intercepts every `fetch` and *decides* the response — cache, network, a race between them, or a synthesised fallback. The Cache Storage API is just its backing store.
 
-2. **Lifecycle Governs Updates**: Register → install (pre-cache) → activate (purge old caches) → fetch. A new worker idles in `installed` until every controlled tab closes unless `skipWaiting()` forces takeover and `clients.claim()` adopts open tabs. Version the cache name or users never see a deploy.
+2. **Lifecycle Governs Updates**: Register → install (pre-cache) → activate (purge old caches) → fetch. Any byte change in `sw.js` installs a new worker, which waits until every controlled tab closes; a reload is not enough. `skipWaiting()` ends the wait, so call it only after the user accepts. `caches.match()` searches the oldest cache first, so one that is not purged keeps answering.
 
-3. **Strategy Follows Content Type**: Hashed immutable assets want cache-first. API responses want network-first with a timeout. Feeds want stale-while-revalidate. Credentials and payments want network-only.
+3. **Strategy Follows Content Type**: Hashed immutable assets want cache-first. HTML names those assets, so precache both from one build or fetch HTML network-first. Unhashed images want stale-while-revalidate. API reads go to the network, or network-first when an old answer is harmless. Writes, credentials and per-user answers are network-only.
 
-4. **Installability Is a Checklist**: HTTPS, a valid manifest with `name`/`short_name`/`start_url`/`display`/192px+512px icons, and a registered worker with a `fetch` handler. Miss one and `beforeinstallprompt` never fires.
+4. **Installability Is the Manifest**: HTTPS and a manifest with `name` or `short_name`, `start_url`, `display` and 192px+512px icons. Chromium no longer asks for a service worker, and Safari on iOS 26 asks for nothing. `beforeinstallprompt` is Chromium only.
 
 ## Best Practices
 
 ✅ **DO**:
-- Version the cache name (`app-v3`) and delete non-current caches on `activate`
+- Let the build write the precache list, and delete non-current caches on `activate`
+- Keep the worker's URL fixed at the app root; register it in production builds only
 - Match a strategy to each request type in one `fetch` handler that dispatches by URL/destination
 - Pre-cache an `offline.html` and a placeholder image during `install`
 - Bound every runtime cache with a size cap or timestamp expiry
-- Provide a maskable 512px icon and honest `theme_color`/`background_color`
+- Provide a separate maskable 512px icon and honest `theme_color`/`background_color`
 - Defer `beforeinstallprompt` and surface your own install button
 
 ❌ **DON'T**:
 - Cache API responses in the same bucket as the app shell
 - Let a runtime cache grow unbounded — it fills device storage
 - Cache authenticated or personalised responses
-- Call `skipWaiting()` blindly while a user has unsaved work in an open tab
+- Call `skipWaiting()` in `install`: the open page loses its lazy chunks
+- Delete `sw.js` to remove a worker: a 404 keeps the old one. Ship one that clears the caches and unregisters
 - Ship a stock manifest with placeholder names and no maskable icons
 - Assume Background Sync or Push exist — feature-detect and degrade
 
@@ -58,8 +60,9 @@ A Progressive Web App is an ordinary website that adds three things: a **service
   "background_color": "#ffffff",
   "icons": [
     { "src": "favicon.ico", "sizes": "64x64 32x32 16x16", "type": "image/x-icon" },
-    { "src": "logo192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "logo512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "logo192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "maskable512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
 ```
@@ -75,40 +78,34 @@ Link it from the host document alongside the iOS affordances:
 ### Lifecycle and Cache Versioning
 
 ```javascript
-// sw.js
-const CACHE = 'app-v3';
-const SHELL = ['/', '/index.html', '/offline.html', '/assets/app.css'];
+// sw.js, built by vite-plugin-pwa with strategies: 'injectManifest'
+import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
-  );
-});
+cleanupOutdatedCaches();
+precacheAndRoute(self.__WB_MANIFEST);   // the build fills in the list
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((names) => Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();   // sent after the user accepts
 });
 ```
 
 ### Strategy Dispatch
 
 ```javascript
+// The other safe design: HTML is not precached, so it comes from the network first
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  if (request.method !== 'GET') return;                              // never cache mutations
-  if (url.pathname.startsWith('/api/')) return event.respondWith(networkFirst(request));
-  if (request.mode === 'navigate')     return event.respondWith(staleWhileRevalidate(request));
-  event.respondWith(cacheFirst(request));                            // hashed assets
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (request.mode === 'navigate') return event.respondWith(networkFirst(request, 'pages-v1'));
+  if (url.pathname.startsWith('/assets/')) return event.respondWith(cacheFirst(request));   // hashed
+  if (request.destination === 'image') event.respondWith(staleWhileRevalidate(request));
+  // the API and everything else: the network, as if there were no worker
 });
 
-async function networkFirst(request, timeout = 3000) {
-  const cache = await caches.open('api-v1');
+async function networkFirst(request, name, timeout = 3000) {
+  const cache = await caches.open(name);
   try {
     const res = await Promise.race([
       fetch(request),
@@ -117,16 +114,16 @@ async function networkFirst(request, timeout = 3000) {
     if (res.ok) cache.put(request, res.clone());
     return res;
   } catch {
-    return (await cache.match(request)) ?? Response.json({ error: 'offline' }, { status: 503 });
+    return (await cache.match(request)) ?? (await caches.match('/offline.html')) ?? Response.error();
   }
 }
 
 async function staleWhileRevalidate(request) {
-  const cache = await caches.open('pages-v1');
+  const cache = await caches.open('images-v1');
   const cached = await cache.match(request);
   const fresh = fetch(request)
     .then((res) => { if (res.ok) cache.put(request, res.clone()); return res; })
-    .catch(() => cache.match('/offline.html'));
+    .catch(() => Response.error());
   return cached ?? fresh;
 }
 ```
@@ -136,10 +133,10 @@ async function staleWhileRevalidate(request) {
 ```javascript
 // Page: queue offline, then ask the browser to replay
 async function submit(data) {
-  if (navigator.onLine) return fetch('/api/submit', { method: 'POST', body: JSON.stringify(data) });
-  await queueInIndexedDB(data);
+  try { return await fetch('/api/submit', { method: 'POST', body: JSON.stringify(data) }); }
+  catch { await queueInIndexedDB(data); }   // navigator.onLine can be true without a connection
   const reg = await navigator.serviceWorker.ready;
-  if ('sync' in reg) await reg.sync.register('sync-forms');
+  if ('sync' in reg) await reg.sync.register('sync-forms');   // Chromium only: also retry in the page
 }
 
 // sw.js: replay on reconnect, then show what arrived by push
@@ -173,11 +170,11 @@ installButton.addEventListener('click', async () => {
 });
 ```
 
-Load order follows **PRPL**: *push* critical resources (`<link rel="preload">`, inlined critical CSS), *render* the initial route immediately, *pre-cache* remaining routes in the worker's `install`, *lazy-load* the rest via `import()` per route.
+Load order follows **PRPL**: *preload* critical resources (`<link rel="preload">`, inlined critical CSS), *render* the initial route immediately, *pre-cache* remaining routes in the worker's `install`, *lazy-load* the rest via `import()` per route.
 
 ### In the elegant templates
 
-`templates/chota-react-saga` (and its mirrors, e.g. `chota-react-zustand`) is **manifest-ready but not yet a PWA**. It ships `public/manifest.json` with `start_url: "."`, `display: "standalone"`, `theme_color: "#000000"`, and favicon/`logo192.png`/`logo512.png` icons, and `index.html` links the manifest, an `apple-touch-icon`, and a `theme-color`. There is **no service worker** anywhere in the template and nothing calls `navigator.serviceWorker.register` — so the app is not installable and has no offline capability. To finish the job: add a `public/sw.js` (or adopt `vite-plugin-pwa` for precache-manifest generation) and register it from `src/index.jsx`; replace the stock Create-React-App manifest values, since `short_name: "React App"` and `name: "Create React App Sample"` are placeholders that would ship as the installed app's name; and mark the 192px icon `"purpose": "any maskable"` so Android does not letterbox it. Note `vite.config.js` sets `base: './'` — a worker's `scope` is tied to its own served path, so verify registration when the build is hosted from a subdirectory.
+The four React templates are **installable but not offline-capable**. Each ships `public/manifest.json` with `start_url: "."`, `display: "standalone"` and 192px/512px icons, linked from `index.html`, and that passes Chromium's install check. The names are placeholders (`short_name: "React App"`, `name: "Create React App Sample"`), so replace them and add a maskable icon. **No template registers a service worker**: `chota-wc-saga/src/sw.js` is empty, unregistered and not part of the build, and `stencil-wc-saga` sets `serviceWorker: null`. To add one, use `vite-plugin-pwa` with `registerType: 'prompt'` and show the update button from a container beside `ConfigContainer`. The templates share `localhost:3000`, so a worker registered in development also answers for the next project. `vite.config.js` sets `base: './'`, and a worker's `scope` follows its own path, so verify registration when the build is hosted from a subdirectory.
 
 ## Related Terminologies
 
@@ -191,7 +188,8 @@ Load order follows **PRPL**: *push* critical resources (`<link rel="preload">`, 
 
 - [ ] Served over HTTPS with a valid manifest (name, `start_url`, `display`, 192+512 icons)
 - [ ] Manifest values customised per app — no framework placeholder names
-- [ ] Service worker registered and versioned; old caches deleted on `activate`
+- [ ] `sw.js` is in the build output (`ls dist/sw.js`), registered in one place; old caches deleted on `activate`
+- [ ] Two builds served in turn on one port: after one reload the update button shows, the old page still opens a lazy route, and accepting shows the new version
 - [ ] A distinct strategy per resource type (assets vs API vs navigation)
 - [ ] Offline fallback page pre-cached and reachable
 - [ ] Runtime caches size-capped or expiring; no cached mutations or personalised responses

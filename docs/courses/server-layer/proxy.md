@@ -30,8 +30,8 @@ reverse proxy also terminates SSL, balances load, caches and absorbs attacks.
 "Every frontend team hits this in week one and half of them ship the
 workaround," the practice quiz begins. Shown a missing
 `Access-Control-Allow-Origin` error, an agent will try the request side: add a
-header to `fetch()`, switch to `XMLHttpRequest`, suggest a browser flag. None of
-it can work. CORS is enforced by the browser and granted by the server, so the
+header to `fetch()`, switch to `XMLHttpRequest`, or set `mode: "no-cors"`, which
+hides the error and the response with it. None of it can work. CORS is enforced by the browser and granted by the server, so the
 fix is on the API, which must allow your origin, or a same-origin proxy.
 
 Two details decide whether the real fix holds:
@@ -40,26 +40,36 @@ Two details decide whether the real fix holds:
   the browser sends an `OPTIONS` **preflight** first. The server must answer it
   with the allowed origin, methods and headers.
 - Cookies on a cross-origin call need `credentials: 'include'`,
-  `Access-Control-Allow-Credentials: true`, an **explicit** origin — the
-  wildcard is rejected with credentials — and `SameSite=None; Secure` on the
-  cookie. A same-origin proxy turns those four coordinated settings into none.
+  `Access-Control-Allow-Credentials: true` and an **explicit** origin, because
+  the wildcard is rejected with credentials. If the API is on another site, the
+  cookie also needs `SameSite=None; Secure`. A same-origin proxy turns those
+  four coordinated settings into none.
 
 ## Mistakes that reach production
 
-The doc's sharpest one: **the proxy in a production build**. A dev proxy exists
-only inside the dev server. The production build is static files, so `npm start`
-works and the deployed app returns 404 on every `/api` call. The others: no
-`changeOrigin`, so a backend that validates `Host` sees `localhost:3000` and
-answers 400 or 403; and unhandled proxy errors such as `ERR_CONNECTION_REFUSED`
-with no context. The skill adds: never hardcode backend URLs in frontend code,
-proxy WebSocket connections too, and set timeouts for slow endpoints.
+A dev proxy exists only inside the dev server, so production needs its own rule.
+Forget it and nothing reports an error: the single-page-app fallback answers
+`GET /api/todos` with `index.html` and status 200, and the app fails on
+`Unexpected token '<'`. The doc names four mistakes:
+
+- **Another origin in production**, so the first real preflight happens after
+  the deploy.
+- **Two halves that disagree about the prefix.** One slash after `proxy_pass`
+  makes Nginx strip the `/api` that Vite keeps.
+- **A secret with a public name.** `VITE_WEATHER_KEY` is copied into the bundle.
+  The proxy can hold the key instead.
+- **A proxy that goes where it is told**, to any URL the visitor sends.
+
+The skill adds: proxy WebSocket connections too, and set timeouts for slow
+endpoints.
 
 ## Review checklist for an agent's CORS fix
 
 1. Frontend code calls relative URLs such as `/api/users`, never
    `http://localhost:5000`.
 2. The change is on the API or a proxy, never a header added to the request.
-3. Production has a reverse-proxy rule matching the dev proxy, or the API
-   grants the deployed origin by name.
+3. Production has a rule with the same prefix as the dev proxy, and a deployed
+   `/api` route returns JSON, not `text/html`. Or the API grants the deployed
+   origin by name.
 4. Credentialed cross-origin calls name an explicit origin, never `*`.
 5. WebSocket proxying and timeouts are configured where the app needs them.

@@ -58,15 +58,19 @@ and — more durably — put it behind a gate that fails the build, so a dropped
 missing label does not merge no matter how fast the code was generated:
 
 ```js
-// a11y gate: the check the model's "looks right" optimiser can't talk its way past
+// a11y gate: two checks the model's "looks right" optimiser can't talk its way past
 import { axe } from "vitest-axe";
-test("Card has no a11y violations", async () => {
-  const { container } = render(<Card onClick={fn} />);
-  expect(await axe(container)).toHaveNoViolations();   // fails on the div-button
+test("Save is a button the keyboard can reach", async () => {
+  const { container, getByRole } = render(<SaveBar onSave={fn} />);
+  await userEvent.tab();
+  expect(getByRole("button", { name: "Save" })).toHaveFocus();   // fails on the div-button
+  expect(await axe(container)).toHaveNoViolations();   // missing labels, broken ARIA
 });
 ```
 
-The gate catches the mechanical faults; a keyboard-and-focus review catches the rest.
+You need both lines. A scan with axe reports nothing on a `<div>` with a click handler,
+so only the keyboard line catches the failure above. The gate catches the mechanical
+faults; a review of focus order and of what the names say catches the rest.
 
 ## The volume makes the gate non-optional
 
@@ -79,5 +83,5 @@ an AI workflow: make the invisible requirement *visible to a machine*. Demand ro
 names, and keyboard support in the prompt, and enforce them with an accessibility gate
 that runs on every diff. That combination lets you keep the model's speed on markup
 without shipping the inaccessible markup it produces by default. The harness-a11y-gate
-exercise builds exactly that gate, and accessible-combobox is the widget where the
+exercise builds the scanning half of that gate, and accessible-combobox is the widget where the
 dropped half is the whole difficulty.

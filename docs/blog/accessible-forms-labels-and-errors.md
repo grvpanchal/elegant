@@ -39,8 +39,8 @@ instead of them.
 
 ## Wire one: a label tied to its input
 
-A placeholder is not a label — it disappears on typing and many screen readers do
-not announce it. Use a real `<label>` whose `for` matches the input's `id`, so
+A placeholder is not a label — it disappears on typing, and browsers use it as the
+field's name only when nothing better exists. Use a real `<label>` whose `for` matches the input's `id`, so
 clicking the label focuses the input and the reader announces the label when the
 input gets focus:
 

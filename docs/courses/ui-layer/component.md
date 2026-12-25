@@ -12,10 +12,9 @@ insight: "A component encapsulates structure, styling and behaviour behind one n
 
 ## What the word buys you
 
-The term doc defines a component as an interactive unit of UI that binds HTML,
-CSS and JavaScript behind a single name, with a clean interface to the outside
-world through props or attributes. That last clause is the part that matters
-once something else writes the code. "Build the dashboard" invites one file
+The term doc defines a component as a named piece of UI with a public contract,
+props in and events out, and private markup, styles and state behind it. The
+contract is the part that matters once something else writes the code. "Build the dashboard" invites one file
 that fetches, decides and renders. "Build a `UserProfile` component that
 receives `user` and emits `onEdit`" invites something you can test without the
 rest of the app.
@@ -28,21 +27,23 @@ leaves as a callback. Every `chota-*` template has the same `src/containers`
 folder doing the same job, which is why the doc can show one `Alert` component
 written four ways.
 
-## The three ways agents get it wrong
+## The ways agents get it wrong
 
-The doc's Common Mistakes double as a review checklist, because they are what a
-fast generator produces when the prompt describes a screen instead of a part:
+The doc's Common Mistakes double as a review checklist. Each one looks right the
+first time it renders:
 
-1. **The god component.** A `UserDashboard` whose `useEffect` handles auth,
-   fetching and settings above hundreds of lines of JSX.
-2. **Prop drilling.** `user` and `theme` passed through `Layout`, `Sidebar` and
-   `Menu`, none of which read them. The doc's fix is Context, the
-   [Container]({{ '/server/container.html' | relative_url }}) pattern or a
-   store, not more props.
-3. **Mixed concerns.** A `ProductList` that calls `fetch('/api/products')`,
-   filters by `inStock` and sorts by priority inside its effect. The fix is a
-   `ProductListContainer` that computes and a `ProductList` that only maps
-   `products` to cards.
+1. **One component for the whole screen.** A `TodoScreen` that fetches, filters,
+   holds the form and draws the list. It is what comes back when the prompt
+   describes a screen instead of a part. The fix is a list of parts, with the
+   request moved to a
+   [Container]({{ '/server/container.html' | relative_url }}).
+2. **A prop copied into state.** A `ToggleSwitch` that starts with
+   `useState(initialValue)` stops following its parent after the first render.
+   Give each value one owner.
+3. **A component defined inside a component.** React sees a new type on every
+   render, so typed text and focus disappear.
+4. **Tests that read the insides.** They fail when a private variable is renamed
+   and pass when the alert never closes.
 
 ## Brief and review with the term
 
@@ -54,6 +55,7 @@ boundary for data. Put that vocabulary in the prompt:
 ```text
 Build a presentational component named Counter.
 Props in: start, step, min, max, each with a default.
+The counter owns its value; start is only the first one.
 No store imports, no fetch, styles colocated.
 Testable in isolation: two Counters on one page keep separate state.
 ```

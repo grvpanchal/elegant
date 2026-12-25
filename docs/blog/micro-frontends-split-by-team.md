@@ -57,7 +57,7 @@ const CartApp = React.lazy(() => import("cart_mfe/App"));   // team B deploys th
 That independence is not free — you take on a distributed system. Shared dependencies
 must be aligned or duplicated (three copies of React is a real failure mode); a
 consistent look requires shared design tokens across separately-built apps;
-cross-MFE communication needs a contract (custom events, a shared store shape);
+cross-MFE communication needs a contract (properties in, events out, never a shared store);
 performance suffers if each MFE ships its own framework copy; and debugging spans
 repos and deploys. These are the same costs as backend microservices, and they are
 paid whether or not you needed the split:
