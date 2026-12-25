@@ -228,19 +228,27 @@ pre code { background: transparent; padding: 0; font-size: inherit; color: inher
   break-inside: avoid;
 }
 .key-insight p { margin: 0; }
+.key-insight p + p { margin-top: 2mm; }
 .dodont { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 4mm 0; break-inside: avoid; }
 .dodont > div { border-radius: 8px; padding: 3mm 4mm; font-size: 9.5pt; }
 .dodont__do { background: #effaf3; border: 1px solid #bfe5cc; }
 .dodont__dont { background: #fdf0ef; border: 1px solid #f2c6c2; }
 .dodont p:first-child { margin: 0 0 1mm; text-transform: uppercase; letter-spacing: 0.06em; font-size: 8.5pt; }
 .dodont ul { margin: 0; padding-left: 1.1em; }
+/* The heading, the list and the closing link stay on one page, so none of them
+   is left alone at the top of the next. */
+p:has(+ .gates), .gates { break-after: avoid; }
+.gates { break-inside: avoid; }
 .gates ul { list-style: none; padding: 0; columns: 2; column-gap: 6mm; }
 .gates li { break-inside: avoid; padding-left: 6mm; position: relative; font-size: 9.5pt; }
 .gates li::before {
   content: ""; position: absolute; left: 0; top: 0.3em;
   width: 3mm; height: 3mm; border: 1.5px solid var(--orange); border-radius: 2px;
 }
+/* Rouge flags valid template syntax as errors (`*`, `@if`). Do not print it red. */
+.highlight code .err, .highlight pre .err { color: inherit; background: none; }
 .chapter__more {
+  break-before: avoid;
   margin-top: 8mm; padding-top: 3mm;
   border-top: 1px solid var(--rule);
   font-size: 9pt; color: var(--muted);

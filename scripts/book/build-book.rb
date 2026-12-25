@@ -4,7 +4,7 @@
 # Three parts (UI, Server, State), one chapter per term in the order of
 # docs/_data/topics/<layer>.csv. Each chapter joins the term's doc
 # (docs/<layer>/<slug>.md: summary, key insight, description, the first code
-# example, common mistakes) with the best practices from its Agent Skill
+# example, context engineering, common mistakes) with the best practices from its Agent Skill
 # (skills/<layer>-<slug>/SKILL.md: key principles, do/don't, quality gates).
 #
 #   ruby scripts/book/build-book.rb <out.html> [toc-pages.json]
@@ -107,8 +107,16 @@ def demote(md)
   md.gsub(/^(#+)(\s)/) { "#{$1}##{$2}" }
 end
 
+# Drop Liquid tags and outputs. A raw block is code whose braces are its own
+# (Vue and Angular templates, JSX style objects), so its content stays.
 def clean_liquid(md)
-  md.gsub(/\{%.*?%\}/m, "").gsub(/\{\{.*?\}\}/m, "")
+  md.split(/(\{%-?\s*raw\s*-?%\}.*?\{%-?\s*endraw\s*-?%\})/m).map do |part|
+    if part =~ /\A\{%-?\s*raw/
+      part.gsub(/\{%-?\s*(?:end)?raw\s*-?%\}/, "")
+    else
+      part.gsub(/\{%.*?%\}/m, "").gsub(/\{\{.*?\}\}/m, "")
+    end
+  end.join
 end
 
 # Rewrite doc links: other terms become in-book anchors, everything else an
@@ -185,7 +193,9 @@ parts.each do |part|
       next
     end
 
-    pre, secs = split_sections(strip_front_matter(File.read(doc_path)))
+    # Clean before splitting: a raw block may open in one code tab and close in
+    # another. Skills are plain Markdown, so their {{ }} is code and stays.
+    pre, secs = split_sections(clean_liquid(strip_front_matter(File.read(doc_path))))
     summary = pre.lines.select { |l| l.start_with?(">") }.join
     md = +""
     md << "<div class=\"chapter__summary\" markdown=\"1\">\n#{summary.gsub(/^>\s?/, '')}\n</div>\n\n" unless summary.strip.empty?
@@ -197,6 +207,9 @@ parts.each do |part|
     end
     if (ex = first_example(section(secs, "Code Examples", "Basic Example")))
       md << "## In code\n\n#{first_tab_only(ex.strip, url)}\n\n"
+    end
+    if (ce = section(secs, "Context Engineering"))
+      md << "## Working with an agent\n\n#{ce.strip}\n\n"
     end
     if (cm = section(secs, "Common Mistakes"))
       md << "## Common mistakes\n\n#{cm.strip}\n\n"
@@ -227,7 +240,7 @@ parts.each do |part|
       missing << skill_path
     end
 
-    md = rewrite_links(clean_liquid(md), part[:layer], known)
+    md = rewrite_links(md, part[:layer], known)
     # Chapter headings start at h2 in the doc; keep them there.
     html = render(md)
     logo = File.join(ROOT, "docs/assets/img/logos/#{term[:slug]}.svg")
@@ -240,7 +253,7 @@ parts.each do |part|
           <p class="chapter__eyebrow">#{esc part[:title]} &middot; Chapter #{chapter_no}</p>
         </header>
         #{html}
-        <p class="chapter__more">Practise this term, with all four framework versions and a quiz: <a href="#{url}">#{url.sub('https://', '')}</a></p>
+        <p class="chapter__more">The full page, with every example and a quiz: <a href="#{url}">#{url.sub('https://', '')}</a></p>
       </article>
     HTML
     toc_icon = File.exist?(logo) ? %(<span class="icon-box icon-box--xs"><img src="file://#{logo}" alt=""></span>) : ""
@@ -360,11 +373,12 @@ html = <<~HTML
       <li><b>At a glance</b>: the term in three lines.</li>
       <li><b>Key insight</b>: the one idea that makes the rest click.</li>
       <li><b>What it is</b>: the full explanation.</li>
-      <li><b>In code</b>: a worked example, taken from the <code>chota-*</code> boilerplates where they implement it.</li>
+      <li><b>In code</b>: a worked example, taken from the Elegant templates where they implement it.</li>
+      <li><b>Working with an agent</b>: what to show it, what to leave out, a rule for your repository, and how to check the result.</li>
       <li><b>Common mistakes</b>: what goes wrong in real codebases, and the fix.</li>
       <li><b>Best practices</b>: key principles, a do/don't list and the quality gates to check before you call it done.</li>
     </ul>
-    <p>The best practices come from the same Agent Skills that ship in the <code>skills/</code> folder of the elegant repository, so what you read here is what a coding agent is told to follow. Each chapter ends with a link to the term's page on the site, where every example is shown in React, Angular, Vue and Web Components, and a quiz checks what stuck.</p>
+    <p>The best practices come from the same Agent Skills that ship in the <code>skills/</code> folder of the elegant repository, so what you read here is what a coding agent is told to follow. Each chapter ends with a link to the term's page on the site, which has the longer examples, the versions for other frameworks, and a quiz that checks what stuck.</p>
   </section>
   <nav class="toc" id="contents">
     <h1>Contents</h1>
