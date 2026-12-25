@@ -2,669 +2,429 @@
 title: Theme
 layout: doc
 slug: theme
+reviewed: 2026-12-24
 ---
 # Theme
 
-> - Provides the unique visual style of your site — colors, typography, spacing, motion
-> - Codifies brand decisions as design tokens (CSS custom properties) so they live in one place
-> - Enables consistent design across the entire application and instant theme switching (light/dark/brand) at runtime
+> - A short, closed list of named values: colour, type and grid sizes
+> - Components use the names; only the theme file knows the values
+> - Dark mode is the same names with a second set of values
 
 ## Key Insight
 
-Themes are systematic design languages implemented through CSS—not just colors, but comprehensive design token systems covering typography, spacing, shadows, and interactions. Modern theming uses CSS custom properties (variables) for runtime flexibility, enabling features like dark mode switching without recompiling stylesheets, while design tokens ensure consistency between designers and developers by codifying design decisions into reusable values.
+A theme is the one file that gives your design values names, so components write `var(--color-primary)` and never the colour itself. Change the value and every screen follows. Give the names a second set of values and you have a dark mode, without opening a component.
+
+For an agent, that list of names is an API, and there are two ways to break it. A raw `#3b48a6` is the visible one, because a search finds it. A name that sounds right and is not on the list, such as `var(--color-surface)`, is the quiet one. CSS reports no error, and the background is simply transparent.
 
 ## Detailed Description
 
-Theme provides the unique visual style of your site — the colors, typography, and spacing that visitors immediately associate with your brand. CSS frameworks offer various theming patterns to customize the look and feel of websites, each with different trade-offs between flexibility, performance, and ease of use.
+### Where it lives
 
-A well-designed theme system goes beyond simple color swapping. Modern themes implement **design tokens**—named entities that store visual design attributes like colors, fonts, spacing, and animation durations. These tokens create a contract between designers and developers: designers specify `--color-primary: #3b82f6` in design tools, developers reference `var(--color-primary)` in code, and changes propagate consistently across the entire application.
+In every template the theme is `src/ui/theme.css`. The seven chota templates set the fourteen custom properties that the [chota](https://jenil.github.io/chota/) stylesheet reads: nine colours, two grid sizes, a font size and two font families. Chota declares the same names on `:root` with its own values, so `theme.css` has to load after it. Sass variables would not do here: they are gone after the build, and nothing can switch them in the browser.
 
-The evolution from preprocessor variables (Sass/Less) to CSS custom properties represents a fundamental shift. Preprocessor variables compile to static values at build time, requiring recompilation for theme changes. CSS custom properties are live values that can change at runtime through JavaScript or media queries, enabling dynamic theming, user preferences, and responsive design systems that adapt to device capabilities.
+The theme sits below the [atoms](atom.html). Everything in `ui/` may use its names, and it depends on nothing in the app. The [store](../state/store.html) knows which theme is active, as the string `light` or `dark`. It never knows what a theme looks like.
 
-In the Universal Frontend Architecture, theming intersects with component architecture through **scoped styling**. Web Components use Shadow DOM for style encapsulation, React uses CSS Modules or CSS-in-JS, Vue has scoped styles. Themes must work across these boundaries, typically through:
-- Global CSS custom properties that pierce Shadow DOM
-- Theme context providers in React/Vue
-- Data attributes or class toggling for theme switching
+The Stencil template keeps its theme on Ionic's variable names. If you use Tailwind, its [`@theme` variables](https://tailwindcss.com/docs/theme) are this same list with a different spelling. The rule survives the tool: names in components, values in one place. The Lit template breaks it today. Its `index.html` holds a second copy of the list, and the app reads that copy, so a new value has to be written in both files.
 
-Modern frameworks offer different theming philosophies:
+### Name the role, not the look
 
-### Theming Patterns
+`--color-error` says what a colour is for, so it stays true when the value changes. Chota's greys show the other choice. In the dark theme `--color-grey` becomes `#ccc` and `--color-darkGrey` becomes `#777`, so the word in the name no longer tells you what you will get.
 
-#### Utility-First Approach
+Keep names you inherit from a library, because its CSS reads them. Name the ones you add by role. Two layers are usually enough: the brand's raw values, and role names that components read. A third layer for one component, such as `--card-border`, earns its place only when somebody outside the component has to set it, as the host of a [widget](../server/widget.html) does.
 
-Frameworks like Tailwind CSS use a utility-first approach for theming:
+### A dark theme is a set of decisions
 
-- Provides low-level utility classes to build custom designs
-- Allows for highly customizable themes directly in HTML
-- Enables rapid prototyping and unique designs
-- Example: Tailwind CSS[2][10]
+`body.dark` in the chota templates overrides five of the fourteen names. The other nine keep their light value, and that is a decision too. `--color-primary` is one of them. It works as the fill behind white button text, at 7.9:1. As the colour of a plain link on the black page it reaches 2.7:1, where WCAG asks for 4.5:1.
 
-#### Component-Based Theming
+One name is doing two jobs there. When no single value can do both in both themes, split the role. The Stencil example below shows how.
 
-Frameworks such as Bootstrap and Foundation use pre-designed components:
+### Who picks the theme
 
-- Offers ready-to-use UI components with consistent styling
-- Allows customization through variables and overrides
-- Provides a cohesive look across the entire application
-- Examples: Bootstrap, Foundation[1][4]
+The active theme is [state](../state/state.html), and one container turns it into a class. The templates start light. They do not read the system preference or remember a choice. When you add that, plan for three settings: system, light and dark.
 
-#### CSS Variables and Custom Properties
+A saved choice also has to be applied before the first paint, by a small inline script in the [index file](../server/index-file.html). A class set in an effect arrives after the wrong colours are already on screen. The practice question [Build a theme toggle with no flash](../practice/theme-toggle.html) works through it.
 
-Modern frameworks leverage CSS variables for theming:
+### What an agent gets wrong here
 
-- Enables easy customization of colors, fonts, and other properties
-- Allows for dynamic theme switching
-- Supports creating multiple themes with minimal code
-- Example: Open Props[10]
+Many design systems have a `--color-border` and a `--spacing-md`, so an agent that has not read your file will write them. Neither exists in these templates. There is no spacing scale at all: the component styles use plain `rem` values. If your rule says "use spacing tokens" and there are none, you have asked for invention.
 
-#### Preprocessor-Based Theming
+Alice Moore [describes this happening](https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system): with a spacing check switched on before the spacing tokens were finished, agents made up token names. So complete the list for one category, colour first, and only then enforce it.
 
-Some frameworks use preprocessors like Sass for advanced theming:
+### When a CSS file is not enough
 
-- Utilizes variables, mixins, and functions for flexible theming
-- Allows for nested rules and modular organization of styles
-- Enables creation of complex theme variations
-- Example: Bootstrap (with Sass)[1]
-
-#### Classless Theming
-
-Classless CSS themes provide styling without requiring specific classes:
-
-- Applies styles directly to HTML elements
-- Offers quick setup for simple projects or prototypes
-- Provides a good starting point for custom designs
-- Examples: Water.css, awsm.css[9]
-
-#### Theme Switching
-
-Many frameworks support easy theme switching:
-
-- Allows toggling between light and dark modes
-- Uses data attributes or CSS classes to apply different themes
-- Enables dynamic theme changes based on user preferences
-- Example: Primer CSS[8]
-
-By understanding these theming patterns, developers can choose the most suitable CSS framework and theming approach for their projects, balancing customization needs with development speed and consistency.
+For one web app, `theme.css` is the source of truth. Once an iOS app, an Android app or a design tool needs the same values, keep them in a neutral file and generate the CSS. The Design Tokens Community Group published the first stable version of that format in October 2025.
 
 ## Code Examples
 
-### Basic Example: Theme provider across frameworks
+### Basic Example: the tokens and the switch across frameworks
 
-Every `chota-*` template ships the same `ui/theme.css` (CSS custom properties on `:root` plus a `body.dark` override). What differs is *how each framework reads the active theme out of state and propagates it to children*. Here are the four flavours, all from the templates.
-
-The shared design tokens (same in every template):
+The values are the same in all seven chota templates:
 
 ```css
-/* templates/chota-*/src/ui/theme.css — identical across all templates */
+/* templates/chota-react-redux/src/ui/theme.css */
 :root {
   --bg-color: #ffffff;
   --bg-secondary-color: #f3f3f6;
   --color-primary: #3b48a6;
+  --color-lightGrey: #d2d6dd;
+  --color-grey: #747681;
   --color-darkGrey: #3f4144;
   --color-error: #d43939;
+  --color-success: #28bd14;
+  --grid-maxWidth: 120rem;
+  --grid-gutter: 2rem;
+  --font-size: 1.6rem;
   --font-color: #333333;
-  /* ...etc */
+  --font-family-sans: sans-serif;
+  --font-family-mono: monaco, "Consolas", "Lucida Console", monospace;
 }
 
 body.dark {
   --bg-color: #000;
   --bg-secondary-color: #131316;
   --font-color: #f5f5f5;
+  --color-grey: #ccc;
+  --color-darkGrey: #777;
 }
 ```
 
-Each template then provides a thin "theme context" so atoms can react to a theme change without each subscribing to the store directly:
+A container that draws nothing keeps the class in step with the store:
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
 React
-{% raw %}
-```jsx
-// templates/chota-react-redux/src/utils/providers/AtomicProvider.jsx
-// React Context wraps the children and pulls `theme` out of the Redux
-// store via useSelector. Atoms call useAtomicContext() to read it.
-import React, { createContext, useContext } from "react";
+```js
+// templates/chota-react-redux/src/containers/ConfigContainer.js
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
-
-const atomicContext = createContext(null);
-
-const AtomicProvider = ({ children, components, modules }) => {
-  const theme = useSelector((state) => state.config.theme);
-  return (
-    <atomicContext.Provider value={{ components, modules, children, theme }}>
-      {children}
-    </atomicContext.Provider>
-  );
-};
-
-export const useAtomicContext = () => {
-  const ctx = useContext(atomicContext);
-  return ctx || { theme: '', components: {}, modules: {} };
-};
-
-export default AtomicProvider;
+export default function ConfigContainer() {
+  const configData = useSelector((state) => state.config);
+  useEffect(() => {
+    const bodyClass = document.body.classList;
+    configData.theme === 'dark'
+      ? bodyClass.add("dark")
+      : bodyClass.remove("dark");
+  }, [configData.theme]);
+  return null;
+}
 ```
-{% endraw %}
 
 Angular
 ```ts
-// templates/chota-angular-ngrx/src/app/utils/providers/AtomicService.ts
-// Angular wraps the same idea in an Injectable service. Components inject
-// it and subscribe to theme$ via the async pipe in templates.
-import { Injectable, Optional } from '@angular/core';
-import { Store } from '@ngrx/store';
-import { Observable, of } from 'rxjs';
-import { AppState } from '../../state/index';
-import { getTheme } from '../../state/config/config.selectors';
+// templates/chota-angular-ngrx/src/containers/ConfigContainer.ts
+// ...
+@Component({
+  selector: 'app-config-container',
+  standalone: true,
+  template: '',
+})
+export default class ConfigContainerComponent implements OnInit, OnDestroy {
+  private sub = new Subscription();
 
-@Injectable({ providedIn: 'root' })
-export class AtomicService {
-  theme$: Observable<string>;
+  constructor(private store: Store<AppState>) {}
 
-  constructor(@Optional() private store: Store<AppState>) {
-    this.theme$ = this.store ? this.store.select(getTheme) : of('light');
+  ngOnInit() {
+    this.sub = this.store.select(getTheme).subscribe((theme) => {
+      if (theme === 'dark') {
+        document.body.classList.add('dark');
+      } else {
+        document.body.classList.remove('dark');
+      }
+    });
+  }
+
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 }
-
-// Component usage:
-// constructor(public atomic: AtomicService) {}
-// <body [class.dark]="(atomic.theme$ | async) === 'dark'">
 ```
 
 Vue
-```ts
-// templates/chota-vue-pinia/src/main.ts
-// Vue exposes the theme as a global property on the app via
-// app.config.globalProperties, backed by a reactive object.
-// Components read it via this.$theme (Options API) or inject().
-import { createApp, reactive } from 'vue'
-import { createPinia } from 'pinia'
-import App from './App.vue'
-import './ui/theme.css'
-
-const themeState = reactive({ theme: '' })
-
-const app = createApp(App)
-
-Object.defineProperty(app.config.globalProperties, '$theme', {
-  get() { return themeState.theme },
-  set(value: string) { themeState.theme = value },
+```js
+// templates/chota-vue-pinia/src/containers/ConfigContainer.vue
+// ...
+export default defineComponent({
+  // ...
+  watch: {
+    'configData.config.theme': {
+      /* istanbul ignore next */
+      handler(newVal, oldVal) {
+        const bodyClass = document.body.classList;
+        if (newVal !== oldVal) {
+          if (newVal === 'dark') {
+            bodyClass.add("dark");
+          } else {
+            bodyClass.remove("dark");
+          }
+        }
+      },
+      deep: true
+    }
+  }
 })
-
-app.use(createPinia()).mount('#app')
 ```
 
 Web Components
 ```js
-// templates/chota-wc-saga/src/utils/theme/hooks/useComputedStyles.js
-// The WC template adopts theme tokens via Constructable Stylesheets:
-// each component calls useComputedStyles(this, [style]) which adopts
-// the shared sheet onto its shadow root (or document) so :root tokens
-// resolve correctly inside encapsulated components.
-import { useConstructableStylesheets } from "./useConstructableStylesheets";
-
-export default function useComputedStyles(scope, styles, isGlobalAdoptedStyleSheetEnabled = true) {
-  useConstructableStylesheets(scope, styles, isGlobalAdoptedStyleSheetEnabled);
+// templates/chota-wc-saga/src/containers/ConfigContainer.js
+// ...
+export default class ConfigContainer extends connect(store)(LitElement) {
+  static get properties() {
+    return {
+      theme: { type: String },
+    };
+  }
+  stateChanged(state) {
+    const configData = state.config;
+    this.theme = configData.theme;
+    const bodyClass = document.body.classList;
+    configData.theme === 'dark'
+      ? bodyClass.add("dark")
+      : bodyClass.remove("dark");
+  }
+  render() {
+    return html``;
+  }
 }
-
-// In every WC atom:
-// import style from './Button.style';
-// import useComputedStyles from "../../../utils/theme/hooks/useComputedStyles";
-//
-// export default function Button(props) {
-//   useComputedStyles(this, [style]);
-//   // ...
-// }
 ```
 
 {::nomarkdown}</div>{:/}
 
-The CSS tokens are intentionally framework-agnostic — all four templates share the exact same `theme.css` because that's the whole point of CSS custom properties. The differences are purely about *how the active theme name reaches the components*:
+Each one reads a string and sets a class. CSS does the rest, for every rule that uses a token.
 
-- **React** — Context backed by a Redux selector, read via a hook.
-- **Angular** — Injectable service backed by an NgRx selector, read via the async pipe.
-- **Vue** — global property on the app instance, backed by a Pinia/reactive store, read via `this.$theme`.
-- **Web Components** — no provider at all for the theme value (which lives on `body`); instead a hook adopts shared stylesheets so tokens work inside shadow DOM.
+- **Shadow DOM.** Custom properties inherit through shadow roots, so tokens need no wiring in a web component. Class selectors do not cross. That is why the Lit template copies the document's stylesheets into each shadow root with `useComputedStyles`.
+- **Images.** A custom property cannot reach inside an `<img>`. `IconButton` draws its icon as an SVG data URL, so it has to read the theme name in JavaScript. An inline SVG with `stroke="currentColor"` would not need to.
 
-Switch the framework, the contract on the *DOM* (a class on `<body>` plus `:root` custom properties) stays the same.
+### Practical Example: one colour, two jobs
 
-### Practical Example: Dark Mode Toggle with JavaScript
-
-Now zoom out from frameworks: here is the same idea in plain JavaScript so you can see the moving parts (system preference, stored preference, runtime toggle) without any library noise.
-
-```javascript
-// theme-switcher.js
-class ThemeSwitcher {
-  constructor() {
-    this.theme = this.getStoredTheme() || this.getSystemTheme();
-    this.applyTheme(this.theme);
-  }
-  
-  getSystemTheme() {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light';
-  }
-  
-  getStoredTheme() {
-    return localStorage.getItem('theme');
-  }
-  
-  applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('theme', theme);
-    this.theme = theme;
-  }
-  
-  toggle() {
-    const newTheme = this.theme === 'light' ? 'dark' : 'light';
-    this.applyTheme(newTheme);
-  }
-  
-  // Listen for system theme changes
-  watchSystemTheme() {
-    window.matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', (e) => {
-        if (!localStorage.getItem('theme')) {
-          this.applyTheme(e.matches ? 'dark' : 'light');
-        }
-      });
-  }
-}
-
-// Initialize
-const themeSwitcher = new ThemeSwitcher();
-themeSwitcher.watchSystemTheme();
-
-// Toggle button
-document.querySelector('#theme-toggle').addEventListener('click', () => {
-  themeSwitcher.toggle();
-});
-```
-
-```html
-<!-- theme-toggle-button.html -->
-<button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
-  <svg class="sun-icon" width="20" height="20" viewBox="0 0 20 20">
-    <path d="M10 3V2m0 16v-1m7-7h1M2 10h1m13.071-5.071l.707-.707M4.222 15.778l.707-.707m10.142 0l.707.707M4.222 4.222l.707.707"/>
-  </svg>
-  <svg class="moon-icon" width="20" height="20" viewBox="0 0 20 20">
-    <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/>
-  </svg>
-</button>
-
-<style>
-.theme-toggle {
-  background: var(--color-surface);
-  border: 1px solid var(--color-text-muted);
-  border-radius: var(--radius-md);
-  padding: var(--space-sm);
-  cursor: pointer;
-}
-
-[data-theme="light"] .moon-icon { display: none; }
-[data-theme="dark"] .sun-icon { display: none; }
-</style>
-```
-
-### Advanced Example: Design Token System with Multiple Themes
-
-Once a single light/dark toggle works, the natural next step is *n* themes — light, dark, high-contrast, plus brand themes (Ocean, Forest). The same `var(--token)` consumers stay unchanged; only the root-level token block is swapped:
+The Stencil template keeps the brand colour for fills and adds a role for text and thin lines:
 
 ```css
-/* design-tokens.css - Base tokens */
+/* templates/stencil-wc-saga/src/ui/theme.css */
+/* ... */
+:root,
+.ion-palette-dark {
+  --ion-color-primary: #3b48a6;
+  /* ... */
+
+  /* Primary for text and thin lines. On a dark page #3b48a6 is too dim to
+     read, so there it is a lighter tint of the same colour. */
+  --app-accent: #3b48a6;
+}
+
+.ion-palette-dark {
+  --app-accent: #a9b1ee;
+}
+```
+
+```css
+/* templates/stencil-wc-saga/src/ui/atoms/Link/Link.style.css */
+/* ... */
+ion-router-link {
+  --color: var(--app-accent);
+  text-decoration: underline;
+}
+```
+
+On Ionic's Material dark page (`#121212`) the brand colour reaches 2.4:1 and the accent 9.1:1. The comment matters as much as the value. Without it, the next person or agent to tidy the file merges two tokens that look like duplicates in the light theme.
+
+### Advanced Example: both values on one line
+
+No template does this yet. `light-dark()` holds the two values side by side and picks one from `color-scheme`:
+
+```css
 :root {
-  /* Base color palette */
-  --blue-50: #eff6ff;
-  --blue-500: #3b82f6;
-  --blue-900: #1e3a8a;
-  --purple-50: #faf5ff;
-  --purple-500: #8b5cf6;
-  --purple-900: #581c87;
-  
-  /* Semantic tokens - map to palette */
-  --color-primary-light: var(--blue-50);
-  --color-primary: var(--blue-500);
-  --color-primary-dark: var(--blue-900);
+  color-scheme: light dark; /* follow the system */
+  --bg-color: light-dark(#ffffff, #000000);
+  --font-color: light-dark(#333333, #f5f5f5);
+  --color-accent: light-dark(#3b48a6, #a9b1ee);
 }
 
-/* Light theme (default) */
-[data-theme="light"] {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f9fafb;
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --border-color: #e5e7eb;
-}
-
-/* Dark theme */
-[data-theme="dark"] {
-  --bg-primary: #111827;
-  --bg-secondary: #1f2937;
-  --text-primary: #f9fafb;
-  --text-secondary: #9ca3af;
-  --border-color: #374151;
-}
-
-/* High contrast theme */
-[data-theme="high-contrast"] {
-  --bg-primary: #000000;
-  --bg-secondary: #1a1a1a;
-  --text-primary: #ffffff;
-  --text-secondary: #cccccc;
-  --border-color: #ffffff;
-  --color-primary: #00ff00;
-}
-
-/* Brand themes */
-[data-theme="ocean"] {
-  --color-primary: #0ea5e9;
-  --color-secondary: #06b6d4;
-  --bg-primary: #f0f9ff;
-  --text-primary: #0c4a6e;
-}
-
-[data-theme="forest"] {
-  --color-primary: #22c55e;
-  --color-secondary: #84cc16;
-  --bg-primary: #f0fdf4;
-  --text-primary: #14532d;
-}
+/* the user's own choice wins */
+:root.light { color-scheme: light; }
+:root.dark { color-scheme: dark; }
 ```
 
-React theme provider:
+The system setting now works without JavaScript. For the user's own choice, the class goes on `<html>`, not on `<body>` as in the containers above. Set `color-scheme: dark` on one panel, and every token used inside it resolves to its dark value. And a missing dark value can no longer hide in another block, because whoever adds a colour has to write both. The function has been [Baseline Widely available](https://webstatus.dev/features/light-dark) since November 2026. Check your support range first if you serve older browsers.
 
-{% raw %}
-```jsx
-// ThemeProvider.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+## Context Engineering
 
-const ThemeContext = createContext();
+A theme file is short enough to show in full, so never describe it. The thing to control is which names the agent has seen, and what it does when none of them fits.
 
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme must be used within ThemeProvider');
-  return context;
-};
+### What the agent needs to see
 
-export const ThemeProvider = ({ children, defaultTheme = 'light' }) => {
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('app-theme') || defaultTheme;
-  });
-  
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('app-theme', theme);
-  }, [theme]);
-  
-  const toggleTheme = () => {
-    setTheme(prev => prev === 'light' ? 'dark' : 'light');
-  };
-  
-  const setCustomTheme = (newTheme) => {
-    setTheme(newTheme);
-  };
-  
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setCustomTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
-};
+| Context | Why it earns its place |
+| --- | --- |
+| `src/ui/theme.css` | Every name there is. Case counts: `--color-darkGrey`, not `--color-dark-grey` |
+| `src/ui/atoms/Alert/` | Colour often comes from a chota class such as `bg-error`, not from new CSS |
+| The design's values, already matched to names | "Border: `--color-lightGrey`" leaves nothing to guess |
+| [`ui-theme`](/skills/ui-theme/SKILL.md) skill | Naming and dark theme rules, loaded when a theme file is open |
+
+**Leave out** a design export full of hex values. Given hex, the agent writes hex. Do the matching first, or make it a separate step: ask which token fits each value, read the answer, then ask for the CSS. Leave out token files from other projects for the same reason.
+
+### A rule worth writing down
+
+```markdown
+## Theme (src/ui/theme.css)
+- Colour in ui/ comes from a theme.css custom property or a chota class.
+- Use only names defined in theme.css. They are case sensitive.
+- If no name fits, stop and say what is missing. No raw value, no fallback.
+- Name new tokens by role (--color-warning), never by look (--color-orange).
+- A new colour gets its light and its dark value in the same change.
+- No theme === "dark" to choose a colour. IconButton is the one exception.
+- Text has a contrast of at least 4.5:1 in both themes.
 ```
-{% endraw %}
 
-```jsx
-// ThemeSelector.jsx
-import React from 'react';
-import { useTheme } from './ThemeProvider';
+### How to check the result
 
-const ThemeSelector = () => {
-  const { theme, setCustomTheme } = useTheme();
-  
-  const themes = [
-    { id: 'light', name: 'Light', icon: '☀️' },
-    { id: 'dark', name: 'Dark', icon: '🌙' },
-    { id: 'ocean', name: 'Ocean', icon: '🌊' },
-    { id: 'forest', name: 'Forest', icon: '🌲' },
-    { id: 'high-contrast', name: 'High Contrast', icon: '👁️' }
-  ];
-  
-  return (
-    <div className="theme-selector">
-      <h3>Choose Theme</h3>
-      <div className="theme-grid">
-        {themes.map(t => (
-          <button
-            key={t.id}
-            onClick={() => setCustomTheme(t.id)}
-            className={`theme-option ${theme === t.id ? 'active' : ''}`}
-            aria-pressed={theme === t.id}
-          >
-            <span className="theme-icon">{t.icon}</span>
-            <span className="theme-name">{t.name}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-};
-```
+- **Raw values.** This prints three lines in each chota template, one in `Loader` and two in `Skeleton`, and none in the Stencil template. A fourth line is a failed review:
+
+  ```bash
+  grep -rnE "#[0-9a-fA-F]{3,8}\b|(rgb|hsl)a?\(" src/ui --include='*.style.*'
+  ```
+
+- **Invented names.** This lists every name used in `src/ui` that `theme.css` does not define. It prints nothing in the chota templates. In the Stencil one it prints `--ion-color-medium`, which Ionic defines:
+
+  ```bash
+  comm -13 \
+    <(grep -hoE -- '--[A-Za-z0-9-]+:' src/ui/theme.css | tr -d : | sort -u) \
+    <(grep -rhoE 'var\(--[A-Za-z0-9-]+' src/ui | sed 's/var(//' | sort -u)
+  ```
+
+- **The other theme.** In a chota template, run `document.body.classList.toggle('dark')` in the console and look for what did not change. Whatever stays light is not using the theme.
+- **Contrast.** In the DevTools colour picker, text shows at least 4.5:1 in both themes. A check in light only is half a check.
 
 ## Common Mistakes
 
-### 1. Hardcoding Colors Instead of Using Tokens
-**Mistake:** Using raw color values instead of design tokens.
+### 1. A token that does not exist
+**Mistake:** Using a name that sounds like a token without looking it up.
 
 ```css
-/* ❌ BAD: Hardcoded colors */
-.button {
-  background: #3b82f6;  /* What if primary color changes? */
-  color: #ffffff;
-}
-
-.card {
-  background: #f3f4f6;  /* Duplicate color definition */
-  border: 1px solid #e5e7eb;
-}
-
-/* Dark mode becomes nightmare */
-@media (prefers-color-scheme: dark) {
-  .button { background: #60a5fa; }  /* Must change everywhere */
-  .card { background: #1f2937; border-color: #374151; }
-}
-```
-
-```css
-/* ✅ GOOD: Using design tokens */
-:root {
-  --color-primary: #3b82f6;
-  --color-bg: #ffffff;
-  --color-surface: #f3f4f6;
-  --color-border: #e5e7eb;
-}
-
-[data-theme="dark"] {
-  --color-primary: #60a5fa;
-  --color-bg: #111827;
-  --color-surface: #1f2937;
-  --color-border: #374151;
-}
-
-.button {
-  background: var(--color-primary);
-  color: white;
-}
-
+/* ❌ BAD: neither name is in theme.css */
 .card {
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-/* Theme changes automatically everywhere! */
-```
-
-**Why it matters:** Design tokens create single source of truth. When colors change (rebranding, dark mode), update tokens once instead of hundreds of CSS rules.
-
-### 2. Not Considering Accessibility in Themes
-**Mistake:** Creating themes with poor contrast or missing accessibility features.
-
-```css
-/* ❌ BAD: Poor contrast */
-[data-theme="trendy"] {
-  --color-bg: #ffcc00;      /* Bright yellow */
-  --color-text: #ffffff;    /* White on yellow - fails WCAG */
-}
-
-.link {
-  color: var(--color-primary);  /* No underline, color-only indication */
+  border: 1px solid var(--color-border, #d2d6dd);
 }
 ```
 
 ```css
-/* ✅ GOOD: Accessible themes */
-[data-theme="accessible"] {
-  --color-bg: #ffffff;
-  --color-text: #000000;       /* 21:1 contrast ratio */
-  --color-primary: #0066cc;    /* WCAG AAA compliant */
-}
-
-/* Check contrast ratios */
-:root {
-  --color-primary: #3b82f6;
-  --color-text: #111827;
-  /* Contrast ratio: 8.59:1 (WCAG AA compliant) */
-}
-
-.link {
-  color: var(--color-primary);
-  text-decoration: underline;  /* Not relying on color alone */
-}
-
-.link:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+/* ✅ GOOD: names copied from the file */
+.card {
+  background: var(--bg-secondary-color);
+  border: 1px solid var(--color-lightGrey);
 }
 ```
 
-```javascript
-// ✅ GOOD: Respect system preferences
-const respectMotionPreference = () => {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  
-  document.documentElement.style.setProperty(
-    '--transition-duration',
-    prefersReducedMotion ? '0ms' : '200ms'
-  );
-};
+**Why it matters:** The first line leaves the card transparent, with nothing in the console. The second looks correct, which is worse. Its fallback is a raw value that no theme can change. A reviewer who sees `var(--` tends to read on.
 
-respectMotionPreference();
-```
+### 2. A raw colour that is not hex
+**Mistake:** Checking only for `#`, while the value is written as a function.
 
-**Why it matters:** Themes must be usable by everyone. Poor contrast causes eye strain, color-only indicators exclude colorblind users, and ignoring motion preferences can trigger vestibular disorders.
-
-### 3. Theme Switching Without Transition Management
-**Mistake:** Jarring theme switches with flash of unstyled content.
-
-```javascript
-// ❌ BAD: Instant switch causes flash
-const toggleTheme = () => {
-  document.documentElement.setAttribute('data-theme', 
-    currentTheme === 'light' ? 'dark' : 'light'
-  );
-  // Instant switch - all colors change at once, jarring experience
-};
+```css
+/* ❌ BAD: templates/chota-react-redux/src/ui/skeletons/Skeleton/Skeleton.style.css */
+@keyframes skeleton-loading {
+  0% {
+    background-color: hsl(200, 20%, 80%);
+  }
+  100% {
+    background-color: hsl(200, 20%, 95%);
+  }
+}
 ```
 
 ```css
-/* ✅ GOOD: Smooth transitions */
-* {
-  transition: background-color 0.3s ease, 
-              color 0.3s ease, 
-              border-color 0.3s ease;
-}
-
-/* Disable transitions during theme switch to prevent animation cascade */
-.theme-transitioning * {
-  transition: none !important;
+/* ✅ GOOD: a tint of the text colour, correct in any theme */
+@keyframes skeleton-loading {
+  0% {
+    background-color: color-mix(in srgb, var(--font-color) 10%, var(--bg-color));
+  }
+  100% {
+    background-color: color-mix(in srgb, var(--font-color) 20%, var(--bg-color));
+  }
 }
 ```
 
-```javascript
-// ✅ GOOD: Managed theme switching
-const toggleTheme = () => {
-  // Add transitioning class
-  document.documentElement.classList.add('theme-transitioning');
-  
-  // Switch theme
-  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', newTheme);
-  
-  // Remove transitioning class after paint
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      document.documentElement.classList.remove('theme-transitioning');
-    });
-  });
-};
+**Why it matters:** This one is in our own templates. In the dark theme the [skeleton](skeleton.html) pulses almost white on a black page. When you need a shade the list does not have, `color-mix()` derives it from two names that are on it.
 
-// Prevent FOUC (Flash of Unstyled Content) on page load
-const initTheme = () => {
-  const storedTheme = localStorage.getItem('theme');
-  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches 
-    ? 'dark' 
-    : 'light';
-  
-  // Apply theme before first paint
-  document.documentElement.setAttribute('data-theme', storedTheme || systemTheme);
-};
+### 3. Choosing colours in JavaScript
+**Mistake:** Reading the theme name in a component to pick a value.
 
-// Run immediately (inline script in <head>)
-initTheme();
+```jsx
+// ❌ BAD: a private copy of both themes
+const Badge = ({ children }) => {
+  const { theme } = useAtomicContext();
+  const style = { background: theme === "dark" ? "#131316" : "#f3f3f6" };
+  return <span style={style}>{children}</span>;
+};
 ```
 
-**Why it matters:** Good UX requires smooth transitions. Flash of content during theme switch is jarring. Loading with wrong theme then switching causes poor first impression.
+```jsx
+// ✅ GOOD: .badge { background: var(--bg-secondary-color); }
+const Badge = ({ children }) => <span className="badge">{children}</span>;
+```
+
+**Why it matters:** The provider is right there in `utils`, so this is an easy pattern for an agent to pick up from `IconButton`. Every copy has to be found and edited when a value changes, and a third theme breaks all of them.
+
+### 4. A dark theme that stops at your own CSS
+**Mistake:** Changing your tokens and leaving the browser in light mode.
+
+```css
+/* ❌ BAD: text fields and checkboxes stay white */
+body.dark {
+  --bg-color: #000;
+  --font-color: #f5f5f5;
+}
+```
+
+```css
+/* ✅ GOOD: the browser's own controls follow */
+body.dark {
+  color-scheme: dark;
+  --bg-color: #000;
+  --font-color: #f5f5f5;
+}
+```
+
+**Why it matters:** Form controls and scrollbars take their default colours from `color-scheme`, not from your tokens. The chota templates leave it out, so in their dark theme the todo field is a white box on a black page. For the page's own scrollbar, set it on `<html>`, because the browser reads that one from the root element.
 
 ## Quick Quiz
 
 {% include quiz.html id="theme-1"
-   question="What are design tokens and why are they preferable to hard-coded CSS values?"
-   options="A|They are the same as CSS variables in every way;;B|Tokens are only for enterprise apps;;C|Tokens replace the CSS cascade;;D|Design tokens are named, platform-agnostic style primitives (color.brand.primary, space.md, type.heading.lg) defined once and shared across design tools and code — enabling consistency, easy theme changes, platform export (web/iOS/Android), and a shared vocabulary between design and engineering"
-   correct="D"
-   explanation="Hard-coded values scatter branding decisions everywhere. Tokens centralise them and make rebrands / dark mode / white-labelling a data change rather than a code change." %}
+   question="Generated CSS contains <code>background: var(--color-surface)</code>, and no stylesheet defines that name. What happens?"
+   options="A|The build fails with an unknown variable error;;B|The background is transparent and nothing reports it;;C|The browser logs a warning and uses the nearest token;;D|The previous background rule for that element applies"
+   correct="B"
+   explanation="The browser finds out too late to fall back to an earlier rule, so the property takes its initial value. For a background that is transparent. Only a search or a careful look will find it." %}
 
 {% include quiz.html id="theme-2"
-   question="How do CSS custom properties differ from Sass/Less variables for theming?"
-   options="A|Sass/Less variables are compile-time constants (fixed after build). CSS custom properties are runtime values that cascade, can be overridden by scope, and can be changed dynamically — which is why modern theming (and dark mode) relies on custom properties;;B|Sass variables work in older browsers better;;C|Custom properties cannot be nested;;D|They are identical"
-   correct="A"
-   explanation="You can't switch Sass variables at runtime — they've already been compiled away. CSS custom properties live in the CSSOM and can be swapped by updating a class on the root element." %}
+   question="A design needs a warning colour and theme.css has none. What should your rule make the agent do?"
+   options="A|Write the hex value and leave a TODO comment;;B|Use --color-error, since it is close enough;;C|Say which token is missing and stop;;D|Write var(--color-warning, #f5a623) so that it works either way"
+   correct="C"
+   explanation="A missing token is a design decision with a name, a light value and a dark value. The fallback version looks tidy and hides the gap, because the undefined name never shows up on screen." %}
 
 {% include quiz.html id="theme-3"
-   question="What's a robust way to implement dark mode?"
-   options="A|Define theme tokens as CSS custom properties on :root, override them under .dark (or [data-theme=&quot;dark&quot;]) and @media (prefers-color-scheme: dark) for the auto default, and let the rest of the CSS consume var(--...) — no component code needs to change;;B|Only inline styles;;C|Hard-code a separate stylesheet per theme and swap the <link> tag;;D|Use !important everywhere"
-   correct="A"
-   explanation="A single source of truth (tokens) plus a root-level theme class means the whole app flips with one attribute toggle, and prefers-color-scheme gives users system-default support for free." %}
+   question="The primary colour is fine behind white button text, but links in the same colour are hard to read in the dark theme. What is the best fix?"
+   options="A|Lighten the primary colour in the dark theme for buttons and links alike;;B|Make links bold in the dark theme;;C|Pick a link colour in JavaScript from the theme name;;D|Give link text its own role token with a lighter dark value"
+   correct="D"
+   explanation="One token is doing two jobs. Lightening it repairs the links and spoils the white text on the buttons. A second role lets each job have the value it needs." %}
 
 {% include quiz.html id="theme-4"
-   question="Should themes be global or component-scoped?"
-   options="A|Typically global tokens at :root for consistency, with the option of scoped theme overrides on a subtree (e.g. a dark card on a light page) by re-declaring the same custom properties under a wrapper. The same tokens are consumed either way;;B|Themes must be per-component file;;C|Always component-scoped — globals are evil;;D|Always global — scoped theming doesn't work"
+   question="When is it reasonable for a component to read the theme name in JavaScript?"
+   options="A|For an icon loaded through an &lt;img&gt;, where CSS cannot set the colour;;B|For a hover colour that differs between the two themes;;C|For any component that the designer drew twice, once per theme;;D|For a web component, because tokens stop at its shadow root"
    correct="A"
-   explanation="Custom properties cascade, so scoped overrides are trivial. Global defaults keep the whole app coherent; scoped overrides handle the one-offs." %}
+   explanation="CSS on the page cannot recolour what is inside an image file. Hover colours and redrawn components are ordinary token work, and custom properties do inherit into shadow roots." %}
 
 {% include quiz.html id="theme-5"
-   question="How do you handle theme-specific images or icons (e.g. different logos for light/dark)?"
-   options="A|Only use one image regardless of theme;;B|Hide/show two <img> tags with CSS;;C|Use <picture> with <source media=&quot;(prefers-color-scheme: dark)&quot;> so the browser picks the right asset; or use SVG with currentColor so a single asset recolors via a CSS variable;;D|Emit two entire CSS files"
-   correct="C"
-   explanation="<picture> + media queries fetches only the variant you need. currentColor on SVG icons is the lightest solution when the only change is tint." %}
+   question="You want an agent to build a card from a design. Which context gives the most reliable colours?"
+   options="A|A design export with the exact hex value of every layer;;B|<code>theme.css</code>, and the design's values matched to its names;;C|The rule &quot;always use design tokens&quot; and a screenshot"
+   correct="B"
+   explanation="Hex values in the context come out as hex values in the code. A rule without the list asks the agent to guess the names. The file and the matching leave neither gap." %}
 
 ## References
-- [1] https://blog.hubspot.com/website/css-frameworks
-- [2] https://www.dreamhost.com/blog/css-frameworks/
-- [3] https://dev.to/drno/theming-and-coloring-finally-made-efficient-in-css-thanks-to-an-oop-inspired-pattern-27ca
-- [4] https://www.simplilearn.com/tutorials/css-tutorial/css-framework
-- [5] https://www.freecodecamp.org/news/best-css-frameworks-for-frontend-devs/
-- [6] https://www.linkedin.com/advice/1/how-can-you-use-css-frameworks-style-different
-- [7] https://www.lambdatest.com/blog/responsive-lightweight-css-frameworks/
-- [8] https://www.geeksforgeeks.org/primer-css-theming-set-theme/
-- [9] https://blakewatson.com/journal/surveying-the-landscape-of-css-micro-frameworks/
-- [10] https://www.wearedevelopers.com/magazine/best-css-frameworks
+
+- [Design Tokens specification reaches first stable version](https://www.w3.org/community/design-tokens/2025/10/28/design-tokens-specification-reaches-first-stable-version/), Design Tokens Community Group, October 2025: a shared file format, published by a community group and not a W3C standard
+- [How to Make AI Agents Follow Your Design System](https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system), Alice Moore, June 2026: enforcing tokens with a linter, one category at a time
+- [CSS Custom Properties for Cascading Variables](https://www.w3.org/TR/css-variables-1/), W3C: what "invalid at computed-value time" means for an undefined name
+- [`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark) and [`color-scheme`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme), MDN
+- [Understanding contrast (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), W3C: the 4.5:1 threshold and its exceptions
+- [Atom](atom.html): the first level that reads these names
+- [Accessibility](accessibility.html): what else a theme has to get right

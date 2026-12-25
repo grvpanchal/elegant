@@ -6,7 +6,7 @@ slug: ssr
 term: server/ssr
 skill: server-ssr
 practice: render-strategy-choice
-description: "What server rendering buys, what it costs on every request, and the three mistakes agents make in SSR code: browser APIs, unescaped state, a fresh store."
+description: "What server rendering buys, what it costs on every request, and three mistakes agents make in SSR code: browser APIs, unescaped state, an empty store."
 insight: "SSR sends a fully rendered HTML document for each request, so people and crawlers see content before any JavaScript runs, and the same components then hydrate in the browser. The price is a server render per request and a contract: the client must start from exactly the state the server rendered with."
 ---
 
@@ -19,27 +19,28 @@ text and images immediately. The code is *universal*: the same components render
 under Node and in the browser, and the client then **hydrates** — attaches its
 event listeners to the HTML that is already there instead of rebuilding it.
 
-The doc's Redux-Saga example shows the whole sequence. Create a store for the
-request, dispatch the data request, `store.dispatch(END)` and await the saga task
-so every fetch has finished, `renderToString` inside the `Provider`, then embed
-`store.getState()` in the page as `window.__PRELOADED_STATE__` ahead of the
-client bundle.
+The doc's Redux example shows the whole sequence. Load the data first, because
+`renderToString` waits for nothing. Create a store for this request, since a
+module-level store is shared by every visitor. Render the app with it, then embed
+`store.getState()` in the page as `window.__PRELOADED_STATE__`. The browser
+creates its own store from that state and calls `hydrateRoot`.
 
 ## Three mistakes, in code an agent will write
 
 1. **Browser APIs on the server.** Reading `window.innerWidth` during render
-   crashes Node, which has no `window`. Guard it, or move it into `useEffect`,
-   which only runs in the browser.
+   crashes Node, which has no `window`. Move it into `useEffect`, which only runs
+   in the browser. A `typeof window` guard turns the crash into a mismatch, and
+   `"use client"` does not skip the server render.
 2. **Unescaped serialised state.** The safe line escapes `<`:
 
    ```js
-   window.__STATE__ = ${JSON.stringify(state).replace(/</g, '\\u003c')}
+   window.__PRELOADED_STATE__ = ${JSON.stringify(state).replace(/</g, '\\u003c')}
    ```
 
    Without the `replace`, a user-supplied string containing `</script>` closes
    the tag and whatever follows it runs. It is an XSS hole in the most innocent
    line on the page.
-3. **A fresh store on the client.** `createStore(reducer)` without the preloaded
+3. **An empty store on the client.** `createStore(reducer)` without the preloaded
    state renders different content from the server's, so React discards the
    server HTML and renders again. You pay for SSR and get client rendering.
 
@@ -62,8 +63,10 @@ key per user and quietly turns a cached page into an uncached one.
 
 1. Data is fetched in the server-side step, before render, not in a client
    effect.
-2. Nothing reads `window`, `document` or `localStorage` during the server
-   render.
+2. No component body reads `window`, `document`, `localStorage` or the clock,
+   guarded or not.
 3. Serialised state escapes `<`.
-4. The client store is created from the preloaded state.
-5. The route is SEO-critical or dynamic enough to justify a render per request.
+4. The server creates a store per request, and the client store starts from the
+   preloaded state.
+5. The HTML depends on the request, and somebody needs it before JavaScript runs.
+   If only the second is true, use SSG.

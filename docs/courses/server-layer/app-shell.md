@@ -1,48 +1,46 @@
 ---
-title: "App shell: cache the frame, stream the data"
+title: "App shell: draw the frame before the data"
 layout: lesson
 course: server-layer
 slug: app-shell
 term: server/app-shell
 skill: server-app-shell
 practice: harness-bundle-budget
-description: "The static frame a service worker serves instantly, the data that fills it, and the size budget that keeps the frame small enough to be instant."
-insight: "An app shell is the minimal HTML, CSS and JavaScript that draws the frame — navigation, layout, critical styles — cached by a service worker on the first visit, so every later load paints from cache and fetches only data. It works only while the shell stays static, versioned and small."
+description: "The frame every route shares, what it may draw before data arrives, when to cache it, and the size budget that keeps it small enough to be instant."
+insight: "An app shell is what every route shares and can draw before data arrives: the providers, the header and navigation, the loading and error boundaries. Caching it with a service worker is a separate decision. Either way it works only while it waits for nothing, holds nothing personal and stays small."
 ---
 
-## Two layers, two cache strategies
+## The frame, and what fills it
 
-The [App Shell doc]({{ '/server/app-shell.html' | relative_url }}) splits an
-application in two. The **static shell** is the navigation, the layout grid,
-the critical CSS, the framework runtime and an offline fallback. The **dynamic
-content** is everything fetched from an API and rendered into that frame.
+The [App Shell doc]({{ '/server/app-shell.html' | relative_url }}) draws one
+line. The **shell** is what every route shares: the providers, the header and
+navigation, the loading and error boundaries. The **page** is what changes, and
+it asks for its own data. The test of a shell is to hold every request and look
+at what is left on the screen.
 
-A service worker makes the split pay. On `install` it precaches the shell under
-a versioned cache name (`app-shell-v1`) and then serves those files cache-first.
-The next deploy installs `app-shell-v2` and deletes the old cache on activation,
-which is how an update reaches users without stale assets. Each resource type
-gets its own strategy: shell assets cache-first with versioned URLs, API data
-network-first with the cache as fallback, third-party scripts network-only.
+In the React templates the shell is `src/App.jsx`. They have one screen, so the
+page still places the header, and no template has an error boundary. Add one
+together with your second route, around the page and below the header. Then a
+page that crashes leaves the navigation standing.
 
-The templates give you the pieces of a frame — the React template has a
-`Layout` template under `src/ui/templates` and skeletons under
-`src/ui/skeletons` — but none of them registers a service worker;
-`templates/chota-wc-saga/src/sw.js` is an empty file. A cached shell is work you
-specify, not a default you inherit.
+Many guides use the same name for that frame cached by a service worker. This is
+a separate decision, worth it when people open the app daily or need it offline.
+No template registers a worker; `templates/chota-wc-saga/src/sw.js` is an empty
+file. If you add one, serve the HTML and its scripts from the same build, because
+old HTML asks for files the new deploy has deleted.
 
 ## What an agent gets wrong
 
-The skill's DON'T list reads like a review of a first attempt:
+The doc names four mistakes:
 
-- personalised content baked into the shell — the shell is cached; content is
-  what gets fetched per user
-- API responses cached alongside the shell, under the shell's strategy
-- no offline fallback page
-- render blocked on resources that are not critical
+- a provider that returns a spinner while the session loads, so no page draws
+- one error boundary around everything, so one broken page removes the menu
+- one page's provider mounted at the root, where its state outlives the page
+- stylesheet imports reordered in a tidy-up, so `chota.css` overrides the theme
 
-The doc adds three more: shell assets that are not cached aggressively (the
-whole benefit), a hydration mismatch when the shell is server-rendered, and
-every micro-frontend loaded up front when the first route needs one.
+The skill's DON'T list adds four: the shell edited as part of a feature task,
+personalised content baked into it, API responses cached alongside it, and render
+blocked on resources that are not critical.
 
 ## Budget the shell
 
@@ -59,14 +57,14 @@ from a Lighthouse recommendation is red on day one and gets bypassed.
 ## Brief it, then review it
 
 ```text
-Register a service worker that precaches the shell (index.html, the
-hashed app bundle, critical CSS) under a versioned cache name and
-serves it cache-first. Fetch /api/* network-first with a cache
-fallback. Show the skeleton until data arrives. Add an offline page.
+Move the header into a Shell that stays mounted while pages change.
+Put ErrorBoundary and Suspense around the page, below the header, and
+reset the error when the path changes. Providers render their children
+at once. Show the skeleton until data arrives. No service worker.
 ```
 
-1. The shell is cached under a versioned name, and old caches are deleted on
-   activate.
-2. Nothing user-specific is in the shell.
-3. Skeletons show while content loads, and an offline fallback exists.
+1. The header is visible while every request hangs, and after a page crashes.
+2. Nothing user-specific is in the shell, and nothing serves one page only.
+3. Skeletons show while content loads. If the shell is cached, HTML and scripts
+   come from one build.
 4. The critical path sits under a declared, gzipped budget.

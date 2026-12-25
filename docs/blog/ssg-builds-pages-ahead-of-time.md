@@ -45,16 +45,22 @@ either of those is false.
 ## Build the routes ahead of time
 
 An SSG framework asks you, at build time, which pages exist and what data each
-needs. It calls a data function per route, renders the page, and writes the file:
+needs. It renders each page with its data and writes the file. In the Next.js App
+Router it looks like this:
 
-```js
-// build time: enumerate pages and fetch their data ONCE, then render each to HTML
-export async function getStaticPaths() {
+```jsx
+// app/blog/[slug]/page.jsx
+// build time: list the pages...
+export async function generateStaticParams() {
   const posts = await db.allPosts();
-  return posts.map((p) => ({ params: { slug: p.slug } }));
+  return posts.map((post) => ({ slug: post.slug }));
 }
-export async function getStaticProps({ params }) {
-  return { props: { post: await db.getPost(params.slug) } };  // baked into the file
+
+// ...then fetch the data ONCE per page and render it to HTML
+export default async function PostPage({ params }) {
+  const { slug } = await params;
+  const post = await db.getPost(slug);   // baked into the file
+  return <Article post={post} />;
 }
 ```
 
@@ -69,14 +75,19 @@ catalogue that changes hourly it is not. The middle path is **incremental static
 regeneration** — serve the static file, but re-render it in the background after a
 set interval so it stays reasonably fresh without a full rebuild:
 
-```js
-export async function getStaticProps() {
-  return {
-    props: { data: await fetchData() },
-    revalidate: 60,   // serve the cached file; rebuild this page at most once a minute
-  };
+```jsx
+// app/products/page.jsx
+export const revalidate = 60;   // serve the stored page; rebuild it at most once a minute
+
+export default async function ProductsPage() {
+  return <ProductList products={await db.allProducts()} />;
 }
 ```
+
+The first visitor after the interval still gets the old page, and that visit starts
+the rebuild. It needs a server that keeps running. On a purely static host, the only
+update is a new build. If your Next.js app has Cache Components switched on, write
+`"use cache"` with `cacheLife` instead of `revalidate`.
 
 ## Pick SSG when the page is the same for everyone
 

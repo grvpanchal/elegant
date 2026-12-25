@@ -4,11 +4,11 @@
 
 > `ui-events` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-DOM event handling — capture/target/bubble phases, event delegation (one listener on a parent via `event.target.closest`), preventDefault vs stopPropagation, passive scroll listeners, and useEffect cleanup to avoid leaks. Use when wiring click/keyboard/scroll handlers, fixing listener memory leaks, or optimising lists with delegation.
+Event design — what each layer reports and with which payload, component events that stop at the parent, preventDefault vs stopPropagation, native keyboard behaviour, delegation for hand-written DOM, passive listeners, and cleanup. Use when naming callbacks, wiring click/keyboard/scroll handlers, or fixing double-firing and leaked listeners.
 
 ## When to use
 
-Delegating click handling from many children to one parent; wiring keyboard support (Enter/Space) alongside click; adding passive scroll/touch listeners; cleaning up listeners in useEffect return; choosing preventDefault vs stopPropagation.
+Deciding which layer adds the id to an event; choosing whether a custom event bubbles or crosses a shadow root; removing Enter/Space handlers from native buttons; adding passive scroll/touch listeners; cleaning up listeners in useEffect return; choosing preventDefault vs stopPropagation.
 
 ## Install
 

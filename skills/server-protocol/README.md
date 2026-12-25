@@ -4,11 +4,11 @@
 
 > `server-protocol` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-HTTPS/TLS protocol guidance — mandatory HTTPS, HSTS headers, cert management (Let's Encrypt, mkcert for dev), security headers (CSP, X-Frame-Options), and HTTP→HTTPS redirects. Use when hardening a deployment, fixing mixed-content warnings, or setting up trusted local-dev certificates.
+Protocol guidance — choosing HTTP, Server-Sent Events or WebSocket, what methods and `Cache-Control` promise, mandatory HTTPS, HSTS, security headers (CSP, `frame-ancestors`), and certificates (Let's Encrypt, mkcert for dev). Use when adding live updates, fixing stale data after a reload, hardening a deployment, or setting up trusted local-dev certificates.
 
 ## When to use
 
-Setting up HTTPS in production or local dev (mkcert, Vite https); configuring HSTS and security headers; choosing a cert type (DV/OV/EV) or automating renewal; eliminating mixed-content warnings.
+Picking a transport for live data; setting cache headers for HTML, hashed files and user data; setting up HTTPS in production or local dev (mkcert, Vite https); configuring HSTS and security headers; choosing a cert type (DV/OV/EV) or automating renewal; eliminating mixed-content warnings.
 
 ## Install
 

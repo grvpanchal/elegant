@@ -12,7 +12,7 @@ paths:
 
 ## What are Optimised Images?
 
-Images are typically 50–70% of total page weight and the most common cause of slow loads. An optimised image serves the *right size* for the viewport (`srcset`/`sizes`), the *right format* for the browser (AVIF → WebP → JPEG), defers off-screen work (`loading="lazy"`), and reserves its space up front so the layout never jumps.
+An image is a separate download, and on most pages it is the LCP element. Its tag carries four facts: shape (`width`/`height`), slot (`sizes`), urgency (`loading`/`fetchpriority`) and meaning (`alt`). An optimised image serves the *right size* for its slot (`srcset`/`sizes`) in a *modern format* (AVIF or WebP), defers off-screen work (`loading="lazy"`), and reserves its space up front so the layout never jumps.
 
 ## Key Principles
 
@@ -25,10 +25,11 @@ Images are typically 50–70% of total page weight and the most common cause of 
 ## Best Practices
 
 ✅ **DO**:
-- Provide `width`/`height` or `aspect-ratio` on every image
+- Provide `width`/`height` or `aspect-ratio` on every image, and pair `max-width: 100%` with `height: auto` in the CSS
+- Take `src`, `alt`, `width` and `height` from one image record; ask when a field is missing
 - Use `srcset` + `sizes` for resolution switching
 - Use `<picture>` for art direction or format fallbacks
-- Serve AVIF/WebP with a JPEG fallback
+- Serve AVIF or WebP; add a fallback in `<picture>` only when you support older browsers
 - Eager-load + `fetchpriority="high"` the LCP image
 - Write meaningful `alt` text (empty `alt=""` for decorative images)
 
@@ -37,7 +38,8 @@ Images are typically 50–70% of total page weight and the most common cause of 
 - Ship one oversized image to every device
 - Omit dimensions (causes layout shift)
 - Hand-generate a dozen variants when a CDN can transform on demand
-- Forget a fallback format for older browsers
+- List widths in `srcset` that nothing produces: a 404 candidate does not fall back to `src`
+- Default to `loading="lazy"` inside the shared `Image` atom
 - Use `<img>` for decoration that belongs in CSS
 
 ## Code Patterns
@@ -54,11 +56,11 @@ Images are typically 50–70% of total page weight and the most common cause of 
   alt="Mountain landscape at sunrise"
   width="1200"
   height="600"
-  loading="lazy"
+  fetchpriority="high"
 />
 ```
 
-`srcset` declares what widths exist; `sizes` tells the browser how wide the image will *render*, so it can choose before layout. Use `1x/2x/3x` descriptors instead for fixed-size art like logos.
+`srcset` declares what widths exist; `sizes` tells the browser how wide the image will *render*, so it can choose before layout. Without `sizes` it assumes `100vw`. A `loading="lazy"` image can say `sizes="auto, 320px"`. Use `1x/2x/3x` descriptors instead for fixed-size art like logos.
 
 ### Formats and Art Direction (`<picture>`)
 
@@ -67,7 +69,7 @@ Images are typically 50–70% of total page weight and the most common cause of 
   <!-- Smallest first: the browser takes the first type it supports -->
   <source type="image/avif" srcset="/hero-800.avif 800w, /hero-1200.avif 1200w" sizes="80vw" />
   <source type="image/webp" srcset="/hero-800.webp 800w, /hero-1200.webp 1200w" sizes="80vw" />
-  <img src="/hero-800.jpg" alt="Hero" width="1200" height="600" loading="lazy" />
+  <img src="/hero-800.jpg" alt="Mountain landscape at sunrise" width="1200" height="600" />
 </picture>
 ```
 
@@ -80,8 +82,8 @@ Add `media` to a `<source>` when the *crop* should change per breakpoint (square
 <img src="/hero.jpg" alt="Hero" width="1200" height="600"
      loading="eager" fetchpriority="high" />
 
-<!-- Or preload it from <head> -->
-<link rel="preload" as="image" href="/hero.jpg" />
+<!-- Drawn by JavaScript? Then preload it from <head> as well -->
+<link rel="preload" as="image" href="/hero.jpg" fetchpriority="high" />
 
 <!-- Below the fold: defer -->
 <img src="/card.jpg" alt="Card" width="800" height="600" loading="lazy" />
@@ -112,12 +114,13 @@ export default function Image(props) {
 }
 ```
 
-Because it passes everything through, the optimisation lives at the call site — pass `srcSet`, `sizes`, `width`, `height`, and `loading` as props. Keep the atom presentational (see the Atom skill); if you add generated `srcSet` logic, keep it a pure helper rather than fetching or reading state.
+The React and Vue atoms pass everything through, so the optimisation lives at the call site — pass `srcSet`, `sizes`, `width`, `height`, and `loading` as props. The Angular and Lit atoms pass only `src` and `alt`: declare any other attribute first. Stencil wraps `ion-img`, which always lazy-loads. Keep the atom presentational (see the Atom skill); if you add generated `srcSet` logic, keep it a pure helper rather than fetching or reading state.
 
 ### Progressive Loading (blur-up / LQIP)
 
 ```jsx
-// Show a tiny blurred placeholder, swap to the real image on load
+// Show a tiny blurred placeholder, swap to the real image on load.
+// Not for the LCP image: here the real file is requested only from JavaScript.
 function ProgressiveImage({ src, lqip, alt, width, height }) {
   const [current, setCurrent] = useState(lqip);
 
@@ -152,10 +155,10 @@ Frameworks with built-in image pipelines (e.g. `next/image` with `placeholder="b
 ## Quality Gates
 
 - [ ] Every image has `width`/`height` or `aspect-ratio`
-- [ ] `srcset`/`sizes` provided for content images
-- [ ] Modern format (AVIF/WebP) with a fallback
+- [ ] `srcset`/`sizes` provided for content images, and every file listed answers 200
+- [ ] Modern format (AVIF/WebP), with a fallback if older browsers are supported
 - [ ] Below-the-fold images use `loading="lazy"`
-- [ ] LCP image is eager with `fetchpriority="high"` or preloaded
+- [ ] LCP image is eager, has `fetchpriority="high"` and is found in the HTML (DevTools "LCP request discovery" passes)
 - [ ] Meaningful `alt` text (or `alt=""` when decorative)
 
 **Source**: `/docs/server/images.md`

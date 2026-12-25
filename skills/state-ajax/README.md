@@ -24,6 +24,7 @@ Or copy the [`state-ajax/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
+- `**/state/**/*.{js,ts}`
 - `**/api/**/*.{js,ts}`
 - `**/services/**/*.{js,ts}`
 - `**/store/**/*.{js,ts}`

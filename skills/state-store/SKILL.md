@@ -14,11 +14,11 @@ paths:
 
 ## What is a Store?
 
-A store is your application's single source of truth—a centralized JavaScript object where all state lives. Any component can access state without prop drilling, and updates follow predictable rules (dispatch action → reducer → new state).
+A store is your application's single source of truth—a centralized JavaScript object where all shared state lives. Any container can read it without prop drilling, and updates follow predictable rules (dispatch action → reducer → new state).
 
 ## Key Principles
 
-1. **Single Source of Truth**: One store for entire app. No scattered state across components. Every piece of data has one authoritative location.
+1. **Single Source of Truth**: One store per app in the browser, one per request on a server. Every piece of shared data has one authoritative location.
 
 2. **State is Read-Only**: Only way to change state is dispatching actions. No direct mutations. This enables time-travel debugging and predictability.
 
@@ -27,7 +27,9 @@ A store is your application's single source of truth—a centralized JavaScript 
 ## Best Practices
 
 ✅ **DO**:
-- Organize state by domain (users, products, ui)
+- Organize state by domain (users, products, ui), never by screen
+- Reuse the field names of existing slices (`isLoading`, `error`)
+- Return a fresh initial object from a function in stores that mutate state (Pinia)
 - Keep state normalized (avoid nested duplicates)
 - Use Redux Toolkit for less boilerplate
 - Initialize with meaningful default values
@@ -37,15 +39,15 @@ A store is your application's single source of truth—a centralized JavaScript 
 - Mutate state directly (always return new objects)
 - Store derived data (calculate with selectors)
 - Put non-serializable values (functions, classes) in store
-- Create multiple stores (one store rule)
+- Create a second store for a feature: add a slice (in Pinia, a `defineStore` under the one `createPinia()`)
 - Store local-only UI state globally (use local state)
 
 ## Code Patterns
 
 ### Redux Toolkit Store Setup
 
-```javascript
-// store/index.js
+```typescript
+// store/index.ts
 import { configureStore } from '@reduxjs/toolkit';
 import usersReducer from './usersSlice';
 import productsReducer from './productsSlice';
@@ -74,7 +76,7 @@ const todosSlice = createSlice({
   name: 'todos',
   initialState: {
     items: [],
-    loading: false,
+    isLoading: false,
     error: null
   },
   reducers: {
@@ -99,38 +101,39 @@ export default todosSlice.reducer;
 ### Provider Setup
 
 ```jsx
-// index.js
+// index.jsx
+import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { store } from './store';
 import App from './App';
 
-ReactDOM.render(
+createRoot(document.getElementById('root')).render(
   <Provider store={store}>
     <App />
-  </Provider>,
-  document.getElementById('root')
+  </Provider>
 );
 ```
 
 ### Typed Hooks
 
-```javascript
-// store/hooks.js
+```typescript
+// store/hooks.ts
 import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch, RootState } from './index';
 
-export const useAppDispatch = () => useDispatch<AppDispatch>();
-export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+export const useAppSelector = useSelector.withTypes<RootState>();
 ```
 
 ## State Shape Guidelines
 
 ```javascript
-// Good: Normalized, flat structure
+// Good: Normalized, flat structure (createEntityAdapter names these { ids, entities })
 {
   users: {
     byId: { '1': { id: '1', name: 'John' } },
     allIds: ['1'],
-    loading: false
+    isLoading: false
   },
   posts: {
     byId: { 'a': { id: 'a', authorId: '1', title: '...' } },
@@ -172,7 +175,8 @@ export default useStore;
 
 ## Quality Gates
 
-- [ ] Single store for application
+- [ ] Single store: a search for `createStore|configureStore|createPinia|provideStore|create(` finds one call, tests aside
+- [ ] A feature adds one root reducer key and leaves the store setup file unchanged
 - [ ] State organized by domain
 - [ ] No direct mutations
 - [ ] TypeScript types for state

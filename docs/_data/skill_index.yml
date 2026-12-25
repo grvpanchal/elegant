@@ -5,225 +5,225 @@
 - slug: server-api
   layer: server
   title: API
-  summary: API services are the bridge between your frontend and backend—your application's nervous system coordinating all data flow with consistency, error handling,…
+  summary: 'An API service is the one part of an app that knows how to talk to the backend: its URLs, field names, headers and errors.'
   doc: /server/api.html
 - slug: server-app-shell
   layer: server
   title: App Shell
-  summary: The App Shell model inverts traditional server-rendering by caching the application infrastructure (shell) on first visit and streaming only data on…
+  summary: 'The app shell is what every route shares and can draw before data arrives: the providers, the header and navigation, and the loading and error boundaries.'
   doc: /server/app-shell.html
 - slug: server-authentication
   layer: server
   title: Authentication
-  summary: Authentication in SPAs uses token-based systems (JWT) stored in memory or httpOnly cookies, where login returns an access token (short-lived, 15 min) and…
+  summary: Authentication proves who is making a request; authorisation decides what that person may do, and both answers belong to the server.
   doc: /server/authentication.html
 - slug: server-container
   layer: server
   title: Container
-  summary: Container components are smart wrappers that handle data and logic, while presentational components are dumb renderers that handle UI.
+  summary: 'A container connects one section of the interface to the store: it selects the data, turns events into actions, and draws nothing itself.'
   doc: /server/container.html
 - slug: server-forms
   layer: server
   title: Forms
-  summary: Controlled components in React mean form inputs are driven by React state (value={email} + onChange={e => setEmail(e.target.value)}), making React the single…
+  summary: 'A form is a contract between the user, the browser and the server: which fields exist, which values are allowed, and how each mistake is reported.'
   doc: /server/forms.html
 - slug: server-images
   layer: server
   title: Images
-  summary: Modern image optimization combines responsive images (<picture> + srcset), lazy loading (loading="lazy"), next-gen formats (WebP/AVIF with JPEG fallback), and…
+  summary: 'An image on a web page is a separate file, fetched and placed by what its tag says about it: its shape, its slot, its urgency and its meaning.'
   doc: /server/images.html
 - slug: server-index-file
   layer: server
   title: Index file
-  summary: The index file is the entry point contract between servers and applications—when you visit example.com/folder, the server automatically looks for…
+  summary: The index file is the HTML document that tells the browser how to read, name and start your app before any of your code runs.
   doc: /server/index-file.html
 - slug: server-links
   layer: server
   title: Links
-  summary: Links are the fundamental building blocks of the web—navigation between resources that transforms isolated documents into an interconnected information network.
+  summary: A link is an a element with a real address in its href, so a person, a browser or a crawler can follow it without running your click handler.
   doc: /server/links.html
 - slug: server-localization
   layer: server
   title: Localization
-  summary: Localization (i18n/L10n) in frontend applications extends beyond translating strings—it requires internationalization architecture supporting dynamic language…
+  summary: Localisation keeps everything that changes with language or region, such as words, plurals, dates and direction, as data outside your components.
   doc: /server/localization.html
 - slug: server-mfe
   layer: server
   title: Micro Frontend
-  summary: Micro-frontends extend microservices architecture to the UI layer, decomposing monolithic frontends into independently deployable, framework-agnostic modules…
+  summary: A micro frontend is a part of a web app that one team builds, releases and rolls back without waiting for any other team.
   doc: /server/mfe.html
 - slug: server-page
   layer: server
   title: Page
-  summary: Pages are the concrete instances of templates filled with real content—they're where abstract layout patterns meet actual data to create what users see and…
+  summary: 'A page is the component behind one URL: it picks a template, puts a container in each region and gives the document its title.'
   doc: /server/page.html
 - slug: server-protocol
   layer: server
   title: Protocol
-  summary: Protocols define the rules of conversation between clients and servers, and the single most important shift in the modern web is HTTP to HTTPS.
+  summary: 'A protocol is the contract between two systems: what one may send, what the other answers, and what the software in between may do with both.'
   doc: /server/protocol.html
 - slug: server-proxy
   layer: server
   title: Proxy
-  summary: A proxy server acts as an intermediary between your frontend and backend, solving the fundamental CORS (Cross-Origin Resource Sharing) problem in development:…
+  summary: A proxy is a server on your own origin that takes a request from the browser and forwards it to the service that can answer it.
   doc: /server/proxy.html
 - slug: server-pwa
   layer: server
   title: Progressive Web App
-  summary: Progressive Web Apps turn ordinary websites into installable, offline-capable, push-notifying apps — without an app store.
+  summary: A Progressive Web App (PWA) is a website that can be installed like an app, and that can use a service worker to keep working without a network.
   doc: /server/pwa.html
 - slug: server-router
   layer: server
   title: Router
-  summary: Client-side routers enable Single Page Applications (SPAs) to navigate without full page reloads by intercepting link clicks and updating the URL using the…
+  summary: A router matches the address in the browser against a table of routes and draws the page that belongs to it, without loading a new document.
   doc: /server/router.html
 - slug: server-seo
   layer: server
   title: Search Engine Optimization
-  summary: SEO for frontend applications centers on making JavaScript-rendered content discoverable and crawlable by search engines through server-side rendering,…
+  summary: Search engine optimisation, for a frontend, is making sure every URL answers a crawler with the right status code, HTML and metadata before any script runs.
   doc: /server/seo.html
 - slug: server-session
   layer: server
   title: Session
-  summary: Session management balances stateless authentication (JWTs for API authorization) with stateful user experience (preferences, cart, form drafts surviving…
+  summary: A session is the server's memory of who you are between requests, found again through an id that the browser sends each time.
   doc: /server/session.html
 - slug: server-ssg
   layer: server
   title: Static Site Generation
-  summary: Static Site Generation (SSG) pre-renders pages at build time into HTML files served instantly from CDNs, delivering blazing-fast page loads (50-100ms vs…
+  summary: Static site generation (SSG) renders a page once, when the site is built, and gives the same HTML file to everyone who asks for it.
   doc: /server/ssg.html
 - slug: server-ssr
   layer: server
   title: Server Side Rendering
-  summary: Server-Side Rendering (SSR) transforms your application from a blank page that loads slowly into a fully-rendered HTML document delivered instantly from the…
+  summary: Server-side rendering runs your components on the server for each request and sends finished HTML, which the same components then take over in the browser.
   doc: /server/ssr.html
 - slug: server-widget
   layer: server
   title: Widget
-  summary: Widgets solve the distribution problem by packaging functionality into an embeddable snippet that loads asynchronously, renders in an isolated context (iframe…
+  summary: A widget is a self-contained feature that runs inside a page you do not own, and its attributes, events and URL are the contract with that page.
   doc: /server/widget.html
 - slug: state-actions
   layer: state
   title: Actions
-  summary: Actions are the "events" in your application's event-driven architecture—they don't tell the state how to change, they simply announce "user clicked login…
+  summary: 'An action is a plain object that says what happened in the app: a type that names the event, plus the data that belongs to it.'
   doc: /state/actions.html
 - slug: state-ajax
   layer: state
   title: AJAX
-  summary: AJAX in a state-managed app is plumbing, not policy.
+  summary: 'AJAX is any HTTP request a page makes without navigating, and in the state layer each one is a lifecycle: it starts, then it succeeds, fails or is cancelled.'
   doc: /state/ajax.html
 - slug: state-crud
   layer: state
   title: CRUD
-  summary: 'A CRUD action name has two axes: the verb (what the user wants) and the lifecycle phase (where in the round-trip we are).'
+  summary: CRUD is the set of four operations (create, read, update, delete) that a state slice repeats for every kind of record it keeps.
   doc: /state/crud.html
 - slug: state-middleware
   layer: state
   title: Middleware
-  summary: Middleware is Redux's "plugin system"—it intercepts every action between dispatch and reducer, enabling async operations (API calls), logging, crash…
+  summary: Middleware is code inside the store that every dispatched action passes through before it reaches a reducer, whichever feature sent it.
   doc: /state/middleware.html
 - slug: state-operations
   layer: state
   title: Operations
-  summary: Reducers are the what; operations are the how.
+  summary: 'An operation is the async function that does the work an action asks for: it calls the API, then dispatches one success or one error.'
   doc: /state/operations.html
 - slug: state-reducer
   layer: state
   title: Reducers
-  summary: Reducers transform Redux from "just another state container" into a predictable state machine—every state transition is a pure function, meaning given the…
+  summary: A reducer is a pure function that takes the current state and an action, and returns the next state.
   doc: /state/reducer.html
 - slug: state-selectors
   layer: state
   title: Selectors
-  summary: Selectors are the "computed properties" of Redux—they transform raw state into the exact shape your components need, and memoization ensures expensive…
+  summary: A selector is a function that takes the state and returns what a component needs, so the component never has to know how that state is shaped.
   doc: /state/selectors.html
 - slug: state-state
   layer: state
   title: State Basics
-  summary: State is the memory of your application—every piece of data that changes over time, from user inputs to API responses to UI toggles.
+  summary: 'State is any value that can change while the app runs, and each one needs a single owner: a component, the URL, the store or the server.'
   doc: /state/state.html
 - slug: state-store
   layer: state
   title: Store
-  summary: A store is your application's single source of truth—a centralized state container that every component can access without prop drilling, ensuring consistent…
+  summary: A store is the single place that holds an application's shared state, with one way to read it and one way to change it.
   doc: /state/store.html
 - slug: ui-accessibility
   layer: ui
   title: Accessibility
-  summary: Accessibility (a11y) isn't an "add-on" feature—it's fundamental architecture.
+  summary: 'Accessibility means people can use your interface with whatever they have: a keyboard, a screen reader, zoomed text, voice control or a mouse.'
   doc: /ui/accessibility.html
 - slug: ui-atom
   layer: ui
   title: Atom
-  summary: Atoms are the fundamental building blocks of your UI system—think of them as LEGO bricks that do one thing exceptionally well.
+  summary: An atom is a component with one purpose that draws itself from props and imports nothing from the layers above it.
   doc: /ui/atom.html
 - slug: ui-atomic-design
   layer: ui
   title: Atomic Design
-  summary: Atomic Design isn't a step-by-step process ("first make all atoms, then molecules...")—it's a mental model for thinking about UI hierarchy.
+  summary: 'Atomic design sorts an interface into five levels: atoms, molecules, organisms, templates and pages, each built from smaller ones.'
   doc: /ui/atomic-design.html
 - slug: ui-attributes
   layer: ui
   title: Attributes
-  summary: Attributes are the "settings panel" for HTML elements—they don't change what an element is (a button is still a button), but they configure how it behaves,…
+  summary: An attribute is a name and a string written on an element's tag, where the browser, CSS, assistive technology and tests can all read it.
   doc: /ui/attributes.html
 - slug: ui-component
   layer: ui
   title: Component
-  summary: Components are the fundamental building blocks of modern web applications—self-contained, reusable pieces of UI that encapsulate structure (HTML), styling…
+  summary: A component is a named piece of UI with a public contract, props in and events out, and private markup, styles and state behind it.
   doc: /ui/component.html
 - slug: ui-dom
   layer: ui
   title: DOM
-  summary: The DOM is the "living blueprint" of your webpage—it's not the HTML file you wrote, but the browser's in-memory tree structure built from that HTML, and it…
+  summary: 'The DOM is the browser''s live tree of the page, and in a component app it is output: state decides what it holds and the framework writes it.'
   doc: /ui/dom.html
 - slug: ui-element
   layer: ui
   title: Element
-  summary: 'Understanding the distinction between elements, components, and DOM nodes is crucial: a component is a blueprint (function or class), an element is a…'
+  summary: An element is a single tagged node in a page, and its tag decides the role, focus and keyboard behaviour it has before any of your code runs.
   doc: /ui/element.html
 - slug: ui-events
   layer: ui
   title: Events
-  summary: Events are the browser's way of saying "something happened" — not just clicks, but scrolls, hovers, form submissions, page loads, network responses,…
+  summary: An event is a message that something happened, sent upward by an element or a component that does not decide what the news means.
   doc: /ui/events.html
 - slug: ui-molecule
   layer: ui
   title: Molecule
-  summary: Molecules are where atoms come together to form functional UI patterns—think of a search bar (input + button + icon) or a form field (label + input + error…
+  summary: A molecule is a small group of atoms wired together to do one job, such as a search box, a form field or a form that adds a todo.
   doc: /ui/molecule.html
 - slug: ui-organism
   layer: ui
   title: Organism
-  summary: Organisms are where your UI becomes truly functional—they're complex components that combine molecules and atoms into cohesive interface sections like…
+  summary: An organism is a complete section of the screen, such as a header or a todo list, that draws every state it can be in from props.
   doc: /ui/organism.html
 - slug: ui-props
   layer: ui
   title: Props
-  summary: Props are the contract between a component and its users—they define what data a component accepts, how it behaves, and how it communicates back to parent…
+  summary: Props are the values and callbacks a component accepts from its parent, written as a list that both sides have to agree on.
   doc: /ui/props.html
 - slug: ui-rwd
   layer: ui
   title: Responsive Web Design
-  summary: Responsive Web Design isn't about making separate mobile and desktop sites—it's about building one flexible site that adapts to any screen size.
+  summary: Responsive web design means one set of markup and styles that stays usable at any width, with no version per device.
   doc: /ui/rwd.html
 - slug: ui-skeleton
   layer: ui
   title: Skeleton
-  summary: Skeleton screens transform the psychological experience of waiting—instead of staring at blank screens or generic spinners while content loads, users see a…
+  summary: A skeleton is a placeholder drawn where content is still loading, taking the same space the content will take.
   doc: /ui/skeleton.html
 - slug: ui-story
   layer: ui
   title: Story
-  summary: A Storybook story is a component development snapshot—capturing one specific visual state with precise props and data.
+  summary: A story is a named export that renders one component in one state, from fixed inputs and with no application around it.
   doc: /ui/story.html
 - slug: ui-template
   layer: ui
   title: Template
-  summary: Templates are the IKEA shelf; pages fill it with books.
+  summary: A template is a layout component that fixes a page's regions and their order, and leaves each region empty for the page to fill.
   doc: /ui/template.html
 - slug: ui-theme
   layer: ui
   title: Theme
-  summary: Themes are systematic design languages implemented through CSS—not just colors, but comprehensive design token systems covering typography, spacing, shadows,…
+  summary: A theme is the one file that gives your design values names, so components write var(--color-primary) and never the colour itself.
   doc: /ui/theme.html

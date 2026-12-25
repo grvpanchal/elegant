@@ -2,35 +2,51 @@
 title: Atom
 layout: doc
 slug: atom
+reviewed: 2026-12-24
 ---
 
 # Atom
 
-> - A single purpose component
-> - Deliver display or interactiveness with single action
-> - Foundation of reusable UI systems
+> - One component, one purpose, drawn from props
+> - The bottom of the import graph: an atom never reaches up
+> - The smallest unit you can hand an agent with its whole contract in view
 
 ## Key Insight
 
-Atoms are the fundamental building blocks of your UI system—think of them as LEGO bricks that do one thing exceptionally well. By keeping atoms focused on a single responsibility (displaying text, capturing input, showing an icon), you create highly reusable components that compose effortlessly into complex interfaces while maintaining consistency across your entire application.
+An atom is a component with one purpose that draws itself from props and imports nothing from the layers above it. A button, an input and a loader are atoms. The size matters less than the direction of the arrows: molecules, organisms and containers may depend on an atom, and an atom may depend on none of them. That one rule is why you can change how every button looks in a single file.
+
+It is also why an atom is the safest thing to delegate to an agent. Everything needed to write it correctly fits in four short files, and everything that could go wrong shows up in its import list.
 
 ## Detailed Description
 
-In the context of [Atomic Design](atomic-design.html), atoms represent the smallest functional units of your user interface. Just as chemical atoms combine to form molecules, UI atoms combine to create more complex components. An atom should encapsulate a single piece of functionality or presentation—a button, an input field, a label, or an icon—nothing more.
+In [Atomic Design](atomic-design.html), atoms are the level that cannot be divided without losing its use. Split a button into a border and a label and neither part does a job. Keep it whole and it does exactly one.
 
-The power of atoms lies in their simplicity and reusability. When you build an atom, you're establishing a contract: this component does one thing, accepts specific props, and behaves predictably. This predictability is crucial for the Universal Frontend Architecture approach, where components must work seamlessly across different frameworks and contexts. A well-designed atom can be used hundreds of times throughout your application without modification.
+### Where the boundary sits
 
-Atoms serve as the foundation for your design system, enforcing visual and functional consistency. When your Button atom defines padding, font size, and hover states, every button across your application inherits these properties automatically. This centralization eliminates the "slightly different button" problem that plagues many codebases and makes design updates as simple as modifying a single file.
+In every Elegant template an atom lives in `src/ui/atoms/<Name>/`. What it may touch is fixed:
 
-From a performance perspective, atoms are inherently optimizable. Because they're small and focused, they're easy to memoize, lazy-load, and tree-shake. Framework-specific optimizations like React.memo or Vue's functional components work best with simple, pure components—exactly what atoms should be.
+- **It may use** its own stylesheet, the theme's custom properties, small helpers from `src/utils`, and other atoms for a part of its own drawing. `Button` shows a `Loader` while it waits. `IconButton` is a `Button` around an `Image`.
+- **It may not use** anything from `src/state`, `src/containers`, `ui/molecules` or `ui/organisms`. It does not fetch, dispatch or select.
 
-In the Universal Frontend Architecture, atoms bridge the gap between design and implementation. They translate design tokens (colors, spacing, typography) into interactive components, creating a shared vocabulary between designers and developers. This alignment accelerates development and ensures design fidelity across all user touchpoints.
+You will often read that an atom must never contain another atom. The templates do not follow that, and the useful test is different: does the component still have one purpose? A button with a spinner is still a button. A label, an input and an error message together are a form field, which is a [molecule](molecule.html).
+
+### Props are the whole contract
+
+An atom has two channels. [Props](props.html) bring in what to draw, and [events](events.html) report what happened. Because there is no third channel, you can read an atom's behaviour from its signature. The caller decides what a click means, and the atom only says that one happened.
+
+Small display state is fine. An `Alert` that hides itself after its close button is pressed keeps a boolean, and nothing outside needs to know. State that another component reads is a different matter: it belongs in a [container](../server/container.html) or the [store](../state/store.html).
+
+### Why this matters more when an agent types the code
+
+An agent copies the pattern nearest to hand. Ask it for "a button that activates a user" in a repository with no visible atom rule, and the shortest correct answer puts the `fetch` inside the button. It works, it demos well, and it can never be used for anything else. Do that twenty times and the bottom layer of your interface knows about twenty endpoints.
+
+The boundary is what you supply. The rest, meaning the markup, the class names and the test, is typing.
 
 ## Code Examples
 
 ### Basic Example: Button Atom across frameworks
 
-Here's the same single-purpose Button atom pulled directly from each `chota-*` template. The shape is intentionally identical across all four: one prop-driven button that swaps to a `Loader` while `isLoading` is true, and emits a click otherwise. Compare how each framework expresses the same pattern.
+The same button from four of the templates. It draws its children, swaps to a `Loader` while `isLoading` is true, and reports a click.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
@@ -57,7 +73,7 @@ export default function Button(props) {
 Angular
 ```ts
 // templates/chota-angular-ngrx/src/ui/atoms/Button/Button.component.ts
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, HostBinding } from '@angular/core';
 import LoaderComponent from '../Loader/Loader.component';
 
 @Component({
@@ -70,7 +86,19 @@ import LoaderComponent from '../Loader/Loader.component';
 export default class ButtonComponent {
   @Input() isLoading = false;
   @Input() classes?: string;
-  @Input() type = '';
+
+  @HostBinding('attr.type')
+  externalType: string | null = '';
+
+  @Input()
+  set type(value: string) {
+    this._type = value;
+    this.externalType = null;
+  }
+  get type() {
+    return this._type;
+  }
+  private _type = '';
 
   get computedClasses() {
     return this.isLoading ? `${this.classes} loading-button` : this.classes;
@@ -153,140 +181,148 @@ export default function Button(props) {
 
 {::nomarkdown}</div>{:/}
 
-A few things worth comparing across the tabs:
+Read the import lists before the bodies. Each file reaches for its `Loader`, its stylesheet and, in the web component, two helpers from `utils`. None of them mentions a store or an endpoint. For children and clicks, the frameworks differ only in spelling:
 
-- **Children projection.** React uses `{props.children}`, Angular uses `<ng-content>`, Vue and Web Components both use `<slot>` — three spellings of the same idea across four frameworks.
-- **Event shape.** React passes `onClick` through as a plain prop. Angular exposes an `@Output() EventEmitter`. Vue emits `'onClick'` via `$emit`. The Lit-based WC uses a tiny `emit(this, "onClick", props)` helper wrapping `CustomEvent`.
-- **Styling.** Every template co-locates `Button.style.css` next to the component; Angular and Vue scope it, React imports it side-effect style, WC injects via `useComputedStyles`.
+- **Children.** `{props.children}` in React, `<ng-content>` in Angular, `<slot>` in Vue and in web components.
+- **Click.** A plain prop in React, an `@Output()` in Angular, `$emit` in Vue, and a `CustomEvent` sent by the `emit` helper in Lit.
 
-### Advanced Example: Icon Atom with a Path Lookup Table
+### Advanced Example: IconButton, an atom built from atoms
 
-A small icon atom showing how a single component can render any one of N variants from a static lookup, while keeping the prop surface tiny:
+`IconButton` adds one decision to `Button`: which icon to draw, in a colour that suits the theme.
 
 ```jsx
-// Icon.js
+// templates/chota-react-redux/src/ui/atoms/IconButton/IconButton.component.jsx
+import { useAtomicContext } from "../../../utils/providers/AtomicProvider";
+import { iconSrc } from "../../../utils/icons";
+import Button from "../Button/Button.component";
+import Image from "../Image/Image.component";
 
-import React from "react";
-
-const ICON_PATHS = {
-  search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
-  user: "M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z",
-  close: "M6 18L18 6M6 6l12 12",
-  check: "M5 13l4 4L19 7"
-};
-
-const Icon = ({
-  name,
-  size = 24,
-  color = "currentColor",
-  className = "",
-  ariaLabel
-}) => {
-  const pathData = ICON_PATHS[name];
-
-  if (!pathData) {
-    console.warn(`Icon "${name}" not found`);
-    return null;
-  }
-
+export default function IconButton({
+  iconName,
+  alt,
+  variant,
+  size,
+  color,
+  onClick,
+  ...props
+}) {
+  const { theme } = useAtomicContext();
+  const themeColor = theme === "dark" ? "ffffff" : "";
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`icon ${className}`}
-      role="img"
-      aria-label={ariaLabel || `${name} icon`}
+    <Button
+      className={`button icon-only ${variant}`}
+      data-value={props["data-value"]}
+      data-testid={props["data-testid"]}
+      onClick={onClick}
     >
-      <path d={pathData} />
-    </svg>
-  );
-};
-
-export default Icon;
-```
-
-Usage demonstrating composition:
-
-```jsx
-// SearchButton.js (Molecule composed of atoms)
-
-import React from "react";
-import Button from "./Button";
-import Icon from "./Icon";
-
-const SearchButton = ({ onClick }) => {
-  return (
-    <Button onClick={onClick} label="">
-      <Icon name="search" size={20} ariaLabel="Search" />
-      <span>Search</span>
+      <Image
+        alt={alt}
+        src={iconSrc(iconName, size, color ? color : themeColor)}
+      />
     </Button>
   );
-};
+}
 ```
+
+Copy one thing from here: `alt` is passed on to the image, because the icon is the button's only content and that text becomes its accessible name.
+
+Reading the theme is an exception, not a pattern. A custom property cannot reach inside an `<img>`, so this atom has to ask which theme is on. It asks a provider in `utils` and never learns that the answer is kept in Redux. Wherever CSS can reach, take colours from the [theme](theme.html) instead.
+
+## Context Engineering
+
+An atom needs very little context, and that is a property you can protect. If an agent has to open a container to write a button, the boundary has already gone.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/ui/atoms/Button/` (component, style, story, test) | One finished sibling settles naming, file layout and prop style better than a page of rules |
+| `src/ui/theme.css` | The custom properties it must use in place of hex values |
+| [`ui-atom`](/skills/ui-atom/SKILL.md) skill | The boundary itself, loaded only when a file under `ui/atoms/` is open |
+| The props and events you want, written out | The only part of the task that is not already in the repository |
+
+**Leave out** the store, the API client and the screen the atom will appear on. Given the screen, an agent will shape the atom to fit it, and you get `ActivateUserButton` where you needed `Button`.
+
+### A rule worth writing down
+
+```markdown
+## Atoms (src/ui/atoms)
+- One purpose per atom. Props in, events out, no other channel.
+- Never import from state/, containers/, molecules/ or organisms/.
+- Colours and fonts come from theme.css custom properties.
+- Use the native element: button, input, a. Never a div with onClick.
+- Name props after the native attribute: onClick, onChange, value, disabled.
+- Ship the component, style, story and test together. Copy Button/.
+```
+
+### How to check the result
+
+- **Imports.** This prints nothing in a healthy template. One line is a failed review:
+
+  ```bash
+  grep -rnE "(state|containers|molecules|organisms)/" src/ui/atoms \
+    --include='*.component.*' --exclude='*.spec.*'
+  ```
+
+- **Hard-coded colour.** `grep -rnE "#[0-9a-fA-F]{3,8}|hsl|rgb" src/ui/atoms --include='*.style.*'` prints one line in `chota-react-redux`. After the change it should print no extra lines.
+- **Size.** The longest atoms in the templates are about 60 lines. At 100, ask which second purpose has moved in.
+- **Isolation.** The story renders with nothing but props, and maybe the theme provider. If it needs a mock store, it is not an atom.
 
 ## Common Mistakes
 
-### 1. Making Atoms Too Complex
-**Mistake:** Adding business logic, API calls, or state management to atom components.
+### 1. Letting an atom do the work it reports
+**Mistake:** Putting the request inside the button because the task mentioned both.
 
 ```jsx
-// ❌ BAD: Atom with too much responsibility
+// ❌ BAD: one endpoint is now part of the button
 const Button = ({ userId }) => {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
     setLoading(true);
-    await fetch(`/api/users/${userId}/activate`);
+    await fetch(`/api/users/${userId}/activate`, { method: "POST" });
     setLoading(false);
   };
 
-  return <button onClick={handleClick}>{loading ? 'Loading...' : 'Activate'}</button>;
+  return <button onClick={handleClick}>{loading ? "Loading..." : "Activate"}</button>;
 };
 ```
 
 ```jsx
-// ✅ GOOD: Atom focused on presentation
-const Button = ({ onClick, label, loading = false, disabled = false }) => {
-  return (
-    <button onClick={onClick} disabled={disabled || loading}>
-      {loading ? 'Loading...' : label}
-    </button>
-  );
-};
+// ✅ GOOD: the atom reports the click, the container decides what it means
+const Button = ({ onClick, isLoading = false, children }) => (
+  <button type="button" onClick={onClick} disabled={isLoading}>
+    {isLoading ? <Loader /> : children}
+  </button>
+);
 ```
 
-**Why it matters:** Complex atoms become difficult to reuse, test, and maintain. Keep business logic in [containers](../server/container.html) or parent components.
+**Why it matters:** The first button works in one place. This is the most common way generated code crosses the boundary, because it is the shortest path to a working demo. Move the request to a [container](../server/container.html) and the same button serves every screen.
 
-### 2. Inconsistent Prop Interfaces
-**Mistake:** Using different prop names or patterns for similar atoms.
+### 2. A new spelling for the same prop
+**Mistake:** Each atom gets the names that sounded right on the day it was written.
 
 ```jsx
-// ❌ BAD: Inconsistent naming
+// ❌ BAD: three atoms, three ways to say "it changed"
 const Button = ({ clickHandler, text }) => { /* ... */ };
 const Input = ({ onChange, value }) => { /* ... */ };
-const Checkbox = ({ onUpdate, checked }) => { /* ... */ };
+const Checkbox = ({ onUpdate, isOn }) => { /* ... */ };
 ```
 
 ```jsx
-// ✅ GOOD: Consistent prop patterns
-const Button = ({ onClick, label, ...props }) => { /* ... */ };
+// ✅ GOOD: the native names, everywhere
+const Button = ({ onClick, children, ...props }) => { /* ... */ };
 const Input = ({ onChange, value, ...props }) => { /* ... */ };
 const Checkbox = ({ onChange, checked, ...props }) => { /* ... */ };
 ```
 
-**Why it matters:** Consistent interfaces reduce cognitive load and make atoms predictable across your codebase.
+**Why it matters:** Each generated atom becomes an example for the next one. Mixed names teach the agent that any name will do, and callers have to look every atom up. Native names need no explanation, for a person or a model.
 
-### 3. Ignoring Accessibility
-**Mistake:** Building atoms without ARIA labels, keyboard support, or semantic HTML.
+### 3. A div that looks like a button
+**Mistake:** Building the control from a generic element because it looks the same on screen.
 
 ```jsx
-// ❌ BAD: Not accessible
+// ❌ BAD: no focus, no Enter or Space, no role, no name
 const IconButton = ({ onClick, icon }) => (
   <div onClick={onClick}>
     <Icon name={icon} />
@@ -295,56 +331,53 @@ const IconButton = ({ onClick, icon }) => (
 ```
 
 ```jsx
-// ✅ GOOD: Accessible implementation
-const IconButton = ({ onClick, icon, ariaLabel }) => (
-  <button
-    onClick={onClick}
-    aria-label={ariaLabel}
-    type="button"
-  >
+// ✅ GOOD: the browser does the work
+const IconButton = ({ onClick, icon, label }) => (
+  <button type="button" onClick={onClick} aria-label={label}>
     <Icon name={icon} aria-hidden="true" />
   </button>
 );
 ```
 
-**Why it matters:** Atoms are used throughout your application. Accessibility issues in atoms multiply across every instance.
+**Why it matters:** A mouse cannot tell these two apart, so the bad version passes a demo. A keyboard or a screen reader finds it at once, on every screen that uses the atom. See [Accessibility](accessibility.html).
 
 ## Quick Quiz
 
 {% include quiz.html id="atom-1"
-   question="What is the primary characteristic that defines a component as an 'atom' in Atomic Design?"
-   options="A|It manages its own global state;;B|It always wraps at least three child elements;;C|It has a single responsibility and cannot be broken down into smaller functional components;;D|It fetches its own data from an API"
+   question="Which statement decides whether a component is an atom?"
+   options="A|It is under 20 lines long;;B|It never renders another component;;C|It has one purpose, draws from props and imports nothing from the layers above it;;D|It is used on more than one page"
    correct="C"
-   explanation="Atoms are the smallest functional units of a UI — a button, an input, an icon. Keeping the responsibility single-purpose is what makes them reusable across contexts." %}
+   explanation="Purpose and dependency direction decide it. Button renders a Loader and is still an atom. Length and reuse are useful signals, but they do not define the level." %}
 
 {% include quiz.html id="atom-2"
-   question="Should an atom component contain API calls and business logic to make it self-sufficient?"
-   options="A|Yes — self-sufficient atoms are easier to drop into any page;;B|No — atoms should be purely presentational and receive data via props"
+   question="You ask an agent for a button that deletes a todo. Where should the delete request end up?"
+   options="A|In the button, so that it is self-contained;;B|In the container that renders the button;;C|In a hook that the button imports, so that its markup stays clean"
    correct="B"
-   explanation="Business logic, API calls, and state management belong in containers or higher-level components. A button that makes an API call can only be used in one specific scenario; a pure atom can be used anywhere." %}
+   explanation="The atom reports a click. The container knows which todo it was and what deleting means. A button that sends its own request can only ever do that one job." %}
 
 {% include quiz.html id="atom-3"
-   question="Which of these is a well-designed atom?"
-   options="A|A LoginForm with email input, password input, and a submit button;;B|A TextInput that accepts `value` and `onChange` props;;C|A UserProfile that displays avatar, name, and bio"
-   correct="B"
-   explanation="A is a molecule/organism (combines multiple atoms + business logic). C is a molecule (several display elements bound to a specific data shape). B — a single-purpose text input with a simple interface — is the atom." %}
+   question="Which file adds the least when an agent writes a new Badge atom?"
+   options="A|<code>src/ui/atoms/Button/Button.component.jsx</code>;;B|<code>src/ui/theme.css</code>;;C|<code>src/state/todo/todo.reducer.js</code>;;D|The ui-atom skill"
+   correct="C"
+   explanation="An atom never touches the store, so the reducer only spends context and suggests a dependency that must not exist. The sibling, the tokens and the skill each settle a real question." %}
 
 {% include quiz.html id="atom-4"
-   question="What's the main benefit of wrapping a native HTML element in an atom component instead of using it directly?"
-   options="A|It is required by React 19;;B|It hides implementation details so callers can't misuse it;;C|It centralises styling, accessibility, and design-token usage so every instance stays consistent;;D|It makes the bundle smaller"
-   correct="C"
-   explanation="Atom components give you one place to set padding, colors, ARIA attributes, and hover states so that every button/input/icon in the app inherits them automatically — the 'slightly different button everywhere' problem goes away." %}
+   question="A generated atom looks right in Storybook. Which check most directly shows that the boundary held?"
+   options="A|A screenshot in light and dark themes;;B|A search of its imports for state/, containers/, molecules/ and organisms/;;C|The number of props it accepts;;D|Whether the code is formatted"
+   correct="B"
+   explanation="The boundary is about dependencies, and dependencies are written at the top of the file. A screenshot shows how it looks and says nothing about what it reaches for." %}
 
 {% include quiz.html id="atom-5"
-   question="How should an atom handle visual variants like `primary`, `secondary`, `danger`?"
-   options="A|Duplicate the atom per theme and import the right one per route;;B|Expose a `variant` prop on a single atom and switch classNames/styles based on it;;C|Create separate `PrimaryButton`, `SecondaryButton`, `DangerButton` components"
-   correct="B"
-   explanation="A single atom with a `variant` prop scales from 2 variants to 20 without proliferating files. Only split into separate components when the *behavior* (not just styling) differs significantly." %}
+   question="How should an atom offer primary, secondary and danger looks?"
+   options="A|One atom with a variant prop;;B|Three components, one per look;;C|One atom with a prop for each colour"
+   correct="A"
+   explanation="A look is a value, so it is a prop. Make a second component only when the behaviour differs. Three near-identical files also give an agent three patterns to choose from." %}
 
 ## References
 
-- [Atoms — Atomic Design (Brad Frost)](https://atomicdesign.bradfrost.com/chapter-2/#atoms)
-- [Atomic Design overview](atomic-design.html) — where atoms sit relative to molecules, organisms, and templates
-- [Molecule](molecule.html) — the next composition layer up, where atoms start combining
-- [Container](../server/container.html) — where the business logic and data-fetching that atoms must *not* contain actually lives
-- [React.memo](https://react.dev/reference/react/memo) and [Vue functional components](https://vuejs.org/guide/extras/render-function.html#functional-components) — framework-level optimizations that pair naturally with pure atoms
+- [Atomic Design, chapter 2: Atoms](https://atomicdesign.bradfrost.com/chapter-2/#atoms), Brad Frost
+- [Agentic Design Systems in 2026](https://bradfrost.com/blog/post/agentic-design-systems-in-2026/), Brad Frost, December 2025: why agents should be limited to a design system's own components
+- [Context Engineering for Coding Agents](https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html), Birgitta Böckeler, February 2026: rules, skills and keeping context small
+- [Keeping Components Pure](https://react.dev/learn/keeping-components-pure), React documentation
+- [AI cannot hold your architecture, so you have to](/blog/ai-cannot-hold-your-architecture.html): the argument behind these checks
+- [Molecule](molecule.html): the next level up, where atoms start to combine

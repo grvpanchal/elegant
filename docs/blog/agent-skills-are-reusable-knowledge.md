@@ -51,7 +51,7 @@ description: Build a presentational atom to our conventions.
 triggers: [atom, button, input, presentational component]
 ---
 Atoms live in src/ui/atoms/, take props, render only.
-They must NOT fetch, import the store, or hold state.
+They must NOT fetch or import the store. Local state is for display only.
 Use design tokens (var(--space-md)), never raw values.
 ```
 
@@ -69,7 +69,7 @@ they were followed":
 // the skill's eval — does an atom built under it obey the boundary?
 test("author-atom output is a pure atom", () => {
   const src = read(generatedPath);
-  expect(src).not.toMatch(/useSelector|fetch\(|useState/);   // the skill's rules, checked
+  expect(src).not.toMatch(/useSelector|fetch\(/);   // the skill's rules, checked
   expect(src).not.toMatch(/#[0-9a-f]{3,6}/i);                // tokens, not raw colours
 });
 ```

@@ -1,23 +1,23 @@
 ---
 name: server-container
-description: Container/presentational component split — "smart" containers connect to the store, fetch data, and orchestrate loading/error/empty states; "dumb" children just render props. Use when extracting data logic from views, introducing custom hooks, or reviewing `*Container` components.
+description: Container/presentational component split — "smart" containers select from the store, turn events into actions, and trigger the first load; "dumb" organisms render the props, including loading/error/empty states. Use when extracting data logic from views, introducing custom hooks, or reviewing `*Container` components.
 when_to_use: Splitting a component into container + presentational pair; connecting a view to Redux/NgRx/Pinia; extracting reusable data logic into a custom hook; reviewing whether a presentational component accidentally imports store code.
 paths:
-  - "**/containers/**/*.{jsx,tsx,vue}"
-  - "**/*Container*.{jsx,tsx,vue}"
+  - "**/containers/**/*.{js,jsx,ts,tsx,vue}"
+  - "**/*Container*.{js,jsx,ts,tsx,vue}"
 ---
 
 # Container
 
 ## What is a Container Component?
 
-Containers are "smart" components that handle data fetching, state management, and business logic. They wrap "dumb" presentational components, connecting them to data sources (Redux, APIs).
+A container connects one organism to the store: it selects the data, turns events into actions, and draws nothing itself. Rules live in reducers and operations, and requests live in operations.
 
 ## Key Principles
 
-1. **Smart vs Dumb Separation**: Containers know about Redux, API calls, business logic. Presentational components only know about props and rendering.
+1. **Smart vs Dumb Separation**: Containers know the selectors and actions of the store. Presentational components only know about props and rendering.
 
-2. **Data Orchestration**: Containers fetch data, manage loading/error states, transform data, and pass to presentational components.
+2. **Translation**: Containers trigger the first load, pass data and the loading/error flags down, and dispatch one action per event. The organism draws the states.
 
 3. **Reusability Through Separation**: Presentational components become reusable across different data sources; containers can swap presentational components.
 
@@ -25,14 +25,15 @@ Containers are "smart" components that handle data fetching, state management, a
 
 ✅ **DO**:
 - Connect to Redux store in containers
-- Handle loading, error, empty states
-- Transform API data to component props
+- Pass loading and error flags down, and let the organism draw them
+- Derive data with selectors, not inside the container
 - Keep containers focused on one feature
 - Use custom hooks to extract container logic
 
 ❌ **DON'T**:
 - Put data fetching in presentational components
-- Mix styling concerns in containers
+- Put HTML tags, class names or styling in containers
+- Put a rule, `await` or `try/catch` in an event handler (the container only sees filtered data)
 - Create containers that are too large (split them)
 - Duplicate logic across similar containers (extract hooks)
 
@@ -64,7 +65,7 @@ export default function TodoListContainer() {
 
   const events = {
     onTodoCreate: (payload) => dispatch(createTodo(payload)),
-    onTodoToggleUpdate: (id) => dispatch(toggleTodo(id)),
+    onTodoToggleUpdate: (todo) => dispatch(toggleTodo(todo)),
     onTodoDelete: (payload) => dispatch(deleteTodo(payload)),
   };
 
@@ -75,11 +76,11 @@ export default function TodoListContainer() {
 // TodoList.component.jsx - DUMB (Presentational organism): props in, events out, no store
 const TodoList = ({ todoData, events }) => (
   <ul>
-    {todoData.items.map((todo) => (
+    {todoData.todoItems.map((todo) => (
       <TodoItem
         key={todo.id}
         todo={todo}
-        onToggle={() => events.onTodoToggleUpdate(todo.id)}
+        onToggle={() => events.onTodoToggleUpdate(todo)}
       />
     ))}
   </ul>
@@ -102,7 +103,7 @@ export default function TodoListContainer() {
 
   useEffect(() => { readTodo(); }, [readTodo]);
 
-  const events = { onTodoToggleUpdate: (id) => toggleTodo(id) };
+  const events = { onTodoToggleUpdate: (todo) => toggleTodo(todo) };
   return <TodoList todoData={todoData} events={events} />;
 }
 ```
@@ -112,33 +113,17 @@ A container can also be side-effect only — reading state and returning `null` 
 ### Modern Hook-Based Pattern
 
 ```jsx
-// Custom hook extracts container logic
-function useTodos() {
+// Custom hook extracts container logic. Call it from a container, never from the organism.
+function useTodoList() {
   const dispatch = useDispatch();
-  const { todos, loading, error } = useSelector(state => state.todos);
-  
-  useEffect(() => {
-    dispatch(fetchTodos());
-  }, [dispatch]);
-  
-  const toggleTodo = (id) => dispatch(toggleTodoAction(id));
-  
-  return { todos, loading, error, toggleTodo };
+  const selectedFilter = useSelector(getSelectedFilter);
+  const todoData = useSelector((state) => getVisibleTodos(state.todo, selectedFilter.id));
+  const events = { onTodoToggleUpdate: (todo) => dispatch(toggleTodo(todo)) };
+  return { todoData, events };
 }
 
 // Container becomes thin wrapper
-const TodoListContainer = () => {
-  const { todos, loading, error, toggleTodo } = useTodos();
-  
-  return (
-    <TodoList
-      todos={todos}
-      loading={loading}
-      error={error}
-      onToggle={toggleTodo}
-    />
-  );
-};
+const TodoListContainer = () => <TodoList {...useTodoList()} />;
 ```
 
 ### Testing Benefits
@@ -146,7 +131,7 @@ const TodoListContainer = () => {
 ```jsx
 // Presentational organism easy to test (Vitest)
 test('TodoList renders items', () => {
-  const todoData = { items: [{ id: 1, text: 'Test', completed: false }] };
+  const todoData = { todoItems: [{ id: 1, text: 'Test', completed: false }] };
 
   render(<TodoList todoData={todoData} events={{ onTodoToggleUpdate: vi.fn() }} />);
 
@@ -158,7 +143,7 @@ test('TodoList renders items', () => {
 
 ## Related Terminologies
 
-- **Organism** (UI) - Organisms often become containers
+- **Organism** (UI) - Each container feeds one organism
 - **Store** (State) - Containers connect to store
 - **Component** (UI) - Presentational components
 - **Selectors** (State) - Containers use selectors
@@ -166,8 +151,10 @@ test('TodoList renders items', () => {
 ## Quality Gates
 
 - [ ] Data logic in container, rendering in presentational
-- [ ] Loading/error/empty states handled
-- [ ] Presentational components have no store connection
+- [ ] Loading and error flags passed down; the organism draws loading, error and empty
+- [ ] No HTML tag or `className`: `grep -nE "className|<[a-z]" src/containers/*Container.js*` prints nothing (React)
+- [ ] Each event tested with the real reducer and a fresh store, never with mocked store hooks
+- [ ] Store hooks only in `src/containers` and `AtomicProvider`; presentational components have no store connection
 - [ ] Logic extracted to custom hooks when reusable
 - [ ] Clear naming convention (*Container suffix)
 

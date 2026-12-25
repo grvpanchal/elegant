@@ -1,12 +1,12 @@
 ---
-title: "Progressive web apps: the service worker is the whole trick"
+title: "Progressive web apps: the service worker is the hard part"
 slug: progressive-web-apps-and-service-workers
 date: 2026-07-16
 layout: post
 author: The Elegant team
 category: architecture
 tags: [server, pwa, offline, caching]
-description: 'A PWA is a website that behaves like an installed app — offline, installable, fast on repeat visits. Almost all of that comes from one piece: a service worker sitting between your page and the network.'
+description: 'A PWA is a website that behaves like an installed app — offline, installable, fast on repeat visits. A manifest makes it installable. The rest comes from a service worker sitting between your page and the network.'
 cover: /assets/img/diagrams/server-system-diagram.png
 reading_minutes: 5
 related_practice: [offline-first-list, cache-headers-basics]
@@ -14,13 +14,13 @@ related_practice: [offline-first-list, cache-headers-basics]
 
 A progressive web app is a website that behaves like an installed app — it works
 offline, it can be added to the home screen, and it loads instantly on repeat visits.
-That sounds like a big pile of technology, and almost all of it comes from **one**
-piece: a **service worker**, a script the browser runs in the background, sitting
-between your page and the network. It can intercept every request your app makes and
+That sounds like a big pile of technology, and it comes from two pieces. A
+**manifest**, a small JSON file, makes the site installable. A **service worker** does
+the rest: it is a script the browser runs in the background, sitting between your page
+and the network. It can intercept every request your app makes and
 decide whether to answer from a cache, from the network, or from a mix — which is what
-makes offline and instant loads possible. Understand the service worker and you
-understand what a PWA actually is; the manifest and the install prompt are trimmings on
-top.
+makes offline and instant loads possible. It is also the piece that can go wrong,
+because it stays on the device after your next deploy.
 
 <figure class="blog-figure" data-blog-diagram>
 <svg viewBox="0 0 640 180" role="img" aria-labelledby="pw-t pw-d" class="blog-figure__svg">
@@ -42,49 +42,73 @@ top.
 
 A service worker is registered once, installs, and from then on the browser routes the
 page's requests through its `fetch` handler. That handler is where offline and speed
-come from — you decide what each request returns:
+come from — you decide what each request returns. Start with page loads:
 
 ```js
 // page: register the worker once
 navigator.serviceWorker.register("/sw.js");
 
-// sw.js: intercept requests — serve cache first, fall back to network
+// sw.js: a page load asks the network first, and falls back to the last copy
 self.addEventListener("fetch", (e) => {
-  e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request))  // cache, else network
-  );
+  if (e.request.mode === "navigate") e.respondWith(networkFirst(e.request));
 });
+
+async function networkFirst(request) {
+  const cache = await caches.open("pages");
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch {
+    return (await cache.match(request)) ?? Response.error();   // offline
+  }
+}
 ```
 
-That single handler is what makes the app load with no network — if the response is
-cached, the request never touches the wire.
+Without a network, the user gets the last copy of that page instead of an error. With one,
+they get the HTML of the current deploy.
 
 ## Strategy per request type
 
 "Cache first" is not right for everything, and the power of the service worker is
-choosing a strategy *per resource*. The app shell (rarely changes) is cache-first;
-API data (must be fresh) is network-first with a cache fallback for offline; images are
-cache-first with a size cap:
+choosing a strategy *per resource*. HTML is network first, because it names the scripts
+of the current build. (The other safe design is to precache the whole build as one
+unit.) Files with a hash in their name never change, so they are cache first. API
+reads and personal data go to the network, because a cache is keyed by URL and not by who
+asked:
 
 ```js
 // pick a strategy by request type — not one policy for everything
-if (isShell(e.request))   e.respondWith(caches.match(e.request));                  // cache-first
-else if (isApi(e.request)) e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); // network-first, offline fallback
+self.addEventListener("fetch", (e) => {
+  const { request } = e;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== location.origin) return;
+
+  if (request.mode === "navigate") e.respondWith(networkFirst(request));
+  else if (url.pathname.startsWith("/assets/")) e.respondWith(cacheFirst(request));
+  // anything else, the API included, goes to the network as usual
+});
 ```
 
-This per-type control is exactly what a plain HTTP cache cannot give you, and it is why
-the service worker, not the manifest, is the heart of a PWA.
+Data that has to be there offline is not a cache entry. It belongs in IndexedDB, with a
+queue of the changes that still have to be sent.
+
+`cacheFirst` is the reverse of `networkFirst`: it answers from the cache, and fetches and
+stores what is missing.
+
+This per-type control, and an answer when the network is gone, is what a plain HTTP
+cache cannot give you. It is why the service worker, not the manifest, needs the care.
 
 ## The manifest and the honest caveats
 
-The other PWA pieces are lightweight by comparison. A **web app manifest** (a JSON file
+Installing is lightweight by comparison, and it needs no worker. A **web app manifest** (a JSON file
 with the app's name, icons, and theme) is what enables "add to home screen" and a
 standalone, app-like window — real, but small next to the service worker. And two
 caveats keep you honest: a service worker requires HTTPS (it can rewrite responses, so
-the browser demands a secure origin), and cache versioning is a real hazard — because
-the worker caches aggressively, a deploy can be masked by a stale cache unless you
-version the cache name and clean up old ones on activation. Get the service worker's
-interception and per-type strategies right, add a manifest, mind the cache versioning,
-and an ordinary website becomes installable, offline-capable, and instant on return —
-all from that one script in the middle. The offline-first-list and cache-headers
+the browser demands a secure origin), and updates are a real hazard. A new
+worker waits until every tab of the old one has closed. So show a "new version" button,
+call `skipWaiting()` when the user presses it, and delete the old caches when the new
+worker activates. If you precache, let the build write the list of files. Get the
+per-type strategies right, add a manifest, mind the updates, and an ordinary website
+becomes installable, offline-capable, and fast on return. The offline-first-list and cache-headers
 exercises build the caching decisions the service worker depends on.

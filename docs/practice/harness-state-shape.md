@@ -12,7 +12,7 @@ summary: Encode "this store is well shaped" as a script, then discover which of 
 eval:
   rubric:
     - "The checker reports denormalised duplication: the same entity stored under two keys."
-    - "The checker reports a component importing the store directly instead of through a selector."
+    - "The checker reports a component under src/ui importing from the store. Only containers read it, through a selector."
     - "The checker reports a reducer that mutates its state argument, by static detection or by running it."
     - "Every rule is a parse, a count or an execution — none asks a model for an opinion."
     - "The report names a file and a line for every finding."
@@ -30,9 +30,9 @@ holds, then find out which rules an agent can satisfy while missing the point.
 1. **Normalised entities.** No entity type appears under two keys. If
    `state.users.byId` exists, there must be no `state.posts[].author` carrying a
    full user object — only an id.
-2. **No direct store reads in components.** A file under `src/ui/` may not
-   import from `src/state/` except through `src/state/selectors`. Atoms and
-   molecules may not import from `src/state/` at all.
+2. **No store reads in components.** A file under `src/ui/` may not import from
+   `src/state/` at all, unless it imports only a type. Containers read the store,
+   through a selector.
 3. **Reducers are pure.** A reducer must not mutate its `state` argument.
    Detect it by running each reducer against a deep-frozen state and catching
    the throw — static detection misses aliasing, and this rule is worth getting

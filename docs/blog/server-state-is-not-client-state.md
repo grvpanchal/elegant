@@ -78,7 +78,9 @@ Query), and reaching for one usually removes more code than it adds:
 
 ```js
 // the cache concerns handled for you; you just declare the fetch and its key
-const { data, isLoading, error } = useQuery(["user", id], () => fetchUser(id), {
+const { data, isLoading, error } = useQuery({
+  queryKey: ["user", id],
+  queryFn: () => fetchUser(id),
   staleTime: 30_000,   // trust the cache for 30s, then revalidate in the background
 });
 ```

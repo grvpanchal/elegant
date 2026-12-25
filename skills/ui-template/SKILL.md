@@ -21,22 +21,24 @@ Templates are page-level wireframe structures that define layout without real co
 
 2. **Layout Orchestration**: Templates handle page-level layout, responsive grid systems, and spatial relationships between organisms.
 
-3. **Content Agnostic**: A ProductTemplate works for any product (t-shirts, electronics, books) by accepting different data. Same structure, different content.
+3. **Content Agnostic**: A ProductTemplate works for any product (t-shirts, electronics, books) because the page puts different content in its regions. A `product` prop means you are writing an organism.
 
 ## Best Practices
 
 ✅ **DO**:
 - Accept content via props/slots (children, header, sidebar, etc.)
 - Define responsive layout breakpoints
-- Compose organisms into page structure
-- Keep templates reusable across different content types
+- Expose one slot per region; the page fills it, usually with a container
+- Render the page's only `<main>`, with the header region outside it
+- Write regions in reading order; never move them with CSS `order`
+- Name a template after its shape (`SidebarLayout`), and add one only for new regions or a new width
 - Document expected prop shapes/slot contracts
 
 ❌ **DON'T**:
-- Fetch data in templates—that's the page's job
+- Fetch data in templates—that belongs to containers, or to the page in an SSR framework
 - Hardcode specific content
 - Include business logic
-- Connect to state management directly
+- Import from `state/`, `containers/`, `pages/` or `organisms/`
 - Mix template concerns with page concerns
 
 ## Code Patterns
@@ -52,28 +54,28 @@ const ProductTemplate = ({
   reviews,
   relatedProducts 
 }) => (
-  <div className="product-template">
-    <header className="product-template__hero">
+  <main className="product-template">
+    <section className="product-template__hero">
       {hero}
-    </header>
+    </section>
     
-    <main className="product-template__content">
+    <div className="product-template__content">
       <section className="product-template__info">
         {productInfo}
       </section>
-      <aside className="product-template__specs">
+      <section className="product-template__specs">
         {specifications}
-      </aside>
-    </main>
+      </section>
+    </div>
     
     <section className="product-template__reviews">
       {reviews}
     </section>
     
-    <footer className="product-template__related">
+    <section className="product-template__related">
       {relatedProducts}
-    </footer>
-  </div>
+    </section>
+  </main>
 );
 
 // Usage in a page
@@ -97,8 +99,8 @@ const ProductTemplate = ({ productId }) => {
   // Templates shouldn't fetch!
 };
 
-// ✅ CORRECT - Template receives data via props
-const ProductTemplate = ({ product }) => (
+// ✅ CORRECT - Template receives content in slots
+const ProductTemplate = ({ hero, productInfo, reviews }) => (
   // Pure layout structure
 );
 ```
@@ -112,7 +114,9 @@ const ProductTemplate = ({ product }) => (
 
 ## Quality Gates
 
-- [ ] No data fetching
+- [ ] No data fetching, and no import from `state/`, `containers/`, `pages/` or `organisms/`
+- [ ] Exactly one `<main>` on the running page, with the site header outside it
+- [ ] Before changing an existing template, the pages that import it were listed
 - [ ] Content received via props/slots
 - [ ] Reusable across different content
 - [ ] Responsive breakpoints defined

@@ -12,7 +12,7 @@ paths:
 
 ## What is an Index File?
 
-An index file is the default name a resolver reaches for when a path points at a *directory* instead of a file. Servers map `/docs/` to `docs/index.html`; Node and bundlers map `import './pages'` to `pages/index.js`; npm consumers land on whatever `package.json` `main`/`exports` names. It is one convention reused at three layers — HTTP, module resolution, and package publishing — and each layer fails differently when it is missing.
+An index file is the default name a resolver reaches for when a path points at a *directory* instead of a file. Servers map `/docs/` to `docs/index.html`; bundlers and Node's `require` map `./pages` to `pages/index.js` (Node's native ES modules do not); npm consumers land on whatever `package.json` `main`/`exports` names. It is one convention reused at three layers — HTTP, module resolution, and package publishing — and each layer fails differently when it is missing.
 
 ## Key Principles
 
@@ -27,14 +27,15 @@ An index file is the default name a resolver reaches for when a path points at a
 ✅ **DO**:
 - Ship an index file in every served directory, or disable directory listing (`Options -Indexes`, `autoindex off`)
 - Add SPA history fallback (`try_files $uri $uri/ /index.html`) so deep routes survive a refresh
-- Keep the host document minimal: `charset` first, viewport, title/description, one mount node, one deferred module script
+- Keep the host document minimal: `charset` first, any CSP `<meta>` next, viewport, title/description, one mount node, one deferred module script
 - Use barrels for *public* surfaces (a feature folder, a component library) and direct paths inside a folder
 - Declare `exports` (plus `main`/`module`/`types` for legacy resolvers) and verify with `npm pack` before publishing
 - Pick one canonical URL form (with or without trailing slash) and 301 the other
 
 ❌ **DON'T**:
 - Import a sibling through the barrel that re-exports it — that is a circular import and yields `undefined` at module-init time
-- Put render-blocking `<link rel="stylesheet">` / synchronous `<script>` chains in `<head>`
+- Tag an npm package from a CDN, or hand-write stylesheet and synchronous `<script>` tags: import from JavaScript and let the build emit the tag
+- Keep a relative asset base (`./`) once the app has nested routes: `/products/42` then asks for `/products/assets/…`
 - Point `main` at a source path that the build never emits
 - Rely on directory listing as a file browser in production
 - Assume `/products` and `/products/` are the same URL to a crawler
@@ -54,9 +55,13 @@ server {
     try_files $uri $uri/ /index.html;  # SPA history fallback
   }
 
-  location ~* \.(js|css|png|svg|woff2)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
+  location = /index.html {
+    add_header Cache-Control "no-cache";  # it names the current hashes
+  }
+
+  location /assets/ {                  # hashed names only
+    try_files $uri =404;               # never answer a missing script with HTML
+    add_header Cache-Control "public, max-age=31536000, immutable";
   }
 }
 ```
@@ -72,7 +77,7 @@ Apache's equivalent is `DirectoryIndex index.html index.htm` plus `Options -Inde
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>My App</title>
-    <meta name="description" content="150–160 characters for the SERP snippet" />
+    <meta name="description" content="What this app does, in one sentence" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="manifest" href="/manifest.json" />
     <style>/* critical, above-the-fold CSS only */</style>
@@ -103,7 +108,7 @@ import { Input } from '../index';
 import Input from '../Input/Input.component';
 ```
 
-Node's order is: exact file → `<dir>/package.json` `main` → `<dir>/index.js` → throw `Cannot find module`.
+For `require`, Node's order is: exact file → `<dir>/package.json` `main` → `<dir>/index.js` → throw `Cannot find module`. Native ES modules do no directory lookup: `import './state'` throws `ERR_UNSUPPORTED_DIR_IMPORT` unless a bundler resolves it.
 
 ### Package Entry Points
 
@@ -142,7 +147,7 @@ const root = createRoot(document.getElementById('root'));
 root.render(<App />);
 ```
 
-`vite.config.js` sets `build: { outDir: 'build' }` and `base: './'` — relative asset URLs, so the built `build/index.html` can be served from a subdirectory (which is how `demos.sh` publishes it under `docs/demos/`). The templates also lean on directory resolution for their own layers: `App.jsx` does `import HomePage from './pages'` (→ `src/pages/index.jsx`) and `import store from './state'` (→ `src/state/index.js`). Note there is no `main` field in a template's `package.json` — these are apps, not libraries, so the bundler entry is the only entry that matters.
+`vite.config.js` sets `build: { outDir: 'build' }` and `base: './'` — relative asset URLs, so the built `build/index.html` can be served from a subdirectory (which is how `demos.sh` publishes it under `docs/demos/`). That only holds for a single page: set an absolute `base` before adding a router. The templates also lean on directory resolution for their own layers: `App.jsx` does `import HomePage from './pages'` (→ `src/pages/index.jsx`) and `import store from './state'` (→ `src/state/index.js`). Note there is no `main` field in a template's `package.json` — these are apps, not libraries, so the bundler entry is the only entry that matters.
 
 ## Related Terminologies
 
@@ -157,7 +162,9 @@ root.render(<App />);
 - [ ] Every served directory has an index file, or listing is disabled
 - [ ] SPA deep routes fall back to `index.html` (no 404 on refresh)
 - [ ] Host document has `charset` first, viewport, title, description, and one mount node
-- [ ] Scripts are `type="module"` or `defer`; no render-blocking `<head>` chains
+- [ ] Scripts are `type="module"` or `defer`; no CDN tags for packages (`grep -cE '<script|rel="stylesheet"' index.html` prints 1 in a Vite app)
+- [ ] One source `index.html` per app (`git ls-files '*index.html'`), at the path the build config names
+- [ ] In the built app, a direct visit to a nested route renders; a CSP is tested against the built file, not the source
 - [ ] Barrels never import their own siblings back through themselves
 - [ ] Published packages declare `exports`/`main` pointing at emitted build output
 

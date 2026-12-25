@@ -2,63 +2,84 @@
 title: Story
 layout: doc
 slug: story
+reviewed: 2026-12-24
 ---
 # Story
 
-> - Component development snapshots for isolated testing
-> - Interactive documentation of UI component states
-> - Enables visual regression testing and design review
+> - One component, one state, fixed inputs, no application around it
+> - A component's list of stories is its specification, written as code
+> - A state without a story can only be seen by using the app until it happens
 
 ## Key Insight
 
-A Storybook story is a **component development snapshot**—capturing one specific visual state with precise props and data. Stories transform your component library into an **interactive workshop** where designers, developers, and QA can explore every edge case (loading state, error state, empty data) without touching application code. Think of stories as **unit tests for the eyes**: each story isolates and documents exactly how your component should look and behave in different scenarios.
+A story is a named export that renders one component in one state, from fixed inputs and with no application around it. `Empty`, `Loading` and `Error` are stories. "The todo list" is not.
+
+Read the names in one story file and you have the list of states somebody decided to support. That makes the file useful in two directions. You can hand the names to an agent as the specification before any code exists, and you can open the same names afterwards to see what it built. No login, no seeded database and no lucky timing stand between you and the error state.
 
 ## Detailed Description
 
-Stories are the fundamental building blocks of Storybook, providing an isolated environment to develop and test UI components independently from the rest of your application.
+In the Elegant templates a story file sits beside its component: `TodoList.stories.js` next to `TodoList.component.jsx`. Storybook, a workshop that runs beside your app, finds the file by its name. It reads the title and the component from the default export and draws one entry for every other export. The `args` of a story are the [props](props.html) it passes.
 
-**What is a Story?**
-A story is a named export in a `.stories.js` or `.stories.ts` file that describes how to render a component with specific props, state, and data. Each story represents one "interesting state" of your component—such as a button in its disabled state, a form with validation errors, or a data table with 1000 rows.
+The title repeats the atomic level, as in `Organisms/TodoList`, so the sidebar shows the same tree as the folders. With `tags: ['autodocs']` in `.storybook/preview.js`, the same stories also become a documentation page for the component.
 
-**Component Story Format (CSF):**
-Storybook uses CSF (Component Story Format), an ES6 module standard that makes stories portable and machine-readable:
+### What a story may touch
 
-- **Default export**: Metadata about the component (title, component, decorators, etc.)
-- **Named exports**: Individual stories, each representing a specific component state
-- **Args**: Props passed to the component, editable via Controls addon
-- **Decorators**: Wrapper components that provide context (themes, routers, providers)
-- **Play functions**: Automated interactions to test user flows
+A story imports its component and holds its own data. It does not fetch, and it does not render a [container](../server/container.html). The templates write stories for what is under `src/ui`, and none for containers or pages. The organism below the container takes the same data as props, so that is where the states get drawn.
 
-**Benefits of Story-Driven Development:**
+A provider wrapped around a story deserves a question. In the Angular template the stories for `TodoItem` and `TodoList` add `provideStore(reducers)`, because an `IconButton` inside them reads the theme from the store. They would render without it: `AtomicService` treats the store as optional and falls back to the light theme. Find out what a provider is for before it gets copied into the next story.
 
-1. **Isolated Development**: Build components without starting the entire app
-2. **Visual Testing**: Catch UI regressions by comparing story snapshots
-3. **Living Documentation**: Stories show designers/stakeholders actual component behavior
-4. **Edge Case Coverage**: Explicitly test loading states, errors, empty data, long text
-5. **Team Collaboration**: Shared workspace for developers, designers, and QA
-6. **Faster Debugging**: Reproduce bugs by creating a story that matches production state
+### Find the states before you write the stories
 
-**Storybook Workflow:**
-Developers write stories alongside components → Storybook renders stories in isolated iframe → Addons provide Controls (edit args), Actions (event logging), Accessibility checks, Visual regression tests → Stories become reusable test fixtures for unit tests, integration tests, and screenshot tests.
+Do not start from `Default` and invent variations of it. Start from the component, and list every value that changes what is on screen. This is the list for `TodoList` in the React Redux template:
 
-By leveraging stories, developers can efficiently build, document, and test UI components, making Storybook a powerful tool in the frontend development process.
+| It reads | What the user sees | Story |
+| --- | --- | --- |
+| `todoItems` | Rows, or "Nothing to display here" | `Default`, `Empty` |
+| `isContentLoading` | Three skeleton bars | `Loading` |
+| `error` | An alert above the list | `Error` |
+| `isActionLoading` | A locked text field while saving | None |
+| `currentTodoItem.text` | The button says Save, not Add | None |
 
-The example below shows the **same Button atom** rewritten as a story across all four template families — so you can see exactly where CSF stays the same and where each framework adapter pulls its own weight.
+Four stories, six states. The two missing ones appear every time a user saves or edits a todo.
+
+Looking at the stories that do exist pays off too. `Error` in this template shows "Unable to load contents" and, right under it, "Nothing to display here. Carry on." The unit test for the error never sees that, because its fixture still contains a todo.
+
+### Args, decorators and play functions
+
+Reach a state with the simplest tool that gets there:
+
+- **Args** when a prop can produce it. This covers most states, and Storybook's Controls panel can then edit the values.
+- **A decorator** when the component needs something around it, such as a fixed width or a provider. Put it on the story, on the file, or in `.storybook/preview.js` when every story needs it. In the React templates a story file that contains JSX must end in `.stories.jsx`, because Vite rejects JSX in a `.js` file.
+- **A play function** when the state exists only after the user types or clicks. `AddTodoForm` keeps the typed text to itself, so no arg can show it being submitted.
+
+### What a story proves, and what it does not
+
+A story on its own fails nothing. Somebody has to look. The templates load Storybook's accessibility addon, which lists violations in a panel and stops there. `npm run build-storybook` compiles the story files and renders none of them, so a story that throws still builds.
+
+To make stories fail a pull request, add Storybook's Vitest addon. It runs each story as a test in a real browser: the render is the first check, and a play function adds assertions. Set `parameters.a11y.test` to `'error'` and accessibility violations fail as well.
+
+No template includes this addon yet. It needs a Storybook that is built with Vite, which rules out the Angular template as it stands. Do not reach for the older `@storybook/test-runner`: it does not work with Storybook 11.
+
+### Which format to write
+
+The templates use Storybook 10 and write CSF 3 (Component Story Format), where a story is a plain object. Five of the Vue atoms still use the older `Template.bind({})` form. Storybook 11, released in December 2026, documents CSF 4, where the same story is `meta.story({ args })`. The older formats still work, but one file cannot mix them. Choose one and write the choice down. Otherwise an agent may take the format from the current documentation and put it in a file that uses the old one.
+
+### What an agent gets wrong here
+
+Ask for a component "with stories" and the stories come last, written from the code that was just generated. They describe what the component does, bugs included. You get `Primary`, `Secondary` and `Large`, three views of the happy path, and no `Error`, because nothing in the task said the request could fail. Give the story names first and the order reverses: the component has to satisfy them.
 
 ## Code Examples
 
-### Basic Example: Button stories across Storybook flavours
+### Basic Example: Button stories across frameworks
 
-Storybook 10 standardises on Component Story Format (CSF 3) — one `default` export with `title` and `component`, plus named exports per story. The framework wrapper (`@storybook/react-vite` / `@storybook/angular` / `@storybook/vue3-vite` / `@storybook/web-components-vite`) decides how `args` get plugged into your component. Same Button, four CSF dialects.
+The same two states of the [Button atom](atom.html), from four of the templates.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
 React
-```javascript
+```js
 // templates/chota-react-redux/src/ui/atoms/Button/Button.stories.js
-// CSF 3 + react-vite. `args` map directly onto the component's props.
 import Button from "./Button.component";
-
 export default { title: "Atoms/Button", component: Button };
 
 export const Default = {
@@ -80,8 +101,6 @@ export const Loading = {
 Angular
 ```ts
 // templates/chota-angular-ngrx/src/ui/atoms/Button/Button.stories.ts
-// Angular stories pair `args` with a small `render` function that maps
-// them into a component template (since args don't auto-bind onto Inputs).
 import type { Meta, StoryObj } from '@storybook/angular';
 import ButtonComponent from './Button.component';
 
@@ -93,15 +112,21 @@ export default {
 } satisfies Meta<ButtonComponent>;
 
 export const Default: Story = {
-  args: { classes: 'button primary', isLoading: false },
+  args: {
+    classes: 'button primary',
+    isLoading: false,
+  },
   render: (args) => ({
     props: args,
-    template: `<app-button [classes]="classes" [isLoading]="isLoading">Sample Button</app-button>`,
+    template: `<app-button [classes]="classes" [isLoading]="isLoading">Button</app-button>`,
   }),
 };
 
 export const Loading: Story = {
-  args: { isLoading: true, classes: 'button primary' },
+  args: {
+    isLoading: true,
+    classes: 'button primary',
+  },
   render: (args) => ({
     props: args,
     template: `<app-button [classes]="classes" [isLoading]="isLoading">Sample Button</app-button>`,
@@ -111,21 +136,17 @@ export const Loading: Story = {
 
 Vue
 {% raw %}
-```javascript
+```js
 // templates/chota-vue-pinia/src/ui/atoms/Button/Button.stories.js
-// Vue's CSF uses a Template factory that returns a component definition.
-// Each story binds args via `Template.bind({})` — the classic CSF 2 form,
-// still supported in Storybook 10 alongside CSF 3.
-import { defineComponent } from 'vue';
+import { defineComponent } from 'vue'
 import Button from "./Button.component.vue";
 
-const Template = (args) => defineComponent({
+const Template = (args, { argTypes }) => defineComponent({
   components: { Button },
   setup: () => ({ args }),
-  template: '<Button @onClick="args.onClick" :class="args.class" :isLoading="args.isLoading">{{ args.label }}</Button>',
+  template: '<Button @onClick="args.onClick" :class="args.class" :isLoading="args.isLoading" > {{ args.label }} </Button>',
 });
-
-export default { title: "Atoms/Button", component: Button };
+export default { title: "Atoms/Button", component: Button, };
 
 export const Default = Template.bind({});
 Default.args = {
@@ -144,29 +165,22 @@ Loading.args = {
 {% endraw %}
 
 Web Components
-```javascript
+```js
 // templates/chota-wc-saga/src/ui/atoms/Button/Button.stories.js
-// web-components-vite stories use Lit-html in the render function.
-// Note `.classes=` for property binding and `@onClick=` for the
-// CustomEvent emitted by the Button atom.
 import { html } from 'lit';
 import './app-button';
 
 export default {
   title: 'Atoms/Button',
-  render: (args) => html`
-    <app-button .classes="${args.classes}" .isLoading="${args.isLoading}"
-                @onClick="${args.onClick}">
-      ${args.label}
-    </app-button>
-  `,
+  render: (args) =>
+    html`<app-button .classes="${args.classes}" .isLoading="${args.isLoading}" @onClick="${args.onClick}">${args.label}</app-button>`,
 };
 
 export const Default = {
   args: {
     classes: 'button primary',
     label: 'Sample Button',
-    onClick: (e) => console.log('click', e.detail),
+    onClick: (e) => console.log('click', e.detail)
   },
 };
 
@@ -181,534 +195,285 @@ export const Loading = {
 
 {::nomarkdown}</div>{:/}
 
-The CSF *meta-shape* (`default` export with `title`/`component` + named story exports with `args`) is identical across all four. Where they diverge:
+The states are identical, and only the rendering differs. In React the label is a prop called `children`, so args are enough. The other three pass the label between the tags, so they need a small template. Where a component takes only props, Angular and Vue need no template either: see their `TodoList` stories.
 
-- **React + Web Components** can let `args` flow straight through to the component (React via prop spread, WC via Lit's render template referencing args by name).
-- **Angular** needs an explicit `render` function returning `{ props, template }` because Angular Inputs don't auto-bind from a generic prop bag.
-- **Vue** still uses the classic `Template.bind({})` factory pattern in the shipped templates, though CSF 3 with object args also works fine.
+### Practical Example: the two stories TodoList is missing
 
-Storybook addons (`addon-docs`, `addon-a11y`, `addon-controls`) all read these stories the same way regardless of framework.
+`TodoList` receives one object of data, so each state is that object with a field changed.
 
-### Practical Example: Form Component with Decorators and Play Functions
-
-{% raw %}
-```javascript
-// LoginForm.stories.jsx - Advanced story features
-import React from 'react';
-// Storybook 10 ships interaction helpers from a single package:
-import { within, userEvent, expect } from '@storybook/test';
-import { LoginForm } from './LoginForm';
-
-export default {
-  title: 'Forms/LoginForm',
-  component: LoginForm,
-  // Decorators: Add theme/router/store context
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: '400px', margin: '50px auto' }}>
-        <Story />
-      </div>
-    )
-  ],
-  // Global args shared by all stories
-  args: {
-    onSubmit: () => console.log('Form submitted')
-  }
-};
-
-// Story 1: Empty form (initial state)
-export const Empty = {
-  args: {}
-};
-
-// Story 2: Filled form
-export const Filled = {
-  args: {
-    initialValues: {
-      email: 'user@example.com',
-      password: 'password123'
-    }
-  }
-};
-
-// Story 3: Validation errors
-export const WithErrors = {
-  args: {
-    errors: {
-      email: 'Email is required',
-      password: 'Password must be at least 8 characters'
-    }
-  }
-};
-
-// Story 4: Loading state
-export const Loading = {
-  args: {
-    isLoading: true,
-    initialValues: {
-      email: 'user@example.com',
-      password: 'password123'
-    }
-  }
-};
-
-// Story 5: Submit error
-export const SubmitError = {
-  args: {
-    submitError: 'Invalid email or password'
-  }
-};
-
-// Story 6: Interaction test with play function
-export const InteractionTest = {
-  args: {},
-  play: async ({ canvasElement }) => {
-    // Canvas is the preview iframe
-    const canvas = within(canvasElement);
-    
-    // Find form elements
-    const emailInput = canvas.getByLabelText(/email/i);
-    const passwordInput = canvas.getByLabelText(/password/i);
-    const submitButton = canvas.getByRole('button', { name: /log in/i });
-    
-    // Simulate user interactions
-    await userEvent.type(emailInput, 'user@example.com');
-    await userEvent.type(passwordInput, 'password123');
-    
-    // Verify form state
-    await expect(emailInput).toHaveValue('user@example.com');
-    await expect(passwordInput).toHaveValue('password123');
-    await expect(submitButton).toBeEnabled();
-    
-    // Submit form
-    await userEvent.click(submitButton);
-  }
-};
-
-// Story 7: Accessibility test
-export const AccessibilityTest = {
-  args: {
-    initialValues: {
-      email: 'user@example.com',
-      password: 'password123'
-    }
-  },
-  parameters: {
-    a11y: {
-      config: {
-        rules: [
-          {
-            id: 'label',  // Ensure all inputs have labels
-            enabled: true
-          }
-        ]
-      }
-    }
-  }
-};
-```
-{% endraw %}
-
-### Advanced Example: Data Table with Complex States
-
-{% raw %}
-```typescript
-// DataTable.stories.ts - TypeScript stories with complex data
-import React from 'react';
-import { Meta, StoryObj } from '@storybook/react';
-import { DataTable } from './DataTable';
-import { User } from './types';
-
-// Generate mock data
-const generateUsers = (count: number): User[] => {
-  return Array.from({ length: count }, (_, i) => ({
-    id: i + 1,
-    name: `User ${i + 1}`,
-    email: `user${i + 1}@example.com`,
-    role: i % 3 === 0 ? 'admin' : 'user',
-    status: i % 2 === 0 ? 'active' : 'inactive'
-  }));
-};
-
-const meta: Meta<typeof DataTable> = {
-  title: 'Data/DataTable',
-  component: DataTable,
-  decorators: [
-    (Story) => (
-      <div style={{ padding: '20px' }}>
-        <Story />
-      </div>
-    )
-  ],
-  argTypes: {
-    onRowClick: { action: 'row clicked' },
-    onSort: { action: 'sorted' },
-    onPageChange: { action: 'page changed' }
-  }
-};
-
-export default meta;
-type Story = StoryObj<typeof DataTable>;
-
-// Story 1: Empty state
-export const Empty: Story = {
-  args: {
-    data: [],
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
-    ]
-  }
-};
-
-// Story 2: Small dataset (5 rows)
-export const SmallDataset: Story = {
-  args: {
-    data: generateUsers(5),
-    columns: [
-      { key: 'name', label: 'Name', sortable: true },
-      { key: 'email', label: 'Email', sortable: true },
-      { key: 'role', label: 'Role', sortable: true },
-      { key: 'status', label: 'Status' }
-    ]
-  }
-};
-
-// Story 3: Large dataset (1000 rows with pagination)
-export const LargeDataset: Story = {
-  args: {
-    data: generateUsers(1000),
-    columns: [
-      { key: 'name', label: 'Name', sortable: true },
-      { key: 'email', label: 'Email', sortable: true },
-      { key: 'role', label: 'Role', sortable: true },
-      { key: 'status', label: 'Status' }
-    ],
-    pagination: {
-      page: 1,
-      pageSize: 20,
-      total: 1000
-    }
-  }
-};
-
-// Story 4: Loading state
-export const Loading: Story = {
-  args: {
-    data: generateUsers(5),
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
-    ],
-    isLoading: true
-  }
-};
-
-// Story 5: Error state
-export const Error: Story = {
-  args: {
-    data: [],
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
-    ],
-    error: 'Failed to load data. Please try again.'
-  }
-};
-
-// Story 6: Row selection
-export const WithRowSelection: Story = {
-  args: {
-    data: generateUsers(10),
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
-    ],
-    selectable: true,
-    selectedRows: [2, 5, 7]
-  }
-};
-
-// Story 7: Custom cell rendering
-export const CustomCells: Story = {
-  args: {
-    data: generateUsers(5),
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { 
-        key: 'role', 
-        label: 'Role',
-        render: (value: string) => (
-          <span className={`badge badge-${value}`}>{value}</span>
-        )
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        render: (value: string) => (
-          <span className={`status-${value}`}>
-            {value === 'active' ? 'on' : 'off'} {value}
-          </span>
-        )
-      }
-    ]
-  }
-};
-
-// Story 8: Responsive mobile view
-export const MobileView: Story = {
-  args: {
-    data: generateUsers(5),
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'email', label: 'Email' },
-      { key: 'role', label: 'Role' }
-    ]
-  },
-  parameters: {
-    viewport: {
-      defaultViewport: 'mobile1'  // iPhone view
-    }
-  }
-};
-```
-
-## Common Mistakes
-
-### 1. Not Creating Stories for Edge Cases
-**Mistake:** Only creating "happy path" stories, missing error states, loading states, and empty data.
-
-```javascript
-// ❌ BAD: Only one story showing ideal state
-// UserList.stories.js
-export default {
-  title: 'UserList',
-  component: UserList
-};
-
-export const Default = {
-  args: {
-    users: [
-      { id: 1, name: 'Alice' },
-      { id: 2, name: 'Bob' }
-    ]
-  }
-};
-// Missing: empty state, loading, error, 1000 users, long names
-
-
-// ✅ GOOD: Cover all important states
-export const Empty = {
-  args: {
-    users: []
-  }
-};
-
-export const Loading = {
-  args: {
-    users: [],
-    isLoading: true
-  }
-};
+```js
+// templates/chota-react-redux/src/ui/organisms/TodoList/TodoList.stories.js
+// ...
+export default { title: "Organisms/TodoList", component: TodoList };
+// ... events (empty functions), Default (three items), Empty and Loading
 
 export const Error = {
   args: {
-    users: [],
-    error: 'Failed to load users'
-  }
-};
-
-export const LargeDataset = {
-  args: {
-    users: Array.from({ length: 1000 }, (_, i) => ({
-      id: i + 1,
-      name: `User ${i + 1}`
-    }))
-  }
-};
-
-export const LongNames = {
-  args: {
-    users: [
-      { id: 1, name: 'Wolfeschlegelsteinhausenbergerdorff' }
-    ]
-  }
-};
-
-export const WithPagination = {
-  args: {
-    users: generateUsers(100),
-    pagination: { page: 1, pageSize: 20 }
-  }
-};
-```
-
-**Why it matters:** Edge cases reveal bugs that don't appear in ideal conditions (overflow, layout breaks, poor error handling).
-
-### 2. Hardcoding Component Data Instead of Using Args
-**Mistake:** Rendering components with hardcoded props, making stories non-interactive.
-
-```javascript
-// ❌ BAD: Hardcoded props, can't edit in Controls
-export const PrimaryButton = () => (
-  <Button variant="primary" size="medium">
-    Click me
-  </Button>
-);
-// Controls addon shows nothing to edit
-
-
-// ✅ GOOD: Use args for interactive controls
-export const PrimaryButton = {
-  args: {
-    variant: 'primary',
-    size: 'medium',
-    children: 'Click me'
-  }
-};
-// Now you can edit variant/size/text in Controls panel
-
-// Even better: Define argTypes for better controls
-export default {
-  component: Button,
-  argTypes: {
-    variant: {
-      control: 'select',
-      options: ['primary', 'secondary', 'danger'],
-      description: 'Button color variant'
+    todoData: {
+      error: 'Unable to load contents',
+      isContentLoading: false,
+      todoItems: [],
+      currentTodoItem: {
+        id: '',
+        text: '',
+        completed: false
+      }
     },
-    size: {
-      control: 'radio',
-      options: ['small', 'medium', 'large']
+    events,
+  },
+};
+```
+
+These two complete the table above. They reuse the args of `Default`, so each one shows only what it changes:
+
+```js
+// To add at the end of the same file
+export const Saving = {
+  args: {
+    ...Default.args,
+    todoData: { ...Default.args.todoData, isActionLoading: true },
+  },
+};
+
+export const Editing = {
+  args: {
+    ...Default.args,
+    todoData: {
+      ...Default.args.todoData,
+      currentTodoItem: { id: 1, text: "mango", completed: false },
     },
-    disabled: {
-      control: 'boolean'
-    }
-  }
+  },
 };
 ```
 
-**Why it matters:** Args make stories interactive—designers can tweak values without code changes, and args are reusable across stories.
+Open `Saving` and you learn something the tests do not say. The text field locks, but the checkboxes and the edit and delete buttons still respond. `TodoItems` hands `isDisabled` to each `TodoItem`, and `TodoItem` never reads it.
 
-### 3. Forgetting Decorators for Context Providers
-**Mistake:** Stories fail because components need context (theme, router, Redux store) but stories don't provide it.
+### Advanced Example: a play function for typed text
 
-{% raw %}
-```javascript
-// ❌ BAD: Component needs ThemeProvider but story doesn't wrap it
-// ThemeButton.stories.js
-export const Primary = {
-  args: { children: 'Click me' }
-};
-// ERROR: ThemeButton crashes because it calls useTheme() but no provider exists
+The submitted text lives inside `AddTodoForm`, so this story has to type it.
 
+```js
+// AddTodoForm.stories.js: the import goes at the top, the story at the end
+import { expect, fn } from "storybook/test";
 
-// ✅ GOOD: Add decorator to provide context
-import { ThemeProvider } from '../ThemeProvider';
-
-export default {
-  component: ThemeButton,
-  decorators: [
-    (Story) => (
-      <ThemeProvider theme={{ primaryColor: '#0066cc' }}>
-        <Story />
-      </ThemeProvider>
-    )
-  ]
-};
-
-export const Primary = {
-  args: { children: 'Click me' }
-};
-
-
-// ✅ EVEN BETTER: Global decorator in .storybook/preview.js
-// .storybook/preview.js
-import { ThemeProvider } from '../src/ThemeProvider';
-
-export const decorators = [
-  (Story) => (
-    <ThemeProvider theme={{ primaryColor: '#0066cc' }}>
-      <Story />
-    </ThemeProvider>
-  )
-];
-
-// Now all stories have theme context automatically
-
-
-// Multiple decorators example
-export default {
-  component: UserProfile,
-  decorators: [
-    // Router context
-    (Story) => (
-      <BrowserRouter>
-        <Story />
-      </BrowserRouter>
-    ),
-    // Redux store
-    (Story) => (
-      <Provider store={mockStore}>
-        <Story />
-      </Provider>
-    ),
-    // Theme
-    (Story) => (
-      <ThemeProvider theme="light">
-        <Story />
-      </ThemeProvider>
-    )
-  ]
+export const SubmitsTheText = {
+  args: { ...Default.args, onTodoAdd: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox"), "Buy milk");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(args.onTodoAdd).toHaveBeenCalledWith("Buy milk");
+    await expect(canvas.getByRole("textbox")).toHaveValue("");
+  },
 };
 ```
-{% endraw %}
 
-**Why it matters:** Components often depend on context providers (React Router, Redux, theme). Without decorators, stories crash or render incorrectly.
+`fn()` records its calls, so the story can check what the component reported to its parent. The queries use roles, which means the story also breaks when the button loses its name.
+
+## Context Engineering
+
+A story file is context twice. An agent reads the existing ones to learn how a component is called, and you read the new ones to see what it made.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| The component file | Its branches and flags are the list of states |
+| `src/ui/organisms/TodoList/TodoList.stories.js` | Settles the format, the title and the shape of the fixtures |
+| `src/state/todo/todo.initial.js` | The exact field names, so that no arg is invented |
+| `.storybook/preview.js` | What every story already gets, such as `theme.css` |
+| The story names you want | The only part that is not in the repository |
+
+Order matters inside the file. If the agent reads your components through Storybook's own skills or MCP server, it normally gets the first three stories with their code and a short summary of the others ([best practices](https://storybook.js.org/docs/ai/best-practices)). Put the stories that best show normal use first, and write a one-line JSDoc comment above the rest.
+
+**Leave out** the container, the reducer and the API client. Shown the container, an agent wraps the story in a `Provider` and builds a store to reach the error state, when one arg would do.
+
+### A rule worth writing down
+
+```markdown
+## Stories (src/ui/**/<Name>.stories.*)
+- One story per state. List the component's flags and branches first.
+- An organism that loads data has Default, Empty, Loading and Error.
+- Every arg is a prop the component declares. Callbacks are fn().
+- No fetch and no container. A provider needs a comment saying why.
+- Use args to reach a state. Use play only for typing and clicking.
+- CSF 3 objects, as in TodoList.stories.js. One format per file.
+- A new prop that changes the screen ships with its story.
+```
+
+### How to check the result
+
+- **Components without a story.** In the React Redux template this prints one line, `src/ui/templates/Layout/`. In `chota-wc-saga` it prints two, because `TodoFilters` has none either:
+
+  ```bash
+  for d in src/ui/*/*/; do
+    ls "$d" | grep -q '\.stories\.' || echo "$d"
+  done
+  ```
+
+- **States without a story.** Compare the two lists. For `TodoList` the first has five fields and the second has four stories, and `isActionLoading` appears nowhere in the story file:
+
+  ```bash
+  cd src/ui/organisms/TodoList
+  grep -ohE "todoData\.\w+" TodoList.component.jsx | sort -u
+  grep -oE "^export const \w+" TodoList.stories.js
+  ```
+
+- **Isolation.** From the template root, `grep -rnE "containers/|fetch\(" src/ui --include='*.stories.*'` prints nothing in any template. Keep it that way.
+- **By eye.** Open each new story and read every word on the screen. Then click everything once with the browser console open.
+
+## Common Mistakes
+
+### 1. One story, and it is the happy one
+**Mistake:** The file exists, so the component counts as covered.
+
+```js
+// ❌ BAD
+// templates/chota-react-redux/src/ui/atoms/TodoItem/TodoItem.stories.js
+// ...
+export const Default = {
+  args: {
+    text: 'Sample Todo',
+  },
+};
+```
+
+```js
+// ✅ GOOD: the other value of `completed`, and text that has to wrap
+export const Completed = {
+  args: { id: 1, text: "Sample Todo", completed: true },
+};
+
+export const LongText = {
+  args: {
+    id: 2,
+    text: "Ask the landlord about the kitchen tap, the broken window and the invoice from last March",
+  },
+};
+```
+
+**Why it matters:** In the React Redux template, 9 of the 15 story files hold exactly one story. A check for missing files passes all of them. An agent that copies one of those files copies the gap with it.
+
+### 2. An arg the component never reads
+**Mistake:** Passing a plausible prop name. The component ignores it, and the story still looks right.
+
+```js
+// ❌ BAD: FilterGroup calls onFilterClick, not onClick
+// templates/chota-react-redux/src/ui/molecules/FilterGroup/FilterGroup.stories.js
+// ...
+export const Default = {
+  args: {
+    // ... filterItems
+    onClick: (e) => { e.preventDefault(); console.log('asdasd') },
+  },
+};
+```
+
+```js
+// ✅ GOOD: the real name, and a function that records its calls
+import { fn } from "storybook/test";
+
+export const Default = {
+  args: {
+    filterItems: [{ id: "1", label: "All", selected: true }],
+    onFilterClick: fn(),
+  },
+};
+```
+
+**Why it matters:** Click a filter in the first story and the console reports `onFilterClick is not a function`. A screenshot cannot show it. In a TypeScript project, type the story as `StoryObj<typeof FilterGroup>` and the wrong name becomes a type error.
+
+### 3. A story that needs the application
+**Mistake:** Rendering the connected version, because that is the one the screen uses.
+
+```jsx
+// ❌ BAD: to show an error, you now have to make a request fail
+export const Default = {
+  render: () => (
+    <Provider store={store}>
+      <TodoListContainer />
+    </Provider>
+  ),
+};
+```
+
+```js
+// ✅ GOOD: the state is a value you write down
+export const Error = {
+  args: {
+    todoData: { ...Default.args.todoData, todoItems: [], error: "Unable to load contents" },
+    events,
+  },
+};
+```
+
+**Why it matters:** The first story shows whatever the store holds today. A change to a reducer alters the picture, and a slow API turns it into a different state. What the container selects and dispatches is worth testing, but in the container's own test.
+
+### 4. Every variant in one story
+**Mistake:** A gallery that shows the whole range at once.
+
+```jsx
+// ❌ BAD: one name for four states
+export const AllButtons = {
+  render: () => (
+    <>
+      <Button className="button primary">Save</Button>
+      <Button className="button primary" isLoading>Save</Button>
+      <Button className="button outline">Cancel</Button>
+      <Button className="button outline" disabled>Cancel</Button>
+    </>
+  ),
+};
+```
+
+```js
+// ✅ GOOD: each state has a name, a URL and its own result
+export const Primary = { args: { className: "button primary", children: "Save" } };
+export const Loading = { args: { ...Primary.args, isLoading: true } };
+export const Outline = { args: { className: "button outline", children: "Cancel" } };
+export const Disabled = { args: { ...Outline.args, disabled: true } };
+```
+
+**Why it matters:** When the gallery fails a check, the report says `AllButtons` and you start looking. An agent that reads it as an example cannot tell which line answers its question.
 
 ## Quick Quiz
 
 {% include quiz.html id="story-1"
-   question="What's the practical difference between args and argTypes in Storybook CSF?"
-   options="A|They are synonyms;;B|args are deprecated;;C|args are the actual values you pass to a story's component props (what renders), while argTypes declare the shape/controls/descriptions for those args (how they appear in the Controls panel, docs, and which editor widget is used);;D|argTypes are only for TypeScript"
-   correct="C"
-   explanation="You can override args per story. argTypes configure the experience around those args — control type, options, descriptions, categories." %}
+   question="<code>TodoList</code> reads <code>isActionLoading</code>, and no story sets it. What do you know?"
+   options="A|The flag is dead code and can be removed;;B|A state that users reach has no story to look at;;C|The default export needs an argTypes entry for the flag"
+   correct="B"
+   explanation="The component draws something different while the flag is true. Without a story you can only see it by saving a todo over a slow connection." %}
 
 {% include quiz.html id="story-2"
-   question="What's the modern, framework-friendly way to test user interactions in a story?"
-   options="A|Render manually with your test runner and ignore Storybook;;B|Write a `play` function that uses @storybook/test (userEvent, fireEvent, expect) — it runs automatically in Storybook's interactions addon and also in CI via the test-runner, giving you one source of truth for interaction tests and visual examples;;C|Copy the tests into a separate .test.js file only;;D|Rely on manual QA"
-   correct="B"
-   explanation="`play` functions turn stories into executable interaction tests, and running them in the test-runner catches regressions in CI." %}
+   question="An agent will build a <code>UserList</code> organism. Which line in the task makes the result easiest to check?"
+   options="A|Cover all edge cases in Storybook, following best practices;;B|Match the style of the container that will render it;;C|Stories: Default, Empty, Loading, Error, Saving;;D|Use a play function in every story"
+   correct="C"
+   explanation="Five names are five things that must exist and that you can open one by one. &quot;All edge cases&quot; leaves the agent to decide which states count, and the ones it forgets are the ones you never hear about." %}
 
 {% include quiz.html id="story-3"
-   question="When should you reach for a decorator vs a parameter?"
-   options="A|Parameters are only for Vue;;B|They are interchangeable;;C|Always use parameters;;D|Decorators wrap stories in additional markup or context (ThemeProvider, Router, mock Redux store); parameters configure story/addon behavior (layout, backgrounds, a11y options, docs overrides). Use decorators for wiring, parameters for configuration"
-   correct="D"
-   explanation="If it needs to render around the component, it's a decorator. If it's knobs for Storybook itself, it's a parameter." %}
+   question="Which of these states needs a play function?"
+   options="A|The message shown after a user submits a form with a blank name;;B|A list with no items in it;;C|A button whose <code>isLoading</code> prop is true;;D|An alert that receives its text and its variant from the parent component"
+   correct="A"
+   explanation="The typed value and the submit happen inside the form, so no prop can produce that state. The others are args. A play function there would only be a slower way to set a value." %}
 
 {% include quiz.html id="story-4"
-   question="How can you share setup across multiple stories of different components?"
-   options="A|Use localStorage;;B|Export reusable decorators and args/argTypes from a shared module and apply them at the story, meta, or `.storybook/preview` level — preview-level applies to everything, meta-level to one component, story-level to one story;;C|Copy-paste the setup into each story file;;D|Storybook doesn't support sharing"
-   correct="B"
-   explanation="Storybook has three scopes — global (preview), per-component (meta), per-story — for decorators, parameters, and args. Put shared wiring at the highest scope that applies." %}
+   question="A molecule's story renders only after the agent adds a store provider to it. What do you do first?"
+   options="A|Move the provider to <code>preview.js</code> so that every story has it;;B|Delete the story, because molecules do not need one;;C|Replace the molecule with its container in the story;;D|Find which import below it reads the store"
+   correct="D"
+   explanation="The provider hides a dependency that a molecule should not have. Once you know where it comes from, you can remove it, give it a fallback, or accept it on purpose." %}
 
 {% include quiz.html id="story-5"
-   question="How should stories be organised for a large component library?"
-   options="A|Follow the atomic-design hierarchy or your domain structure in story titles (&quot;Atoms/Button&quot;, &quot;Molecules/FormField&quot;, &quot;Pages/Dashboard&quot;) so the Storybook sidebar mirrors the component hierarchy and stays navigable as the library grows;;B|One file per design system version;;C|Alphabetical only;;D|Flat — all stories at the root"
-   correct="A"
-   explanation="Titles are just strings with `/` as a separator, which Storybook renders as a tree. Keep the tree shallow but meaningful — Atoms/Molecules/Organisms/Pages is a proven default." %}
+   question="A generated story passes <code>onSelect</code>, but the component calls <code>onFilterClick</code>. Which check finds it?"
+   options="A|A screenshot comparison against the previous version of the component;;B|Clicking the filter, by hand or in a play function;;C|A successful build-storybook;;D|The accessibility panel"
+   correct="B"
+   explanation="The wrong name changes nothing until the callback is needed. Asserting on <code>args.onFilterClick</code> in a play function catches it on every run." %}
 
 ## References
 
-- [1] https://storybook.js.org/docs/7/get-started/whats-a-story
-- [2] https://storybook.js.org/docs/get-started/whats-a-story
-- [3] https://storybook.js.org/blog/the-storybook-story/
-- [4] https://www.youtube.com/watch?v=QbthZStwESI
-- [5] https://storybook.js.org/docs/writing-stories
-- [6] https://storybook.js.org/docs
-- [7] https://storybook.js.org/docs/get-started/browse-stories
+- [How to write stories](https://storybook.js.org/docs/writing-stories), Storybook documentation
+- [Component Story Format](https://storybook.js.org/docs/writing-stories/csf), Storybook documentation: CSF 4 and the status of the older formats
+- [Interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing), Storybook documentation: play functions, `fn` and `expect`
+- [Vitest addon](https://storybook.js.org/docs/writing-tests/integrations/vitest-addon), Storybook documentation: running every story as a test
+- [Storybook 11](https://storybook.js.org/blog/storybook-11/), Michael Shilman, December 2026: agents write stories, run them and offer them for review
+- [Best practices for using Storybook with AI](https://storybook.js.org/docs/ai/best-practices), Storybook documentation: what an agent reads from a story file
+- [Skeleton](skeleton.html): what the `Loading` story should show
+- [Component](component.html): the boundary a story draws around

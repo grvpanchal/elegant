@@ -4,11 +4,11 @@
 
 > `server-app-shell` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-App Shell architecture — the cached HTML/CSS/JS skeleton (header, nav, footer) served instantly via Service Worker while dynamic content streams in. Use when building PWAs, wiring service-worker caches, inlining critical CSS, or adding offline fallbacks and skeleton loading states.
+App Shell architecture — what every route shares and can draw before data arrives (providers, header, nav, error and loading boundaries), optionally cached by a service worker. Use when changing the root layout or App.jsx, adding a global provider, placing error or Suspense boundaries, or caching the shell for a PWA.
 
 ## When to use
 
-Designing the root layout and service-worker cache strategy for a PWA; separating static shell from dynamic content; adding offline fallback pages; optimising first-paint with inlined critical CSS.
+Changing App.jsx, the root layout or the entry file; deciding whether a provider belongs at the root or in one page; placing error and Suspense boundaries; reviewing a feature diff that touches the shell; deciding whether to cache the shell for a PWA.
 
 ## Install
 
@@ -27,6 +27,8 @@ Agents surface this skill when editing files matching:
 - `**/shell/**/*.{jsx,tsx,js,ts}`
 - `**/layout/**/*.{jsx,tsx}`
 - `**/app/**/*.{jsx,tsx}`
+- `**/App.{jsx,tsx,js,ts,vue}`
+- `**/app.{component,config}.ts`
 
 ## Full guidance
 

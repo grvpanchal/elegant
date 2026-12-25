@@ -84,9 +84,10 @@ Shipping whole records is simpler and loses the other person's work.
 small, and it blocks the main thread — fine for a flag, wrong for a task list.
 
 **Sync on reconnect vs a background sync worker.** A service worker's Background
-Sync keeps draining after the tab closes, which is what field users expect, and
-it adds a second runtime with its own deployment story and its own bugs. Ship
-the in-page sync first and add the worker when the data says users close the
+Sync keeps draining after the tab closes, which is what field users expect. Only
+Chromium has it, so the page needs its own retry on reconnect in any case. It also
+adds a second runtime with its own deployment story and its own bugs. Ship the
+in-page sync first and add the worker when the data says users close the
 tab before the queue drains.
 
 The thing that most often sinks this design is unbounded retry: an operation the

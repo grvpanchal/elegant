@@ -24,6 +24,7 @@ Or copy the [`state-crud/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
+- `**/state/**/*.{js,ts}`
 - `**/store/**/*.{js,ts}`
 - `**/slices/**/*.{js,ts}`
 - `**/*Actions*.{js,ts}`

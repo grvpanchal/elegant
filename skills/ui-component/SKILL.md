@@ -15,11 +15,11 @@ Components are self-contained, reusable UI units that encapsulate structure (HTM
 
 ## Key Principles
 
-1. **Encapsulation**: Each component manages its own presentation, styling, and interactions. External code interacts only through props/events.
+1. **Encapsulation**: Each component manages its own presentation, styling, and interactions. External code interacts only through props/events. The contract (name, props, slots, events) concerns every caller; the insides concern nobody else.
 
 2. **Framework Agnostic Patterns**: Core component patterns (props in, events out, composition) work across React, Vue, Angular, Web Components.
 
-3. **Single Responsibility**: Each component handles one piece of functionality. If it does too much, split it into smaller components.
+3. **Single Responsibility**: Each component handles one piece of functionality. Split when fetching and drawing are mixed, or a part has state nothing else reads, states worth their own story, or a second caller today. Do not split on line count alone.
 
 ## Best Practices
 
@@ -27,6 +27,7 @@ Components are self-contained, reusable UI units that encapsulate structure (HTM
 - Keep components focused on one purpose
 - Accept configuration via props/attributes
 - Emit events for parent communication
+- Give every value one owner: the caller (prop), the component (state), or neither (derived)
 - Colocate styles with component (CSS modules, scoped styles)
 - Write self-documenting prop interfaces
 - Make components testable in isolation
@@ -34,7 +35,10 @@ Components are self-contained, reusable UI units that encapsulate structure (HTM
 ❌ **DON'T**:
 - Create god components that do everything
 - Reach outside component boundary for data
-- Use global styles that leak
+- Use global styles that leak, or target another component's class names. A colocated `.css` import is still global
+- Copy a prop into state; if a draft needs it, test a later prop change
+- Define a component inside another component (it remounts on every render)
+- Read private state in tests; assert on what is drawn and emitted
 - Tightly couple to specific parent components
 - Ignore accessibility requirements
 
@@ -60,6 +64,7 @@ const ToggleSwitch = ({
     <label className="toggle-switch">
       <span className="toggle-switch__label">{label}</span>
       <button
+        type="button"
         role="switch"
         aria-checked={value}
         onClick={handleToggle}
@@ -80,7 +85,10 @@ const ToggleSwitch = ({
 class CustomButton extends HTMLElement {
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' });
+    this.attachShadow({ mode: 'open' }).innerHTML = `
+      <style>button { padding: 8px 16px; }</style>
+      <button type="button"></button>
+    `;
   }
   
   connectedCallback() {
@@ -96,13 +104,10 @@ class CustomButton extends HTMLElement {
   }
   
   render() {
-    const label = this.getAttribute('label') || 'Click';
-    this.shadowRoot.innerHTML = `
-      <style>
-        button { padding: 8px 16px; }
-      </style>
-      <button>${label}</button>
-    `;
+    const button = this.shadowRoot.querySelector('button');
+    // textContent, never innerHTML: the label comes from outside
+    button.textContent = this.getAttribute('label') || 'Click';
+    button.disabled = this.hasAttribute('disabled');
   }
 }
 
@@ -124,5 +129,6 @@ customElements.define('custom-button', CustomButton);
 - [ ] Styles scoped to component
 - [ ] Accessible (keyboard, screen reader)
 - [ ] Testable in isolation
+- [ ] A change to the insides touches one component folder; a changed prop or event comes with a list of every caller (`grep -rl "<Name" src`)
 
 **Source**: `/docs/ui/component.md`

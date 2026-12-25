@@ -942,7 +942,7 @@
   - form-field-molecule
   - responsive-image-set
 - slug: progressive-web-apps-and-service-workers
-  title: 'Progressive web apps: the service worker is the whole trick'
+  title: 'Progressive web apps: the service worker is the hard part'
   date: 2026-07-16
   author: The Elegant team
   category: architecture
@@ -951,9 +951,9 @@
   - pwa
   - offline
   - caching
-  description: 'A PWA is a website that behaves like an installed app — offline, installable,
-    fast on repeat visits. Almost all of that comes from one piece: a service worker
-    sitting between your page and the network.'
+  description: A PWA is a website that behaves like an installed app — offline, installable,
+    fast on repeat visits. A manifest makes it installable. The rest comes from a
+    service worker sitting between your page and the network.
   cover: /assets/img/diagrams/server-system-diagram.png
   reading_minutes: 5
   related_practice:
@@ -990,7 +990,8 @@
   - http
   description: When your frontend cannot call an API because of a cross-origin error,
     you have two real fixes — proxy the request through your own origin, or set CORS
-    headers on the API. Which one is right depends on who owns the API.
+    headers on the API. Which one is right depends on who calls the API and whether
+    a secret is involved.
   cover: /assets/img/diagrams/server-system-diagram.png
   reading_minutes: 5
   related_practice:
@@ -1358,9 +1359,9 @@
   - performance
   - pwa
   - caching
-  description: The app shell is the minimal HTML, CSS and JavaScript that renders
-    your app's frame — nav, layout, chrome — instantly from cache, so the user sees
-    structure while the content loads. It is the backbone of a fast, installable app.
+  description: The app shell is the frame every page shares — header, navigation,
+    loading and error boundaries — drawn before any data arrives. Caching it with
+    a service worker is a second decision, for apps people open daily or need offline.
   cover: /assets/img/diagrams/server-system-diagram.png
   reading_minutes: 6
   related_practice:

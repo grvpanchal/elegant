@@ -32,6 +32,8 @@ A reducer is a pure function that takes current state and an action, returning n
 - Use Redux Toolkit (Immer handles immutability)
 - Split reducers by domain (combineReducers)
 - Initialize with meaningful default state
+- Take ids and timestamps from the payload (RTK: a `prepare` callback)
+- Clear the old `error` when a request starts; reset the flag on success and on failure
 
 ❌ **DON'T**:
 - Mutate state or action parameters
@@ -39,6 +41,8 @@ A reducer is a pure function that takes current state and an action, returning n
 - Call non-pure functions (Date.now(), Math.random())
 - Handle async logic in reducers (use middleware)
 - Create deeply nested state structures
+- Assign to `state` outside `createSlice`/`createReducer`: Immer only runs there
+- Spread a whole payload into state; name the fields you take
 
 ## Code Patterns
 
@@ -110,6 +114,7 @@ const todosSlice = createSlice({
     builder
       .addCase(fetchTodos.pending, (state) => {
         state.loading = true;
+        state.error = null;
       })
       .addCase(fetchTodos.fulfilled, (state, action) => {
         state.loading = false;
@@ -171,7 +176,8 @@ updateEmail(state, action) {
 ```javascript
 describe('todosReducer', () => {
   it('should add todo', () => {
-    const initial = { items: [] };
+    // Frozen input: a case that mutates the old state throws
+    const initial = Object.freeze({ items: Object.freeze([]) });
     const action = { type: 'todos/add', payload: { id: 1, text: 'Test' } };
     
     const result = todosReducer(initial, action);
@@ -179,6 +185,7 @@ describe('todosReducer', () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0].text).toBe('Test');
     expect(result).not.toBe(initial);  // New reference
+    expect(todosReducer(initial, action)).toEqual(result);  // Same input, same output
   });
 });
 ```
@@ -205,9 +212,11 @@ setVisibilityFilter: (filter) =>
 
 - [ ] Pure functions (no side effects)
 - [ ] Immutable updates (new objects)
-- [ ] Default case returns state
+- [ ] Default case returns state itself, not a copy
+- [ ] Every action type has a case, failure included
 - [ ] Organized by domain
 - [ ] TypeScript typed state/actions
-- [ ] Unit tests for each case
+- [ ] Unit tests for each case, run on a deep-frozen state
+- [ ] `grep -rnE "Date|Math\.random|randomUUID|fetch\(|Storage|await |\+\+" src --include='*.reducer.[jt]s'` prints nothing
 
 **Source**: `/docs/state/reducer.md`

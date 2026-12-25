@@ -53,9 +53,9 @@ attaches to it later. In a React app the two ends look like this:
 ```jsx
 // server: run the app and stream/serialise it into the HTML response
 import { renderToString } from "react-dom/server";
-app.get("*", (req, res) => {
-  const html = renderToString(<App url={req.url} />);
-  res.send(`<!doctype html><div id="root">${html}</div><script src="/client.js">`);
+app.get("/{*splat}", (req, res) => {   // Express 5: every path
+  const html = renderToString(<App url={req.path} />);
+  res.send(`<!doctype html><div id="root">${html}</div><script src="/client.js"></script>`);
 });
 ```
 
@@ -79,16 +79,22 @@ exist, and there is a window where the page *looks* ready but is not yet
 interactive — the gap before hydration finishes.
 
 ```js
-// SSR code runs where there is no DOM — guard browser-only access
-const isBrowser = typeof window !== "undefined";
-const width = isBrowser ? window.innerWidth : DEFAULT_WIDTH;  // no crash on the server
+// SSR code runs where there is no DOM, so read browser values after hydration
+const [width, setWidth] = useState(DEFAULT_WIDTH);  // the server and the first browser render agree
+useEffect(() => setWidth(window.innerWidth), []);
 ```
+
+A `typeof window` check in the component body also stops the crash, but then the
+server and the browser render different markup, which is a hydration mismatch.
 
 ## Choose SSR where the first view matters to a stranger
 
 The clean heuristic: SSR earns its cost on pages whose *first view matters to
 someone who is not signed in* — marketing pages, articles, product listings,
-anything a crawler or a first-time visitor lands on. It earns less on a deeply
+anything a crawler or a first-time visitor lands on. If such a page is the same for
+every visitor, as most articles are, build it once with
+[SSG](/blog/ssg-builds-pages-ahead-of-time.html) instead, and keep SSR for HTML that
+depends on the request. SSR earns less on a deeply
 interactive, authenticated app behind a login, where SEO is irrelevant and the
 user will wait for the bundle once. Modern frameworks blur the line with
 streaming SSR and partial hydration, but the underlying trade never changes: you

@@ -63,8 +63,8 @@ The `items.length` check is the state people forget: a successful, empty respons
 ## Each non-happy state has a job
 
 These states are not just "not the content" — each one has work to do. **Loading**
-should preserve layout (a skeleton, so nothing jumps when data lands) and only
-appear after a beat, so a fast response does not flash a spinner. **Empty** should
+should preserve layout (a skeleton, so nothing jumps when data lands): take the space
+at once and show the shape after a beat, so a fast response does not flash. **Empty** should
 explain *why* it is empty and offer the next step ("No orders yet — place your
 first"). **Error** must give a way forward — a retry button, a support link — never
 a dead end:

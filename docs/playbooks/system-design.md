@@ -41,8 +41,8 @@ it buys you the time to design the part being examined.
 
 Everything downstream depends on where the HTML comes from, so decide it early
 and out loud. [SSG](../server/ssg.html) for content that changes on a schedule
-and is the same for everyone. [SSR](../server/ssr.html) when the first paint
-must contain personalised or fresh data and the page has to be indexable.
+and is the same for everyone. [SSR](../server/ssr.html) when the HTML depends on
+the request and has to be there before the JavaScript runs.
 Client rendering behind an [app shell](../server/app-shell.html) for
 application surfaces that live behind a login, where the first paint is a
 skeleton and nothing needs to be crawled.
@@ -88,7 +88,7 @@ them. Commit to a few:
 - A JavaScript budget for the critical path, and what you drop if you exceed it.
 - A first-paint target on the slow device you named earlier.
 - A cache policy per resource class: immutable versioned assets for a year, the
-  HTML shell for minutes, API responses by freshness requirement.
+  HTML revalidated on every load, API responses by freshness requirement.
 - A layout-stability budget, which is really a rule: every async region reserves
   its space before the data arrives.
 

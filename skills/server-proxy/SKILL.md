@@ -18,7 +18,7 @@ A proxy acts as intermediary between frontend and backend. Development proxies s
 
 1. **CORS Solution**: Browser blocks `localhost:3000` → `localhost:5000`. Proxy makes requests appear same-origin by forwarding `/api/*` to backend.
 
-2. **Development vs Production**: Dev proxy (Vite, Webpack) = local CORS fix. Reverse proxy (Nginx) = production routing, security, caching.
+2. **Development vs Production**: Dev proxy (Vite, Webpack) = local CORS fix, gone after the build. Reverse proxy (Nginx) = production routing, security, caching. Both apply the same rule: same prefix, same `Host`. Change them in one pull request.
 
 3. **Single Origin Illusion**: Frontend at `:3000/api/users` → Proxy → Backend at `:5000/api/users`. Browser sees same origin.
 
@@ -30,11 +30,14 @@ A proxy acts as intermediary between frontend and backend. Development proxies s
 - Set up reverse proxy in production (Nginx, Cloudflare)
 - Handle WebSocket proxying for real-time features
 - Configure proper timeout for slow endpoints
+- Keep API keys on the hop: it reads the secret, checks the session and calls fixed hosts only
 
 ❌ **DON'T**:
 - Hardcode backend URLs in frontend code
 - Forget to proxy WebSocket connections
-- Use CORS headers in dev when proxy is simpler
+- Proxy in development and call the API cross-origin in production
+- Give a secret a `VITE_` or `NEXT_PUBLIC_` name: it is copied into the bundle
+- Silence a CORS error in the request (`mode: "no-cors"`, extra headers)
 - Skip proxy logging in development
 - Ignore proxy timeouts for long requests
 
@@ -49,8 +52,8 @@ export default {
     proxy: {
       '/api': {
         target: 'http://localhost:5000',
-        changeOrigin: true,
-        // Optional: rewrite path
+        // API picks its site by Host? Add changeOrigin: true, and send the same Host from Nginx
+        // Optional: rewrite path (then strip it in Nginx too)
         // rewrite: (path) => path.replace(/^\/api/, '')
       },
       // WebSocket proxy
@@ -73,14 +76,13 @@ export default {
 ```
 
 ```javascript
-// src/setupProxy.js (advanced)
+// src/setupProxy.js (advanced; Create React App is deprecated, so existing apps only)
 const { createProxyMiddleware } = require('http-proxy-middleware');
 
 module.exports = function(app) {
-  app.use('/api', createProxyMiddleware({
+  app.use(createProxyMiddleware({
     target: 'http://localhost:5000',
-    changeOrigin: true,
-    pathRewrite: { '^/api': '' }
+    pathFilter: '/api' // v3+: keeps the prefix
   }));
 };
 ```
@@ -91,13 +93,9 @@ module.exports = function(app) {
 // webpack.config.js
 module.exports = {
   devServer: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        pathRewrite: { '^/api': '' },
-        changeOrigin: true
-      }
-    }
+    proxy: [
+      { context: ['/api'], target: 'http://localhost:5000' }
+    ]
   }
 };
 ```
@@ -113,7 +111,8 @@ server {
 }
 
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;
     server_name example.com;
     
     ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
@@ -127,17 +126,17 @@ server {
     
     # API proxy
     location /api/ {
-        proxy_pass http://localhost:5000/;
+        proxy_pass http://localhost:5000; # no slash at the end: keeps /api, like the dev proxy
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr; # first hop: overwrite, clients can send it
         proxy_set_header X-Forwarded-Proto $scheme;
     }
     
     # WebSocket proxy
-    location /ws/ {
-        proxy_pass http://localhost:5000/;
+    location /ws {
+        proxy_pass http://localhost:5000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
@@ -167,7 +166,9 @@ server {
 - [ ] Dev proxy configured for API
 - [ ] Relative URLs in frontend code
 - [ ] WebSocket proxy if needed
-- [ ] Production reverse proxy set up
+- [ ] Production reverse proxy set up with the same prefix and `Host` as the dev proxy
+- [ ] `curl -i` of a deployed `/api` route shows JSON, not `text/html` (the SPA fallback)
+- [ ] No secret in the build output, and no API host in `src/`
 - [ ] SSL termination at proxy
 - [ ] Proper headers forwarded
 

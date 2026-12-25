@@ -17,7 +17,7 @@ Themes are systematic design languages implemented through CSS—design tokens c
 
 ## Key Principles
 
-1. **Design Tokens**: Use named tokens (`--color-primary`, `--spacing-md`) not raw values. Tokens are the contract between designers and developers.
+1. **Design Tokens**: Use named tokens (`--color-primary`) not raw values, and only names the project's theme file defines (`src/ui/theme.css` in the templates). Names are case sensitive. An undefined name fails silently: no error, just the initial or inherited value.
 
 2. **CSS Custom Properties**: Prefer CSS variables over preprocessor variables for runtime flexibility (dark mode, user preferences) without recompilation.
 
@@ -28,7 +28,8 @@ Themes are systematic design languages implemented through CSS—design tokens c
 ✅ **DO**:
 - Define all design decisions as tokens
 - Use CSS custom properties (variables)
-- Support light/dark mode via token switching
+- Support light/dark mode via token switching, and set `color-scheme` so native controls follow
+- Give a new colour its light and dark value in the same change
 - Create semantic color names (primary, error, surface)
 - Document token usage and values
 - Organize tokens by category (color, spacing, typography)
@@ -37,6 +38,8 @@ Themes are systematic design languages implemented through CSS—design tokens c
 - Hardcode colors/spacing in components
 - Use magic numbers (`padding: 17px`)
 - Create one-off values outside token system
+- Invent a token when no name fits, or hide the gap with a fallback (`var(--x, #fff)`): report the missing token
+- Compare the theme name in a component to choose a colour (icons inside an `<img>` are the exception)
 - Mix token naming conventions
 - Forget accessibility (contrast ratios)
 
@@ -45,7 +48,8 @@ Themes are systematic design languages implemented through CSS—design tokens c
 ### Recommended
 
 ```css
-/* tokens.css - Design token definitions */
+/* tokens.css - Example names for a NEW catalogue. In an existing project,
+   read its theme file and use those names instead. */
 :root {
   /* Color tokens - semantic names */
   --color-primary: #3b82f6;
@@ -75,6 +79,7 @@ Themes are systematic design languages implemented through CSS—design tokens c
 
 /* Dark mode via token override (toggle a `dark` class on <body>) */
 body.dark {
+  color-scheme: dark; /* native inputs and checkboxes */
   --color-surface: #0f172a;
   --color-text: #f1f5f9;
 }
@@ -82,15 +87,11 @@ body.dark {
 
 ```jsx
 // Component using tokens
-const Button = ({ variant }) => (
-  <button style={{
-    backgroundColor: `var(--color-${variant})`,
-    padding: 'var(--spacing-sm) var(--spacing-md)',
-    fontFamily: 'var(--font-family)'
-  }}>
-    Click
-  </button>
+// (whole names in CSS: a name built from a prop cannot be searched for)
+const Button = ({ variant, children }) => (
+  <button className={`button ${variant}`}>{children}</button>
 );
+// .button.primary { background: var(--color-primary); }
 ```
 
 ### Avoid
@@ -114,15 +115,16 @@ const Button = ({ variant }) => (
 - **Atom** (UI) - Atoms consume theme tokens
 - **Component** (UI) - All components reference theme
 - **Accessibility** (UI) - Theme must meet contrast requirements
-- **Props** (UI) - Theme can be passed as prop context
+- **Props** (UI) - Pass a role (`variant`), not a colour or the theme name
 
 ## Quality Gates
 
-- [ ] All colors defined as tokens
-- [ ] All spacing uses scale tokens
+- [ ] All colors defined as tokens: a search for hex, `rgb(` and `hsl(` in component styles finds nothing new
+- [ ] Every `var(--name)` is defined in the theme file or by the CSS library
+- [ ] All spacing uses scale tokens, where the project defines a scale
 - [ ] Semantic naming (not value-based)
-- [ ] Dark mode supported
-- [ ] Meets WCAG contrast requirements
+- [ ] Dark mode supported, native controls included
+- [ ] Meets WCAG contrast requirements (text 4.5:1) in both themes
 - [ ] Documented token catalog
 
 **Source**: `/docs/ui/theme.md`

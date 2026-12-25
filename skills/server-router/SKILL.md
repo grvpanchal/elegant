@@ -29,13 +29,17 @@ Client-side routers enable SPA navigation without page reloads by intercepting l
 - Implement lazy loading for route components
 - Handle protected routes with guards
 - Manage focus for accessibility on navigation
-- Use `Link` component instead of `<a>` for internal links
+- Use the router's `Link` component instead of `<a>` for internal links
+- Keep filter, sort, page and tab in the query string, and nowhere else
+- Read path params in the page and pass them down as props; let containers read the query and navigate; give `src/ui` plain props only
 
 ❌ **DON'T**:
 - Use `<a>` tags for internal navigation (causes reload)
 - Forget scroll restoration on navigation
 - Ignore loading states during lazy load
 - Skip 404 handling (catch-all route)
+- Guard a page in an effect after it is drawn, or treat a guard as the permission check
+- Add nested paths while the build still uses a relative base (`base: './'`)
 - Neglect accessibility (announce route changes)
 
 ## Code Patterns
@@ -43,8 +47,8 @@ Client-side routers enable SPA navigation without page reloads by intercepting l
 ### Basic Route Configuration
 
 ```jsx
-// React Router setup
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+// React Router 8: import from 'react-router'. The 'react-router-dom' package is gone.
+import { BrowserRouter, Routes, Route, Link } from 'react-router';
 
 function App() {
   return (
@@ -68,11 +72,11 @@ function App() {
 ### Dynamic Parameters
 
 ```jsx
-// pages/products/[id].jsx
-import { useParams, useNavigate } from 'react-router-dom';
+// src/pages/ProductPage.jsx
+import { useParams, useNavigate } from 'react-router';
 
 function ProductDetail() {
-  const { id } = useParams();  // Extract :id from URL
+  const { id } = useParams();  // Always a string: convert and check it before use
   const navigate = useNavigate();
   
   const handleBack = () => navigate(-1);  // Go back
@@ -136,13 +140,14 @@ function App() {
 ### Scroll Restoration
 
 ```jsx
-// ScrollToTop.jsx
+// ScrollToTop.jsx (with createBrowserRouter, render <ScrollRestoration /> instead)
 function ScrollToTop() {
   const { pathname } = useLocation();
+  const type = useNavigationType();
   
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    if (type !== 'POP') window.scrollTo(0, 0);  // Back keeps its position
+  }, [pathname]);  // type is read, not watched
   
   return null;
 }
@@ -166,8 +171,11 @@ function ScrollToTop() {
 - [ ] Declarative route configuration
 - [ ] Dynamic segments handled
 - [ ] Protected routes for auth
-- [ ] Lazy loading implemented
+- [ ] Lazy loading implemented, with an error boundary below the layout
 - [ ] 404 catch-all route
 - [ ] Accessibility (focus management)
+- [ ] Refresh, Back, Forward and a pasted address give the view the URL describes
+- [ ] The deployed host answers a deep link with 200, not 404
+- [ ] No router hook in `src/ui`
 
 **Source**: `/docs/server/router.md`

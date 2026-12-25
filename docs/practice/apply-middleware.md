@@ -53,7 +53,7 @@ export default function applyMiddleware(dispatch, middlewares) {
 }
 ```
 
-The loop is explicit and easy to debug. Each middleware receives the same mock store, ensuring they all see a consistent `dispatch` (the enhanced one so far) and a `getState` that throws if accessed.
+The loop is explicit and easy to debug. Each middleware receives the same mock store, ensuring they all see a consistent `dispatch` (the original one) and a `getState` that throws if accessed. Redux itself hands middleware the enhanced `dispatch`, so that a new action enters at the top of the chain.
 
 ### Approach 2: recursive composition
 

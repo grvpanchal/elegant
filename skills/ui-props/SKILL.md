@@ -1,7 +1,7 @@
 ---
 name: ui-props
-description: Component props design — read-only data passed parent→child, unidirectional flow with callback props for child→parent events, typed interfaces (TypeScript/PropTypes), and sensible defaults. Use when designing a component's public API, auditing prop names/counts, or fixing code that mutates props.
-when_to_use: Designing or reviewing a component's prop interface; replacing prop mutation with callback patterns; typing props with TypeScript/PropTypes; trimming bloated prop lists; picking default values for optional props.
+description: Component props design — read-only data passed parent→child, unidirectional flow with callback props for child→parent events, typed interfaces (TypeScript or JSDoc), and sensible defaults. Use when designing a component's public API, auditing prop names/counts, or fixing code that mutates props.
+when_to_use: Designing or reviewing a component's prop interface; replacing prop mutation with callback patterns; typing props with TypeScript or JSDoc; trimming bloated prop lists; picking default values for optional props.
 paths:
   - "**/components/**/*.{jsx,tsx,vue,js,ts}"
   - "**/ui/**/*.{jsx,tsx,vue,js,ts}"
@@ -24,16 +24,18 @@ Props (properties) are the contract between a component and its users—data pas
 ## Best Practices
 
 ✅ **DO**:
-- Define prop types (TypeScript, PropTypes)
-- Provide sensible default values
-- Use descriptive prop names (`isDisabled` not `d`)
+- Define prop types in TypeScript, or in JSDoc checked by `tsc` (React 19 ignores `propTypes`)
+- Provide defaults as default parameters, not `defaultProps` or `||`, and only where leaving the prop out has an obvious meaning
+- Use descriptive prop names (`isLoading` not `l`)
+- Use one `variant` union for a look, booleans only for independent facts
 - Pass callbacks for child-to-parent communication
 - Destructure props for clarity
 - Keep prop count manageable (<10 props)
 
 ❌ **DON'T**:
-- Mutate props inside components
-- Pass entire objects when only fields are needed
+- Mutate props inside components, or the objects and arrays they point to
+- Pass entire objects when only fields are needed (an organism may take its slice of data as one prop)
+- Pass the store, `dispatch`, a state setter or a raw API object
 - Create props that duplicate each other
 - Use generic names (`data`, `info`, `stuff`)
 - Deeply nest required props (flatten interface)
@@ -42,8 +44,8 @@ Props (properties) are the contract between a component and its users—data pas
 
 ### Recommended
 
-```jsx
-// Button.jsx - Clear prop interface
+```tsx
+// Button.tsx - Clear prop interface
 interface ButtonProps {
   /** Button text content */
   label: string;
@@ -122,9 +124,10 @@ const GoodComponent = ({ items, onAddItem }) => {
 
 ## Quality Gates
 
-- [ ] Props typed (TypeScript/PropTypes)
+- [ ] Props typed and checked by a compiler (`npx tsc --noEmit` passes); `propTypes` is not a check in React 19
+- [ ] Every prop passed is declared, and every declared prop is read: toggling it changes the output
 - [ ] Required vs optional clearly defined
-- [ ] Default values for optional props
+- [ ] Default values for optional props; none for a prop the component cannot work without
 - [ ] Props never mutated
 - [ ] Callbacks for child-to-parent communication
 - [ ] Prop count reasonable (<10)

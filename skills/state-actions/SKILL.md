@@ -22,20 +22,23 @@ Actions are plain JavaScript objects describing "what happened"—not how state 
 
 2. **Plain Serializable Objects**: Actions must be plain objects (no functions, Promises, classes). This enables logging, replay, and persistence.
 
-3. **Single Type Property**: Every action has a `type` string identifying it. Convention: `'domain/eventName'`.
+3. **Single Type Property**: Every action has a `type` string identifying it. Follow the convention the repository already uses: `CREATE_TODO` in the Redux templates, `[Todo] CreateTodo` in NgRx, `'todo/createTodo'` from `createSlice`.
 
 ## Best Practices
 
 ✅ **DO**:
+- Read the feature's type list first and reuse its verbs and suffixes
 - Use descriptive type names (`'todos/addTodo'`)
-- Follow FSA (Flux Standard Action) format
+- Follow FSA (Flux Standard Action) format in new code; elsewhere use the keys the existing creators use
 - Use action creators to encapsulate creation
 - Define type constants to prevent typos
-- Use request/success/error for async actions
+- Use request/success/error for async actions, declared together
+- Create ids and timestamps before dispatch (creator, `prepare` or operation)
 
 ❌ **DON'T**:
 - Put non-serializable values in actions
-- Make action types too generic (`'UPDATE'`)
+- Make action types too generic (`'UPDATE'`) or name a field to set (`SET_LOADING`)
+- Type an action string inline: a reducer ignores an unknown type without an error
 - Dispatch from reducers (dispatch from components/middleware)
 - Mutate actions after creation
 - Skip action creators for complex payloads
@@ -77,7 +80,7 @@ export function deleteTodo(id) {
 
 ```javascript
 // RTK creates action types + creators automatically
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, nanoid } from '@reduxjs/toolkit';
 
 const todosSlice = createSlice({
   name: 'todos',
@@ -187,9 +190,11 @@ updateConfig: (payload) =>
 ## Quality Gates
 
 - [ ] Actions are plain objects
-- [ ] Type follows domain/event naming
-- [ ] Payloads are serializable
-- [ ] Async uses request/success/error
+- [ ] Type names an event, in the convention of the existing type list
+- [ ] Every type has a creator and a reducer case, checked with a search for each constant
+- [ ] No inline `type: '...'` or `dispatch({` in `state/` or `containers/` outside tests
+- [ ] Payloads are serializable: `JSON.parse(JSON.stringify(action))` equals the action
+- [ ] Async uses request/success/error, and a failed call was seen to dispatch the error
 - [ ] Action creators used for complex actions
 - [ ] TypeScript types for actions
 

@@ -1,6 +1,6 @@
 ---
 name: server-seo
-description: Technical SEO for frontend apps — crawlable HTML on the first response, per-route `<title>`/description, Open Graph and Twitter Card previews, JSON-LD structured data (Product, Article, BreadcrumbList, FAQPage), canonical URLs and hreflang clusters, XML sitemaps and `robots.txt`, semantic headings and alt text, and Core Web Vitals (LCP/INP/CLS). Use when a route needs metadata, share previews render blank, rich results are missing, or crawlers only see an empty `#root`.
+description: Technical SEO for frontend apps — crawlable HTML on the first response, per-route `<title>`/description, Open Graph and Twitter Card previews, JSON-LD structured data (Product, Article, BreadcrumbList), canonical URLs and hreflang clusters, XML sitemaps and `robots.txt`, semantic headings and alt text, and Core Web Vitals (LCP/INP/CLS). Use when a route needs metadata, share previews render blank, rich results are missing, or crawlers only see an empty `#root`.
 when_to_use: Adding or auditing per-route title/description/canonical metadata; fixing blank Open Graph or Twitter share previews; adding JSON-LD for rich results; generating a sitemap or editing `robots.txt`; setting up hreflang for localised routes; diagnosing why a client-rendered SPA route is not indexed; chasing LCP/INP/CLS regressions that affect Page Experience.
 paths:
   - "**/robots.txt"
@@ -16,18 +16,19 @@ Technical SEO is the work of making an application's content *reachable, parseab
 
 ## Key Principles
 
-1. **Metadata Is Per Route, Not Per Site**: Every indexable URL needs its own title (50–60 chars), description (150–160 chars), canonical, and OG image. Duplicated sitewide tags tell the search engine your pages are interchangeable.
+1. **Metadata Is Per Route, Not Per Site**: Every indexable URL needs its own title, description, canonical, and OG image, set by its page. Google sets no length limit but truncates, so put the specific words first. Duplicated sitewide tags tell the search engine your pages are interchangeable.
 
-2. **HTML on the First Response Wins**: Crawlers execute JS, but on a deferred budget, and social-preview scrapers (Slack, LinkedIn, Discord) generally do not execute it at all. SSR or SSG is what makes metadata reliable — see the `server-ssr` and `server-ssg` skills.
+2. **HTML on the First Response Wins**: Google executes JS, but later than it crawls; social-preview scrapers do not execute it at all, nor did most AI crawlers when Vercel measured them in December 2024. SSR or SSG is what makes metadata reliable — see the `server-ssr` and `server-ssg` skills.
 
 3. **Declare One Canonical URL**: `/products`, `/products/`, `/products?ref=x` and a localised twin are four URLs for one page. `<link rel="canonical">` plus 301s consolidates their signals; self-referential canonicals are the safe default.
 
-4. **Structured Data Buys Presentation, Not Ranking**: JSON-LD makes a result eligible for stars, prices, breadcrumbs, and FAQ accordions — a CTR lever, distinct from position.
+4. **Structured Data Buys Presentation, Not Ranking**: JSON-LD makes a result eligible for stars, prices, and breadcrumbs — a CTR lever, distinct from position. FAQ results are gone: Google stopped showing them in May 2026.
 
 ## Best Practices
 
 ✅ **DO**:
 - Give each route a unique title, description, and canonical URL
+- Answer 404 for an unknown id, decided before the response starts to stream
 - Set `og:title`/`og:description`/`og:image` (absolute URLs) as the baseline, plus `twitter:card` for layout
 - Emit JSON-LD matching what is actually visible on the page, and validate with the Rich Results Test
 - Ship an XML sitemap with `lastmod` and reference it from `robots.txt`
@@ -37,7 +38,8 @@ Technical SEO is the work of making an application's content *reachable, parseab
 ❌ **DON'T**:
 - Rely on client-side `document.title` mutation as your only metadata strategy
 - Mark up content the user cannot see (Google treats it as spam)
-- Block CSS/JS in `robots.txt` — the renderer needs them to see your layout
+- Block CSS, JS, or the API a client-rendered page loads from in `robots.txt` — Google's renderer needs them
+- Put a canonical or Open Graph tags in `index.html` or a shared layout — every route then claims to be the home page
 - Use `robots.txt` to hide a page from the index (use `noindex`; a disallowed URL can still rank)
 - Let a hero image lazy-load or ship images without dimensions (LCP and CLS regressions)
 - Ship desktop-only content behind mobile "read more" toggles — indexing is mobile-first
@@ -52,13 +54,13 @@ function Seo({ title, description, canonical, image, type = 'website' }) {
   return (
     <>
       <title>{`${title} | YourSite`}</title>
-      <meta name="description" content={description.slice(0, 155)} />
+      <meta name="description" content={description} />
       <link rel="canonical" href={canonical} />
 
       <meta property="og:type" content={type} />
       <meta property="og:url" content={canonical} />
       <meta property="og:title" content={title} />
-      <meta property="og:description" content={description.slice(0, 155)} />
+      <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />
 
       <meta name="twitter:card" content="summary_large_image" />
@@ -73,10 +75,11 @@ Frameworks with a metadata pipeline (`generateMetadata` in Next's App Router, `<
 
 ```jsx
 function StructuredData({ data }) {
+  // Escape < so that a value containing </script> cannot close the tag
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
     />
   );
 }
@@ -98,11 +101,11 @@ const productSchema = {
       ? 'https://schema.org/InStock'
       : 'https://schema.org/OutOfStock',
   },
-  aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewCount },
+  // aggregateRating: only when the page itself shows real user ratings
 };
 ```
 
-`BreadcrumbList` for navigation trails, `Article` (headline/author/datePublished) for posts, `FAQPage` for Q&A — one `<script>` per entity, or a single `@graph` array.
+`BreadcrumbList` for navigation trails, `Article` (headline/author/datePublished) for posts — one `<script>` per entity, or a single `@graph` array.
 
 ### Sitemap and robots.txt
 
@@ -110,8 +113,7 @@ const productSchema = {
 # public/robots.txt
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /api
+Disallow: /search
 
 Sitemap: https://example.com/sitemap.xml
 ```
@@ -121,8 +123,7 @@ Sitemap: https://example.com/sitemap.xml
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://example.com/</loc>
-    <lastmod>2026-07-01</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-07-01</lastmod> <!-- the content's own date, never the build time -->
   </url>
 </urlset>
 ```
@@ -138,7 +139,7 @@ Sitemap: https://example.com/sitemap.xml
 <link rel="alternate" hreflang="x-default" href="https://example.com/products/42" />
 ```
 
-A one-sided reference (English lists French, French does not link back) makes search engines discard the whole cluster.
+Google ignores a one-sided reference (English lists French, French does not link back).
 
 ### Core Web Vitals Levers
 
@@ -165,7 +166,7 @@ Disallow:
 
 What is missing should be treated as work to do, not as intentional design: no canonical, Open Graph, or Twitter Card tags (link shares render a bare URL); no sitemap and no router-driven head management; and crawlers that do not execute JS see only the empty `<div id="root"></div>` that `src/index.jsx` mounts into. `src/reportWebVitals.js` also exists but nothing imports it, so vitals are never reported.
 
-For a real deployment, add a head-management layer (React 19 hoisting, or a `Seo` component per page under `src/pages/`) *and* pre-render — or adopt SSR/SSG per the `server-ssr` / `server-ssg` skills. Metadata injected purely on the client is enough for Googlebot's rendering pass and nothing else.
+For a real deployment, add a head-management layer (React 19 hoisting, or a `Seo` component per page under `src/pages/`), delete the static title and description from `index.html` (React adds tags, it does not replace them), *and* pre-render — or adopt SSR/SSG per the `server-ssr` / `server-ssg` skills. Metadata injected purely on the client is enough for Googlebot's rendering pass and nothing else.
 
 ## Related Terminologies
 
@@ -177,6 +178,7 @@ For a real deployment, add a head-management layer (React 19 hoisting, or a `Seo
 
 ## Quality Gates
 
+- [ ] `curl` on each public route returns its title, canonical and `<h1>`; an unknown id returns 404
 - [ ] Every indexable route has a unique title, description, and canonical URL
 - [ ] Open Graph + Twitter tags present with absolute image URLs
 - [ ] JSON-LD validates and matches visible content

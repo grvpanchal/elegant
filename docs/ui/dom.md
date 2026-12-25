@@ -2,400 +2,382 @@
 title: DOM
 layout: doc
 slug: dom
+reviewed: 2026-12-24
 ---
 
 # DOM
 
-> - Tree structure representing HTML document
-> - Browser API for manipulating page structure
-> - Live representation updated by JavaScript
+> - The browser's live tree of the page, rewritten by every render
+> - Output of your state, never the place to look state up
+> - A few exits are legitimate: focus, measurement, nodes outside the root
 
 ## Key Insight
 
-The DOM is the "living blueprint" of your webpage—it's not the HTML file you wrote, but the browser's in-memory tree structure built from that HTML, and it changes in real-time as JavaScript manipulates it. When you `document.querySelector('.button')` and change its text, you're modifying the DOM (which updates the screen), not the original HTML file. Understanding this distinction is crucial: HTML is the source code, the DOM is the running program. That's why "View Source" shows your original HTML, but "Inspect Element" shows the current DOM (which might be completely different after React/Vue/Angular has manipulated it).
+The DOM is the browser's live tree of the page, and in a component app it is output: state decides what it holds and the framework writes it. Your HTML file only starts it off. That is why "View Source" and the Elements panel show different things.
+
+Treat it like a compiled file. You may look at it, and you may measure it, but you do not edit it by hand and you do not read it to find out what the program knows. Code that does either is right only until the next render. It is also the code an agent reaches for when nobody has shown it where the state lives.
 
 ## Detailed Description
 
-Document Object Model (DOM) is a set of APIs for controlling HTML and styling information that makes heavy use of the `Document` object. Each browser tab holds its own DOM — a tree structure built from the page's HTML that programming languages can read, traverse, and mutate.
+The browser parses HTML into a tree of nodes: the document, its [elements](element.html), and the text between them. JavaScript can read and change that tree, and the screen follows. With a framework, a second author arrives. It creates the nodes under one root element and keeps them in step with your state.
 
-The browser parses HTML into a tree of objects called nodes. Every HTML tag becomes an element node, text becomes a text node, and the document itself is the root node. This tree structure mirrors the nesting of HTML tags, creating parent-child relationships that JavaScript can traverse and manipulate.
+### Two authors, one tree
 
-Key aspects of the DOM:
-1. **Tree structure** - Hierarchical representation of document elements
-2. **Live updates** - Changes to DOM immediately reflect on screen
-3. **Language-agnostic** - Defined as API, accessible from JavaScript, Python, etc.
-4. **Event-driven** - Supports event listeners for user interaction
-5. **Browser-managed** - Browser keeps DOM and screen in sync
+A framework compares each render with its own previous render, not with the page. So it does not notice what you changed by hand, and three things can follow:
+
+- **Your change survives by accident.** Add a class with `classList.add` and React leaves it there for as long as the `className` prop stays the same.
+- **Your change disappears later.** The first render with a different `className` overwrites the whole attribute, and the class goes with it.
+- **The app crashes.** Remove a node React drew, and React throws a `NotFoundError` when it tries to remove that node itself.
+
+None of these fails at the line that caused it. That makes hand-written DOM changes hard to review and harder to debug.
+
+### The exits
+
+Some work has no declarative form. These are the cases where code may touch a real node:
+
+- **Mounting.** `src/index.jsx` finds `#root` once and hands it to React.
+- **Nodes outside the root.** A class on `body`, or the target of a portal. In the templates one [container](../server/container.html), `ConfigContainer`, sets the class.
+- **Focus, scroll and text selection.** The browser owns this state, so you have to ask it.
+- **Measurement.** `getBoundingClientRect`, or better, a `ResizeObserver`.
+- **A third-party widget.** Give it an element that your component always renders empty, and clean up on unmount.
+
+For all but the first two, take the node from a ref or from the event itself. A ref points to the node this instance drew. A selector points to whatever matches today.
+
+| Framework | How to hold a node | When it is ready |
+| --- | --- | --- |
+| React | `useRef()` | Event handler or effect |
+| Vue | `useTemplateRef()` | `onMounted` |
+| Angular | `viewChild()` | `afterNextRender` |
+| Lit | `@query` | `firstUpdated` |
+
+### Markup from a string is the security line
+
+Frameworks escape text. The escaping stops when you hand them HTML: `innerHTML`, React's `dangerouslySetInnerHTML`, Vue's `v-html` and Lit's `unsafeHTML` all parse the string and insert the result. Angular sanitises `[innerHTML]` by default, until somebody calls `bypassSecurityTrustHtml`.
+
+The decision is short. If the value is text, render it as text. If it really is HTML, from a CMS for example, sanitise it at that line with a library such as DOMPurify. The browser's own answer is `setHTML()`, which drops scripts and event handlers from the string. Chrome and Firefox shipped it in early 2026. Safari has not, so you still need the library.
+
+### What an agent gets wrong here
+
+Ask for "focus the field when I press Edit" and the shortest answer is `document.querySelector("input").focus()`. In `chota-react-redux` it even works, because the form happens to be drawn before the checkboxes in the list. Move the form below the list and it focuses a checkbox.
+
+In the web component templates the same line fails from the first day. The input sits inside a shadow root, and `document.querySelector` does not look inside one, so it returns `null`.
+
+What was missing is one fact: `Input` passes a ref through to the real element. Without it, an agent falls back on the only API that needs no knowledge of your components.
 
 ## Code Examples
 
-### Basic Example: DOM Traversal and Manipulation
+### Basic Example: the one DOM write in the app
 
-```html
-<!DOCTYPE html>
-<html lang="en-US">
-  <head>
-    <meta charset="utf-8" />
-    <title>DOM Manipulation Example</title>
-  </head>
-  <body>
-    <section id="main">
-      <h1>Welcome</h1>
-      <p class="intro">This is an introduction.</p>
-      <ul id="list">
-        <li>Item 1</li>
-        <li>Item 2</li>
-      </ul>
-    </section>
-    
-    <script>
-      // Selecting elements
-      const heading = document.querySelector('h1');
-      const intro = document.querySelector('.intro');
-      const list = document.getElementById('list');
-      
-      // Reading content
-      console.log(heading.textContent);  // "Welcome"
-      console.log(intro.innerHTML);  // "This is an introduction."
-      
-      // Modifying content
-      heading.textContent = 'Hello, World!';
-      intro.innerHTML = '<strong>Updated</strong> introduction.';
-      
-      // Creating and appending elements
-      const newItem = document.createElement('li');
-      newItem.textContent = 'Item 3';
-      list.appendChild(newItem);
-      
-      // Modifying styles
-      heading.style.color = 'blue';
-      heading.style.fontSize = '2rem';
-      
-      // Modifying attributes
-      intro.setAttribute('data-status', 'updated');
-      
-      // Removing elements
-      const firstItem = list.querySelector('li');
-      firstItem.remove();
-    </script>
-  </body>
-</html>
+The theme lives in the store, but the dark palette hangs on `body`, which no component draws. `ConfigContainer` renders nothing. It carries that one value across.
+
+{::nomarkdown}<div class="code-tabs">{:/}
+
+React
+```jsx
+// templates/chota-react-redux/src/containers/ConfigContainer.js
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
+export default function ConfigContainer() {
+  const configData = useSelector((state) => state.config);
+  useEffect(() => {
+    const bodyClass = document.body.classList;
+    configData.theme === 'dark'
+      ? bodyClass.add("dark")
+      : bodyClass.remove("dark");
+  }, [configData.theme]);
+  return null;
+}
 ```
 
-### Practical Example: Dynamic Content and Event Handling
+Angular
+```ts
+// templates/chota-angular-ngrx/src/containers/ConfigContainer.ts
+// ...
+export default class ConfigContainerComponent implements OnInit, OnDestroy {
+  private sub = new Subscription();
 
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Todo List - DOM Example</title>
-  <style>
-    .completed { text-decoration: line-through; color: gray; }
-    .todo-item { cursor: pointer; margin: 0.5rem 0; }
-  </style>
-</head>
-<body>
-  <div id="app">
-    <h1>Todo List</h1>
-    <input type="text" id="todoInput" placeholder="Add new todo...">
-    <button id="addBtn">Add</button>
-    <ul id="todoList"></ul>
-  </div>
-  
-  <script>
-    const todoInput = document.getElementById('todoInput');
-    const addBtn = document.getElementById('addBtn');
-    const todoList = document.getElementById('todoList');
-    
-    // Add todo function
-    function addTodo() {
-      const text = todoInput.value.trim();
-      if (!text) return;
-      
-      // Create elements
-      const li = document.createElement('li');
-      li.className = 'todo-item';
-      
-      const span = document.createElement('span');
-      span.textContent = text;
-      
-      const deleteBtn = document.createElement('button');
-      deleteBtn.textContent = 'Delete';
-      deleteBtn.style.marginLeft = '1rem';
-      
-      // Assemble DOM structure
-      li.appendChild(span);
-      li.appendChild(deleteBtn);
-      todoList.appendChild(li);
-      
-      // Clear input
-      todoInput.value = '';
-      
-      // Add event listeners
-      span.addEventListener('click', () => {
-        li.classList.toggle('completed');
-      });
-      
-      deleteBtn.addEventListener('click', (e) => {
-        e.stopPropagation();  // Prevent span click
-        li.remove();
-      });
-    }
-    
-    // Event listeners
-    addBtn.addEventListener('click', addTodo);
-    todoInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') addTodo();
-    });
-  </script>
-</body>
-</html>
-```
+  constructor(private store: Store<AppState>) {}
 
-### Advanced Example: DOM Performance and Fragment
-
-```javascript
-// Performance optimization with DocumentFragment
-function renderLargeList(items) {
-  const list = document.getElementById('large-list');
-  
-  // ❌ BAD: Causes reflow for each append
-  items.forEach(item => {
-    const li = document.createElement('li');
-    li.textContent = item.name;
-    list.appendChild(li);  // Reflow!
-  });
-  
-  // ✅ GOOD: Single reflow with DocumentFragment
-  const fragment = document.createDocumentFragment();
-  
-  items.forEach(item => {
-    const li = document.createElement('li');
-    li.textContent = item.name;
-    fragment.appendChild(li);  // In memory, no reflow
-  });
-  
-  list.appendChild(fragment);  // Single reflow
-}
-
-// DOM traversal patterns
-function findElements() {
-  const parent = document.querySelector('.container');
-  
-  // Children vs childNodes
-  console.log(parent.children);  // HTMLCollection (element nodes only)
-  console.log(parent.childNodes);  // NodeList (all nodes including text)
-  
-  // Siblings
-  const first = parent.firstElementChild;
-  const next = first.nextElementSibling;
-  const prev = next.previousElementSibling;
-  
-  // Parent traversal
-  const grandparent = first.parentElement.parentElement;
-  
-  // Closest (search up the tree)
-  const card = first.closest('.card');
-  
-  // Query within element
-  const buttons = parent.querySelectorAll('button');
-}
-
-// Observing DOM changes
-const observer = new MutationObserver((mutations) => {
-  mutations.forEach(mutation => {
-    if (mutation.type === 'childList') {
-      console.log('Child nodes changed:', mutation.addedNodes, mutation.removedNodes);
-    } else if (mutation.type === 'attributes') {
-      console.log('Attribute changed:', mutation.attributeName);
-    }
-  });
-});
-
-const targetNode = document.getElementById('observed');
-observer.observe(targetNode, {
-  childList: true,
-  attributes: true,
-  subtree: true  // Observe descendants too
-});
-
-// Virtual scrolling for large lists
-class VirtualList {
-  constructor(container, items, rowHeight) {
-    this.container = container;
-    this.items = items;
-    this.rowHeight = rowHeight;
-    
-    this.visibleStart = 0;
-    this.visibleEnd = 0;
-    
-    this.render();
-    this.container.addEventListener('scroll', () => this.render());
-  }
-  
-  render() {
-    const scrollTop = this.container.scrollTop;
-    const containerHeight = this.container.clientHeight;
-    
-    // Calculate visible range
-    this.visibleStart = Math.floor(scrollTop / this.rowHeight);
-    this.visibleEnd = Math.ceil((scrollTop + containerHeight) / this.rowHeight);
-    
-    // Clear and render only visible items
-    this.container.innerHTML = '';
-    
-    const fragment = document.createDocumentFragment();
-    
-    for (let i = this.visibleStart; i < this.visibleEnd; i++) {
-      if (this.items[i]) {
-        const div = document.createElement('div');
-        div.style.height = `${this.rowHeight}px`;
-        div.textContent = this.items[i];
-        fragment.appendChild(div);
+  ngOnInit() {
+    this.sub = this.store.select(getTheme).subscribe((theme) => {
+      if (theme === 'dark') {
+        document.body.classList.add('dark');
+      } else {
+        document.body.classList.remove('dark');
       }
-    }
-    
-    this.container.appendChild(fragment);
+    });
+  }
+
+  ngOnDestroy() {
+    this.sub.unsubscribe();
   }
 }
 ```
+
+Vue
+```js
+// templates/chota-vue-pinia/src/containers/ConfigContainer.vue
+// ...
+  watch: {
+    'configData.config.theme': {
+      // ...
+      handler(newVal, oldVal) {
+        const bodyClass = document.body.classList;
+        if (newVal !== oldVal) {
+          if (newVal === 'dark') {
+            bodyClass.add("dark");
+          } else {
+            bodyClass.remove("dark");
+          }
+        }
+      },
+      deep: true
+    }
+  }
+```
+
+Web Components
+```tsx
+// templates/stencil-wc-saga/src/containers/ConfigContainer.tsx
+// ...
+/** Draws nothing: it keeps Ionic's dark palette in step with the store. */
+@Component({ tag: 'config-container' })
+export class ConfigContainer {
+  private disconnect: () => void;
+
+  connectedCallback() {
+    this.disconnect = connect(({ config }) => {
+      document.documentElement.classList.toggle('ion-palette-dark', config.theme === 'dark');
+    });
+  }
+
+  disconnectedCallback() {
+    this.disconnect();
+  }
+
+  render() {
+    return <Host hidden></Host>;
+  }
+}
+```
+
+{::nomarkdown}</div>{:/}
+
+The direction is the same in all four: state in, class out. Nothing ever asks `body` which theme is active. Two details differ:
+
+- **First run.** React, Angular and Stencil apply the class on mount. The Vue watcher waits for a change, so it needs `immediate: true` on the day you restore a saved theme.
+- **Target.** The chota templates write to `body`. Ionic's palette expects its class on the `html` element.
+
+### Practical Example: moving focus through a ref
+
+`AddTodoForm` receives `todoValue` when somebody presses Edit. This is the change that was asked for above, written with a ref:
+
+```jsx
+// AddTodoForm.component.jsx, with one addition
+const inputRef = useRef(null);
+
+useEffect(() => {
+  if (todoValue) inputRef.current?.focus();
+}, [todoValue]);
+
+// ...
+<Input ref={inputRef} value={inputValue} /* and the props it already has */ />
+```
+
+The effect runs when the text changes, so a second Edit on the same todo does not move the focus again. `Input` needs no edit. React 19 passes `ref` as an ordinary prop, and `Input` already spreads its props onto the real `<input>`. An atom that lists its props one by one has to pass `ref` on by name.
+
+### Advanced Example: starting from the event
+
+A handler often has the node already. In the Stencil template the arrow keys move focus along a row of filters, inside a shadow root:
+
+```tsx
+// templates/stencil-wc-saga/src/ui/molecules/FilterGroup/FilterGroup.component.tsx
+// ...
+  private handleKeyDown = (e: KeyboardEvent) => {
+    // ...
+    e.preventDefault();
+    const button = e.target as HTMLIonSegmentButtonElement;
+    const isNext = (e.key === 'ArrowRight') !== (document.dir === 'rtl');
+    const sibling = isNext ? button.nextElementSibling : button.previousElementSibling;
+    (sibling as HTMLIonSegmentButtonElement | null)?.setFocus();
+  };
+```
+
+It starts at `e.target` and takes one step sideways, so it can only reach a neighbour. The comment above it in the file explains why Ionic's own handler fails there: it asks `document.activeElement`, which cannot see into a shadow root either.
+
+## Context Engineering
+
+An agent writes DOM code to fill a gap: it knows the effect you want and not the component that owns the node. Close that gap and most of this code is never written.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| The component that draws the node | The fix belongs in its state or its ref |
+| `src/ui/atoms/Input/Input.component.jsx` | Shows whether a ref reaches the real element |
+| `src/containers/ConfigContainer.js` | The pattern for any write outside the root |
+| [`ui-dom`](/skills/ui-dom/SKILL.md) skill | The list of allowed exits |
+
+**Leave out** HTML copied from the Elements panel when you ask for a change. It is the output, with every trace of the component, the prop and the state removed. The class names in it come back to you as selectors. Paste it only as evidence, when the rendered result is wrong and the component looks right, and name the component next to it.
+
+### A rule worth writing down
+
+```markdown
+## DOM access
+- State decides what is on screen. Never read the DOM for something the store or props know.
+- No querySelector or getElementById in src/ui or src/containers. Use a ref or the event target.
+- Through a ref: focus, scroll, measure, or start a widget in an empty element. Nothing else.
+- Writes outside the root live in containers/ConfigContainer and follow state. Portals are fine.
+- No innerHTML, dangerouslySetInnerHTML, v-html or unsafeHTML without a sanitiser on that line.
+- When measuring several nodes: all reads first, then all writes.
+```
+
+### How to check the result
+
+- **Exits.** List every place that touches the document:
+
+  ```bash
+  grep -rnE "document\.|querySelector|[iI]nnerHTML" src \
+    --include='*.js' --include='*.jsx' --exclude='*.test.*'
+  ```
+
+  In `chota-react-redux` this prints two lines: the mount in `src/index.jsx` and the class in `ConfigContainer.js`. A third needs a reason from the list of exits.
+- **Escaping.** Save a todo called `<img src=x onerror=alert(1)>`. It must show up as exactly that text.
+- **State in, DOM out.** `ConfigContainer.test.jsx` starts a store with `theme: 'dark'` and expects the class on `body`. Ask for one such test per exit.
+- **Layout.** Record the interaction in the DevTools Performance panel. The "Forced reflow" insight should not name your files.
 
 ## Common Mistakes
 
-### 1. Modifying DOM Inside Loops Without Batching
-**Mistake:** Causing multiple reflows by manipulating DOM in loop.
+### 1. Reading the answer off the page
+**Mistake:** Counting or checking rendered nodes, because they are visible and the state is somewhere else.
 
-```javascript
-// ❌ BAD: Reflow on every iteration
-const list = document.getElementById('list');
-items.forEach(item => {
-  const li = document.createElement('li');
-  li.textContent = item.name;
-  list.appendChild(li);  // Reflow! (100 items = 100 reflows)
+```jsx
+// ❌ BAD: counts what is drawn, not what is true
+const ClearButton = ({ onClear }) => {
+  const done = document.querySelectorAll(".todo-item input:checked").length;
+  return <Button onClick={onClear}>Clear {done} completed</Button>;
+};
+```
+
+```jsx
+// ✅ GOOD: the container selects the number, the component draws it
+const ClearButton = ({ completedCount, onClear }) => (
+  <Button onClick={onClear}>Clear {completedCount} completed</Button>
+);
+```
+
+**Why it matters:** Set the filter to Active and the completed rows are not in the DOM, so the ❌ version offers to clear 0. Even with every row visible, its count is one step behind, because during a render the page still shows the previous one. The number belongs in a [selector](../state/selectors.html).
+
+### 2. Removing a node the framework drew
+**Mistake:** Taking the row out by hand so that the interface feels instant.
+
+```jsx
+// ❌ BAD: React still believes the row is there
+const handleDelete = (e, id) => {
+  e.currentTarget.closest("li").remove();
+  onTodoDelete(id);
+};
+```
+
+```jsx
+// ✅ GOOD: the row goes because the state no longer has it
+const handleDelete = (id) => onTodoDelete(id);
+```
+
+**Why it matters:** When the state catches up, React removes the same row and throws. If the request fails instead, nothing can bring the row back. An instant delete is an optimistic update, and that is a change to state. See [CRUD](../state/crud.html).
+
+### 3. Building markup to style part of a text
+**Mistake:** Switching to an HTML string for a highlight, a bold word or a line break.
+
+{% raw %}
+
+```jsx
+// ❌ BAD: the todo's own text is now parsed as HTML
+const Highlight = ({ text, query }) => {
+  const html = text.replace(query, `<mark>${query}</mark>`);
+  return <span dangerouslySetInnerHTML={{ __html: html }} />;
+};
+```
+
+{% endraw %}
+
+```jsx
+// ✅ GOOD: split the string and let React create the nodes
+const Highlight = ({ text, query }) => {
+  const start = text.indexOf(query);
+  if (!query || start < 0) return <span>{text}</span>;
+  const end = start + query.length;
+  return (
+    <span>
+      {text.slice(0, start)}
+      <mark>{text.slice(start, end)}</mark>
+      {text.slice(end)}
+    </span>
+  );
+};
+```
+
+**Why it matters:** Anyone whose text reaches this component can now run code in the session of whoever reads it. The usual quick test hides it: a `<script>` inserted this way does not run, but the `onerror` of a broken image does.
+
+### 4. Reading layout inside a loop that writes
+**Mistake:** Blaming the number of DOM changes, and missing the read between them.
+
+```js
+// ❌ BAD: each read makes the browser redo the layout the last write changed
+cards.forEach((card) => {
+  card.style.width = `${list.offsetWidth / 2}px`;
 });
-// Causes layout thrashing, very slow
 ```
 
-```javascript
-// ✅ GOOD: Batch with DocumentFragment
-const list = document.getElementById('list');
-const fragment = document.createDocumentFragment();
-
-items.forEach(item => {
-  const li = document.createElement('li');
-  li.textContent = item.name;
-  fragment.appendChild(li);  // In memory
+```js
+// ✅ GOOD: one read, then the writes
+const width = list.offsetWidth / 2;
+cards.forEach((card) => {
+  card.style.width = `${width}px`;
 });
-
-list.appendChild(fragment);  // Single reflow
 ```
 
-**Why it matters:** Each DOM append can trigger a reflow (recalculating layout). Batching with a fragment collapses N reflows into one, which can be the difference between a janky list and an instant one.
-
-### 2. Using innerHTML for User-Generated Content
-**Mistake:** Security vulnerability (XSS) when using innerHTML with untrusted data.
-
-```javascript
-// ❌ BAD: XSS vulnerability
-const userInput = getUserInput();  // "<img src=x onerror=alert('XSS')>"
-const div = document.getElementById('content');
-div.innerHTML = userInput;  // Executes malicious script!
-```
-
-```javascript
-// ✅ GOOD: Use textContent or createElement
-const userInput = getUserInput();
-const div = document.getElementById('content');
-div.textContent = userInput;  // Safe - renders as text, not HTML
-
-// Or for complex content
-const p = document.createElement('p');
-p.textContent = userInput;
-div.appendChild(p);
-```
-
-**Why it matters:** `innerHTML` parses its value as HTML, so any `<script>`, `onerror=`, or other handler in untrusted input becomes live code (the classic XSS vector). `textContent` treats the value as plain text — no parsing, no execution.
-
-### 3. Not Removing Event Listeners
-**Mistake:** Memory leaks from orphaned event listeners.
-
-```javascript
-// ❌ BAD: Event listener not removed
-function attachHandler() {
-  const button = document.getElementById('btn');
-  
-  button.addEventListener('click', () => {
-    console.log('Clicked');
-  });
-  
-  button.remove();  // Button removed but listener still in memory!
-}
-// Repeated calls leak memory
-```
-
-```javascript
-// ✅ GOOD: Remove listener before removing element
-function attachHandler() {
-  const button = document.getElementById('btn');
-  
-  function handleClick() {
-    console.log('Clicked');
-  }
-  
-  button.addEventListener('click', handleClick);
-  
-  // Later, when removing
-  button.removeEventListener('click', handleClick);
-  button.remove();
-}
-
-// Or use AbortController (modern approach)
-const controller = new AbortController();
-
-button.addEventListener('click', handleClick, {
-  signal: controller.signal
-});
-
-// Clean up
-controller.abort();  // Removes all listeners with this signal
-button.remove();
-```
-
-**Why it matters:** Orphaned listeners prevent garbage collection, causing memory leaks in SPAs.
+**Why it matters:** Browsers already batch writes. In a test for this page, appending 100 rows in Chromium 159 caused one layout, with or without a `DocumentFragment`. Reading `offsetHeight` inside the same loop made it 100. Ask first whether CSS can do the job, as `width: 50%` does here.
 
 ## Quick Quiz
 
 {% include quiz.html id="dom-1"
-   question="What is the key difference between textContent and innerHTML when updating a DOM element?"
-   options="A|innerHTML is faster for all content;;B|textContent runs JavaScript embedded in strings;;C|textContent sets plain text and is safe for untrusted input; innerHTML parses the value as HTML, so passing untrusted input can lead to XSS and also triggers more expensive parsing/reflow;;D|They are identical"
+   question="A button should say how many todos are completed. Where does the number come from?"
+   options="A|A count of the checked boxes in the list;;B|A <code>data-count</code> attribute that the list keeps up to date;;C|The todos in state, through a selector;;D|A MutationObserver on the list"
    correct="C"
-   explanation="Use textContent for text. Only use innerHTML when you genuinely need to insert markup, and never with unsanitised user input — that's the classic XSS vector." %}
+   explanation="The list shows what the current filter allows, so the page can only tell you what is drawn. The state knows every todo, and the count follows from it." %}
 
 {% include quiz.html id="dom-2"
-   question="Which of these actions does NOT cause a DOM reflow?"
-   options="A|Reading element.offsetWidth;;B|Changing only the color property;;C|Changing an element's width in px;;D|Toggling `display: none`"
+   question="You call <code>classList.add(&quot;open&quot;)</code> on a node React drew. The next render passes the same <code>className</code> as before. What happens to the class?"
+   options="A|React removes it, because it is not in the JSX;;B|It stays until <code>className</code> changes;;C|React throws an error about the mismatch"
    correct="B"
-   explanation="Reflow is triggered by layout-affecting changes (size, position, display) and by layout-reading properties (offset*, getBoundingClientRect). Pure paint changes like color just repaint, not reflow." %}
+   explanation="React compares the new prop with the old prop and finds no difference, so it does not touch the attribute. The bug appears later, in a render that has nothing to do with your line." %}
 
 {% include quiz.html id="dom-3"
-   question="What's the practical difference between document.querySelector('#id') and document.getElementById('id')?"
-   options="A|getElementById can match by class too;;B|querySelector only works inside React;;C|They are identical;;D|getElementById is faster and returns only an Element or null; querySelector accepts any CSS selector (more flexible, slightly slower) and returns the first match or null"
-   correct="D"
-   explanation="Use getElementById when you already have the id — it's direct lookup. querySelector is the Swiss-army version when you need a broader selector." %}
+   question="An agent has to move focus to the text field when editing starts. What do you give it?"
+   options="A|The source of <code>AddTodoForm</code> and <code>Input</code>;;B|The HTML of the form, copied from the Elements panel while it is open for editing;;C|The reducer that handles the edit action"
+   correct="A"
+   explanation="Those two files show when editing starts and that a ref reaches the real input. The copied HTML contains neither fact, and it invites a selector." %}
 
 {% include quiz.html id="dom-4"
-   question="How does event delegation reduce the number of event listeners you need?"
-   options="A|It disables bubbling;;B|It attaches one listener on a common ancestor and uses event.target to identify which descendant actually triggered the event, so dynamically added children are handled automatically;;C|It silently dedupes listeners on the same element;;D|It is a React-only concept"
-   correct="B"
-   explanation="Especially useful for long or dynamic lists — one listener on the <ul> beats a listener per <li>, and new items don't need to be wired up." %}
+   question="A reviewer saves a todo that contains a &lt;script&gt; tag to test a new <code>dangerouslySetInnerHTML</code>. Nothing runs. What does that prove?"
+   options="A|React sanitised the value before it inserted it;;B|The content security policy blocked the script;;C|Todo titles are escaped when they are saved;;D|Very little: an <code>onerror</code> handler would still run"
+   correct="D"
+   explanation="Scripts inserted as an HTML string are never executed, so this test passes on unsafe code. An image with a broken source and an onerror handler is the honest test." %}
 
 {% include quiz.html id="dom-5"
-   question="What is a DocumentFragment good for?"
-   options="A|Only for SVG;;B|Batching DOM nodes off-DOM and appending them in a single operation, so you pay the reflow/paint cost once instead of once per node;;C|Loading HTML from a URL;;D|Replacing the whole document"
+   question="The search for DOM access prints one new line after an agent's change. Which one can you accept?"
+   options="A|<code>document.querySelector(&quot;.modal&quot;).style.display = &quot;none&quot;</code>;;B|<code>createPortal(children, document.body)</code>;;C|<code>document.getElementById(&quot;todo-&quot; + id).remove()</code>"
    correct="B"
-   explanation="Build your subtree in a DocumentFragment, then appendChild it. The fragment itself isn't rendered; the child nodes get moved into the document in a single operation." %}
+   explanation="The portal names a node outside the root and leaves React in charge of everything inside it. The other two change nodes that a component drew, behind its back." %}
 
 ## References
-- [MDN: Manipulating Documents](https://developer.mozilla.org/en-US/docs/Learn/JavaScript/Client-side_web_APIs/Manipulating_documents)
-- [MDN: Document Object Model](https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model)
+
+- [DOM Standard](https://dom.spec.whatwg.org/), WHATWG
+- [Element: setHTML()](https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML), MDN, updated December 2026: the safe replacement for `innerHTML`, with current browser support
+- [Avoid large, complex layouts and layout thrashing](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing), web.dev, updated May 2025
+- [Manipulating the DOM with Refs](https://react.dev/learn/manipulating-the-dom-with-refs), React documentation
+- [Using DOM APIs](https://angular.dev/guide/components/dom-apis), Angular documentation: when to, and when not to
+- [Security: HTML injection](https://vuejs.org/guide/best-practices/security.html#html-injection), Vue documentation
+- [Element](element.html): choosing the node in the first place
+- [Events](events.html): delegation, and cleaning up listeners

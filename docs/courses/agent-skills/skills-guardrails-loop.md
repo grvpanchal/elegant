@@ -42,9 +42,9 @@ vocabulary and folder-structure convention". Its quality gates include "no
 logic skipping levels (atoms don't fetch data)".
 
 The [Atomic Design]({{ '/ui/atomic-design.html' | relative_url }}) doc insists
-the levels are a mental model, not a workflow: you do not build every atom
+the levels are a vocabulary, not a build order: you do not build every atom
 before the first molecule. For a harness, the important half of that sentence is
-"shared language". You cannot write a guardrail for "good components". You can
+"vocabulary". You cannot write a guardrail for "good components". You can
 write one for "files under `ui/atoms` import nothing from `src/state`", because
 the level is now a folder and the rule is now a path.
 

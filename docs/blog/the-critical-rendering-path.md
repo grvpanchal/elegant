@@ -84,7 +84,7 @@ else. The one thing you almost never want is a bare, synchronous script in the
 Most first-paint problems reduce to one of these two blockers plus a third: a
 render-tree element that has to *wait* for a resource, like a web font or the LCP
 image. Once you see the page as this pipeline, the tactics fall out — inline
-critical CSS, defer scripts, preload the hero image, subset the font — because
+critical CSS, defer scripts, prioritise the hero image, subset the font — because
 each one removes a specific stall from a specific step. The render-strategy
 exercise makes you choose where a page should render given its path, which is the
 same reasoning applied one level up. Optimising a first paint is not folklore; it

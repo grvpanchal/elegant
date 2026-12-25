@@ -106,9 +106,10 @@ wastes a round trip and hides the bug. A `429` should be retried, but honouring
 non-idempotent `POST` risks charging a card twice, which is why real retry
 policies key on the method and an idempotency key, not just the status.
 
-**Where this lives.** Inside a [middleware](../state/middleware.html) layer, one
-policy covers every request and no feature has to remember. Inside each saga,
-policies drift and half of them end up without jitter. The argument for the saga
+**Where this lives.** Below the [operation](../state/operations.html), inside the
+shared API client: one policy covers every request, no feature has to remember,
+and the store sees one request and one outcome. Inside each saga, policies drift
+and half of them end up without jitter. The argument for the saga
 is per-operation control — and that is better expressed as options on the shared
 helper.
 

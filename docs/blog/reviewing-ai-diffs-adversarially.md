@@ -74,7 +74,7 @@ Doing this by hand on every diff does not scale to the volume a model produces â
 which is the whole reason the failures slip through. So the durable move is to
 convert your recurring adversarial checks into guardrails: a lint rule that forbids a
 fetch in the UI layer, a shape test that catches a boundary crossing, an
-accessibility gate that catches the missing keyboard handler. The check runs on every
+accessibility gate that catches the missing label. The check runs on every
 diff, tired-proof and at machine speed, catching the *mechanical* half so your
 human review can spend its attention on the half a check cannot judge â€” is this the
 right abstraction, does this design age well. Adversarial reading plus encoded checks

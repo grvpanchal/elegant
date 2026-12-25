@@ -26,7 +26,9 @@ Organisms are complex, self-contained UI sections composed of molecules and atom
 
 ✅ **DO**:
 - Receive feature data and event callbacks as props from a Container
-- Render loading, error, and empty states from those props
+- Render loading, error, and empty states from those props, in the place of the results only: filters and forms stay mounted
+- Decide the empty state here, where `error` is known too; never show the empty text while `error` is set
+- Call `events` with plain values (text, id, item), not with a DOM event
 - Compose molecules and atoms for complex UI
 - Keep feature-specific presentation logic (conditional layout, formatting)
 - Define responsive breakpoint behaviors
@@ -35,7 +37,8 @@ Organisms are complex, self-contained UI sections composed of molecules and atom
 ❌ **DON'T**:
 - Connect to the store, fetch data, or call APIs directly here (that's the Container's job)
 - Put business logic here (it belongs in state/containers)
-- Put layout concerns here (that's templates)
+- Position the section on the page: page width, columns, outer placement (that's templates)
+- Import a Container into an organism; take `children` when another connected section goes inside
 - Make organisms too large—split into sub-organisms
 - Duplicate logic across similar organisms
 - Mix multiple unrelated features in one organism
@@ -51,23 +54,22 @@ The organism is presentational; a **Container** connects it to state and passes 
 // ui/organisms/ProductGrid/ProductGrid.component.jsx — presentational organism
 import ProductCard from '../../molecules/ProductCard/ProductCard.component';
 import FilterBar from '../../molecules/FilterBar/FilterBar.component';
-import LoadingSpinner from '../../atoms/LoadingSpinner/LoadingSpinner.component';
-import EmptyState from '../../atoms/EmptyState/EmptyState.component';
-import ErrorMessage from '../../atoms/ErrorMessage/ErrorMessage.component';
+import Skeleton from '../../skeletons/Skeleton/Skeleton.component';
+import Alert from '../../atoms/Alert/Alert.component';
 
 export default function ProductGrid({ productData, events }) {
-  if (productData.error) return <ErrorMessage message={productData.error} />;
-  if (productData.isLoading) return <LoadingSpinner />;
-  if (!productData.products.length) return <EmptyState />;
+  const { products, filters, isContentLoading, error } = productData;
+
+  // The states compete for one place. The filter bar stays in all of them.
+  let results = products.map((product) => <ProductCard key={product.id} product={product} />);
+  if (isContentLoading) results = <Skeleton height="240px" />;
+  else if (error) results = <Alert variant="error" show message={error} />;
+  else if (!products.length) results = <p>No products match these filters.</p>;
 
   return (
     <section className="product-grid">
-      <FilterBar filters={productData.filters} onChange={events.onFilterChange} />
-      <div className="product-grid__items">
-        {productData.products.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
+      <FilterBar filters={filters} onChange={events.onFilterChange} />
+      <div className="product-grid__items">{results}</div>
     </section>
   );
 }
@@ -115,6 +117,8 @@ const ProductGrid = ({ category }) => {
 - [ ] Represents a recognizable feature
 - [ ] Renders loading, error, empty states from props
 - [ ] Stays presentational — connected to state through a Container, not directly
+- [ ] No store hook, `fetch`, or `containers/` import in `*.component.*` (type-only imports from `state/` are fine)
+- [ ] One story per state (Default, Empty, Loading, Error), with the same controls visible in all of them
 - [ ] Composes molecules/atoms (doesn't recreate)
 - [ ] Responsive behavior defined
 - [ ] Single feature focus

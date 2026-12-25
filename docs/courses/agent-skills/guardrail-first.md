@@ -22,9 +22,9 @@ element reachable by keyboard.
 
 ## Why the story file is rule one
 
-A [Story]({{ '/ui/story.html' | relative_url }}) is "a component development
-snapshot" — one visual state with precise props and data, or in the doc's
-words, "unit tests for the eyes". Every atom in the templates ships one:
+A [Story]({{ '/ui/story.html' | relative_url }}) is a named export that renders
+one component in one state, from fixed inputs and with no application around it.
+Every atom in the templates ships one:
 `templates/chota-react-redux/src/ui/atoms/Button/` holds
 `Button.component.jsx`, `Button.style.css`, `Button.stories.js` and
 `Button.test.jsx`.

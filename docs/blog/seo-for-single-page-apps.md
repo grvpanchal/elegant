@@ -67,13 +67,14 @@ Each route needs its *own* title, description, canonical URL, and Open Graph tag
 rendered into that route's HTML:
 
 ```jsx
-// per-route metadata, rendered on the server for each page
-<Head>
-  <title>{product.name} — Acme</title>
+// per-route metadata: React 19 moves these tags into <head>, and SSR or SSG
+// puts them in the response, where a crawler reads them
+<>
+  <title>{`${product.name} — Acme`}</title>   {/* one string, or React drops it */}
   <meta property="og:title" content={product.name} />
   <meta property="og:image" content={product.image} />   {/* the link preview image */}
   <link rel="canonical" href={`https://acme.com/p/${product.slug}`} />
-</Head>
+</>
 ```
 
 Without this, sharing any page shows the same generic preview, and search engines

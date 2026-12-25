@@ -98,8 +98,9 @@ list.addEventListener("click", (event) => {
 `event.target` is the element that was actually clicked (the deep one), while
 `event.currentTarget` is the element the listener is attached to (the list). That
 distinction is the whole trick of delegation: the listener is on the parent, but you
-read the target to find which child. For a dynamic list this is not an optimization,
-it is the correct default.
+read the target to find which child. In DOM code you write by hand, this is the correct
+default for a dynamic list. In framework code a handler on each row is normal: React
+already attaches its own handlers at the root.
 
 ## stopPropagation and its real cost
 

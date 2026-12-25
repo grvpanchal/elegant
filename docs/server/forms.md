@@ -2,1063 +2,467 @@
 title: Forms
 layout: doc
 slug: forms
+reviewed: 2026-12-24
 ---
 
 # Forms
 
+> - The user, the form and the server share one set of field names
+> - The browser checks to help the user, the server checks to protect the data
+> - Show an agent what a refusal looks like, or its form can only say "something went wrong"
+
 ## Key Insight
 
-**Controlled components** in React mean form inputs are driven by React state (`value={email}` + `onChange={e => setEmail(e.target.value)}`), making React the **single source of truth** instead of letting the DOM manage input values. This pattern enables real-time validation, dynamic field visibility, and conditional submission buttons — and it eliminates the "stale data" problem where React's view of the input drifts from what the user actually typed. Every keystroke updates state, state flows back to the input via the `value` prop, creating a **one-way data flow loop** that keeps UI and state perfectly synchronized.
+A form is a contract between the user, the browser and the server: which fields exist, which values are allowed, and how each mistake is reported. The fields are the easy part. The part that breaks is the answer. When the server says no, it has to say which field, in a name the form recognises, and the form has to keep everything the user typed.
+
+The browser's own checks are a courtesy, because a request can be sent without your form. So the rules live on the server, and a finished form is one that shows a server refusal next to the right field.
 
 ## Detailed Description
 
-Forms are the primary mechanism for user input in web applications, but HTML forms have two fundamental approaches: **uncontrolled** (DOM manages state) and **controlled** (React/framework manages state).
+HTML already collects fields, checks simple rules and sends the result. A form in an app also stays on the page to hear the answer, and that is where most of the design work is.
 
-**Traditional HTML Forms (Uncontrolled):**
-- Input elements manage their own state internally in the DOM
-- Access values with `event.target.value` or refs when form submits
-- Quick to implement but hard to validate, manipulate, or synchronize with other UI
-- Example: `<input type="text" />` with no `value` prop
+### Where the boundary sits
 
-**Controlled Components Pattern (React default):**
-- React state is the single source of truth for input values
-- Input's `value` prop is bound to state variable: `<input value={email} />`
-- Input's `onChange` handler updates state: `onChange={e => setEmail(e.target.value)}`
-- Creates a loop: User types → onChange fires → setState updates → value prop updates → input displays new value
-- Benefits: Real-time validation, computed values, conditional fields, form state in Redux/context
+- **The form** is a [molecule](../ui/molecule.html) in `src/ui/molecules/`. It owns the labels, the fields and the place where each error appears. It reports one event, such as `onBook(formData)`, and it never fetches.
+- **The [container](container.html)** sends the request through the [API](api.html) layer. It knows which answer came back, and passes `isLoading` and `errors` down.
+- **The server** owns the rules and the data. It cannot tell whether your form was used at all.
 
-**Core Form Concepts:**
+### The names are the contract
 
-1. **Form State Management**: Track input values, touched fields, error messages, submission status
-2. **Validation**: Client-side (instant feedback, UX), Server-side (security, business rules)
-3. **Submission**: Prevent default browser behavior, serialize data, handle async API calls, show loading states
-4. **Error Handling**: Display field-level errors, form-level errors, async validation errors
-5. **Accessibility**: Label associations, error announcements, focus management, keyboard navigation
+The browser builds a submission from the `name` of each control. A control without one is left out, and nothing warns you. A disabled control is left out too, and so is a checkbox that nobody ticked. The rest arrives as text or files, so a number input sends `"3"`.
 
-**Validation Strategies:**
+Use the same word in the `name` attribute, in the server's schema and in the error response. A server error then finds its field without a mapping table in between.
 
-- **On Change**: Validate as user types (real-time feedback, can be annoying for required fields)
-- **On Blur**: Validate when field loses focus (balanced approach, common pattern)
-- **On Submit**: Validate only when user submits (simple but delayed feedback)
-- **Hybrid**: Validate on blur for first error, then on change for correction confirmation
+### Who holds the value while the user types
 
-**Popular Form Libraries:**
+React lets you choose. The DOM can hold the value, and you read the whole form once, on submit. Or you control the input with `value` and `onChange`, and every keystroke goes through state.
 
-- **React Hook Form**: Uncontrolled by default, minimal re-renders, great performance
-- **Formik**: Controlled components, comprehensive but more re-renders
-- **Yup / Zod**: Schema validation libraries for complex validation rules
-- **HTML5 Validation**: Built-in browser validation (`required`, `pattern`, `type="email"`)
+Control a field when something else must react while the user types: a live total, a character count, a field that appears. `AddTodoForm` controls its input because pressing Edit loads a todo into it. For a form that is filled in and sent, the DOM is enough. Choose [per field](/blog/controlled-vs-uncontrolled-inputs.html), not per app.
 
-**Why Forms Matter:**
+### Two checks, two reasons
 
-1. **User Input**: Primary way users communicate with applications (login, registration, checkout, settings)
-2. **Data Integrity**: Validation prevents malformed data from entering database
-3. **User Experience**: Instant feedback, clear error messages, accessible keyboard navigation
-4. **Security**: Prevent XSS, SQL injection, CSRF attacks through proper validation and sanitization
-5. **Business Logic**: Multi-step forms, conditional fields, dynamic validation based on other inputs
+The client's check saves the user a round trip. The server's check protects the data, and it is the only one that cannot be skipped. Write the rules once, in a schema that both sides can import.
 
-**Trade-offs:**
+`required` and `type="email"` give you a first check for free. Add `noValidate` only when you draw your own messages in place of the browser's.
 
-- **Controlled**: Full control, easy validation, more re-renders, verbose for large forms
-- **Uncontrolled**: Better performance, less code, harder to validate, loses React benefits
-- **Form Libraries**: Less boilerplate, standardized patterns, but adds bundle size and learning curve
+Some rules only the server knows: the evening is full, the name is taken. You may ask early, while the user types, but the answer can be out of date by the time they submit. The database decides, at the moment it saves.
+
+For the timing, check on submit, then recheck a field that has an error while the user corrects it. React Hook Form does this by default. GOV.UK tells its teams not to validate when the user leaves a field.
+
+### Four answers to plan for
+
+| Answer | What the form does |
+| --- | --- |
+| Waiting | Disables the button and says so in its text |
+| Refused, `422` | Puts each message beside its field and moves focus to the first |
+| Unknown: a `500`, a timeout, offline | Shows one message with `role="alert"` and keeps every value |
+| Saved | Leaves the page, or clears the fields and says what was saved |
+
+The third row is the one people forget. After a timeout the server may have saved the booking, so "it failed" is a guess. Say that you could not confirm it, and make a second try safe.
+
+Any shape works for the refusal if everybody uses the same one. The examples below send `{ errors: { field: [message] } }`. If your API has no convention yet, RFC 9457 describes a standard one.
+
+### Before the JavaScript arrives
+
+A `<form>` with no `method` sends a GET request to the current page, with every value in the URL. On a server-rendered page that is what happens when somebody submits before your handler is attached. A password then sits in the browser history and in the server's log. Write `method="post"` on every form that is not a search.
+
+A Server Function passed to React's `action` prop goes further: the form works before its JavaScript loads. The templates draw everything in the browser, so until the bundle runs there is no form to submit.
+
+### Long forms
+
+- **Steps.** A step that has been unmounted is no longer in `FormData`. Keep one draft in state above the steps, check each step as the user leaves it, and let the server check the whole.
+- **Libraries.** Three fields need none. Repeating rows and rules across fields are where React Hook Form, or Angular's own forms, earn their place. A library manages fields. The four answers are still yours.
+
+### What an agent gets wrong here
+
+Ask for "a booking form" and you get half a contract that looks complete: a state variable per field, an email regex, a `fetch`, and `if (!response.ok) throw new Error("Something went wrong")`. The server said the date is full. The user reads "Something went wrong" and has nothing to correct.
+
+Nobody showed the agent a refusal, so it wrote against the one thing every response has, `response.ok`. The same gap produces rules in two places, a regex in the component and another on the server. They agree on the day they are written.
 
 ## Code Examples
 
-### Basic Example: Controlled Form with Validation
+### Basic Example: one submit, there and back
 
-```javascript
-// ===== CONTROLLED LOGIN FORM =====
-// LoginForm.js - React controlled component pattern
+The form in `chota-react-saga` sends one line of text. Follow it through three files.
 
-import React, { useState } from 'react';
-
-function LoginForm() {
-  // Form state
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  // Validation function
-  const validate = () => {
-    const newErrors = {};
-    
-    // Email validation
-    if (!email) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Email is invalid';
-    }
-    
-    // Password validation
-    if (!password) {
-      newErrors.password = 'Password is required';
-    } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
-    }
-    
-    return newErrors;
-  };
-  
-  // Submit handler
-  const handleSubmit = async (e) => {
-    e.preventDefault();  // Prevent default form submission
-    
-    const newErrors = validate();
-    
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-    
-    // Clear errors and submit
-    setErrors({});
-    setIsSubmitting(true);
-    
-    try {
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Login failed');
-      }
-      
-      const data = await response.json();
-      console.log('Login successful:', data);
-      // Redirect user or update auth state
-    } catch (error) {
-      setErrors({ form: 'Invalid email or password' });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-  
-  return (
-    <form onSubmit={handleSubmit} noValidate>
-      <h2>Login</h2>
-      
-      {/* Form-level error */}
-      {errors.form && (
-        <div className="error-message" role="alert">
-          {errors.form}
-        </div>
-      )}
-      
-      {/* Email field */}
-      <div className="form-group">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          aria-invalid={errors.email ? 'true' : 'false'}
-          aria-describedby={errors.email ? 'email-error' : undefined}
-        />
-        {errors.email && (
-          <span id="email-error" className="error">
-            {errors.email}
-          </span>
-        )}
-      </div>
-      
-      {/* Password field */}
-      <div className="form-group">
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={errors.password ? 'true' : 'false'}
-          aria-describedby={errors.password ? 'password-error' : undefined}
-        />
-        {errors.password && (
-          <span id="password-error" className="error">
-            {errors.password}
-          </span>
-        )}
-      </div>
-      
-      {/* Submit button */}
-      <button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? 'Logging in...' : 'Login'}
-      </button>
-    </form>
-  );
-}
-
-export default LoginForm;
+```jsx
+// templates/chota-react-saga/src/ui/molecules/AddTodoForm/AddTodoForm.component.jsx
+// ...
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!inputValue.trim()) {
+            return;
+          }
+          if(todoValue) {
+            onTodoUpdate(inputValue);
+          } else {
+            onTodoAdd(inputValue);
+          }
+          setInputValue('');
+        }}
+      >
+        <div className="grouped">
+          <Input className="" value={inputValue} disabled={isLoading} placeholder={placeholder} onChange={handleChange} />
 ```
 
-### Practical Example: React Hook Form with Validation
-
-```javascript
-// ===== REGISTRATION FORM WITH REACT HOOK FORM =====
-// RegistrationForm.js - Using React Hook Form library
-
-import React from 'react';
-import { useForm } from 'react-hook-form';
-import { yupResolver } from '@hookform/resolvers/yup';
-import * as yup from 'yup';
-
-// Validation schema
-const schema = yup.object({
-  username: yup
-    .string()
-    .required('Username is required')
-    .min(3, 'Username must be at least 3 characters')
-    .max(20, 'Username must be at most 20 characters')
-    .matches(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
-  
-  email: yup
-    .string()
-    .required('Email is required')
-    .email('Email must be valid'),
-  
-  password: yup
-    .string()
-    .required('Password is required')
-    .min(8, 'Password must be at least 8 characters')
-    .matches(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .matches(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .matches(/[0-9]/, 'Password must contain at least one number'),
-  
-  confirmPassword: yup
-    .string()
-    .required('Please confirm your password')
-    .oneOf([yup.ref('password')], 'Passwords must match'),
-  
-  age: yup
-    .number()
-    .typeError('Age must be a number')
-    .required('Age is required')
-    .positive('Age must be positive')
-    .integer('Age must be an integer')
-    .min(18, 'You must be at least 18 years old'),
-  
-  terms: yup
-    .boolean()
-    .oneOf([true], 'You must accept the terms and conditions')
-}).required();
-
-function RegistrationForm() {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting, isDirty, isValid },
-    watch,
-    reset
-  } = useForm({
-    resolver: yupResolver(schema),
-    mode: 'onBlur'  // Validate on blur
-  });
-  
-  const password = watch('password');  // Watch password for strength indicator
-  
-  const onSubmit = async (data) => {
-    try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message);
-      }
-      
-      console.log('Registration successful!');
-      reset();  // Clear form after successful submission
-    } catch (error) {
-      console.error('Registration failed:', error.message);
-    }
-  };
-  
-  // Password strength indicator
-  const getPasswordStrength = (pwd) => {
-    if (!pwd) return null;
-    if (pwd.length < 8) return 'Weak';
-    if (!/[A-Z]/.test(pwd) || !/[a-z]/.test(pwd) || !/[0-9]/.test(pwd)) return 'Medium';
-    return 'Strong';
-  };
-  
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <h2>Create Account</h2>
-      
-      {/* Username */}
-      <div className="form-group">
-        <label htmlFor="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          {...register('username')}
-          aria-invalid={errors.username ? 'true' : 'false'}
-        />
-        {errors.username && (
-          <span className="error">{errors.username.message}</span>
-        )}
-      </div>
-      
-      {/* Email */}
-      <div className="form-group">
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          {...register('email')}
-          aria-invalid={errors.email ? 'true' : 'false'}
-        />
-        {errors.email && (
-          <span className="error">{errors.email.message}</span>
-        )}
-      </div>
-      
-      {/* Password */}
-      <div className="form-group">
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          {...register('password')}
-          aria-invalid={errors.password ? 'true' : 'false'}
-        />
-        {password && (
-          <div className={`strength strength-${getPasswordStrength(password)?.toLowerCase()}`}>
-            Strength: {getPasswordStrength(password)}
-          </div>
-        )}
-        {errors.password && (
-          <span className="error">{errors.password.message}</span>
-        )}
-      </div>
-      
-      {/* Confirm Password */}
-      <div className="form-group">
-        <label htmlFor="confirmPassword">Confirm Password</label>
-        <input
-          id="confirmPassword"
-          type="password"
-          {...register('confirmPassword')}
-          aria-invalid={errors.confirmPassword ? 'true' : 'false'}
-        />
-        {errors.confirmPassword && (
-          <span className="error">{errors.confirmPassword.message}</span>
-        )}
-      </div>
-      
-      {/* Age */}
-      <div className="form-group">
-        <label htmlFor="age">Age</label>
-        <input
-          id="age"
-          type="number"
-          {...register('age')}
-          aria-invalid={errors.age ? 'true' : 'false'}
-        />
-        {errors.age && (
-          <span className="error">{errors.age.message}</span>
-        )}
-      </div>
-      
-      {/* Terms checkbox */}
-      <div className="form-group">
-        <label>
-          <input
-            type="checkbox"
-            {...register('terms')}
-            aria-invalid={errors.terms ? 'true' : 'false'}
-          />
-          I accept the terms and conditions
-        </label>
-        {errors.terms && (
-          <span className="error">{errors.terms.message}</span>
-        )}
-      </div>
-      
-      {/* Submit button */}
-      <button
-        type="submit"
-        disabled={isSubmitting || !isDirty || !isValid}>
-        {isSubmitting ? 'Creating account...' : 'Create Account'}
-      </button>
-    </form>
-  );
+```js
+// templates/chota-react-saga/src/state/todo/todo.operations.js
+// ...
+export function* addTodos(action) {
+  try {
+    const payload = { ...action.payload, id: window.crypto.randomUUID() };
+    yield call(addTodoApi, payload);
+    yield put(createTodoSuccess(payload));
+  } catch (error) {
+    yield put(createTodoError(error.toString()));
+  }
 }
-
-export default RegistrationForm;
 ```
 
-### Advanced Example: Multi-Step Form with Dynamic Fields
+```jsx
+// templates/chota-react-saga/src/ui/organisms/TodoList/TodoList.component.jsx
+// ...
+      {todoData.error ? (
+        <Alert
+          variant={"error"}
+          show={!!todoData.error}
+          message={todoData.error}
+        />
+      ) : null}
+```
 
-```javascript
-// ===== MULTI-STEP CHECKOUT FORM =====
-// CheckoutForm.js - Wizard pattern with conditional fields
+The form reports, the saga sends, and the answer comes back as state. Copy that shape. Then look at what a single field lets it leave out:
 
-import React, { useState } from 'react';
+- **No name.** `Input` is given no `name`, so `new FormData(form)` is empty here. The text travels as an argument instead.
+- **No field in the error.** `todoData.error` is one string above the form.
+- **No second try.** If the request fails, the alert appears and the text is gone.
+- **No focus.** The input is disabled while it waits, so the cursor leaves it, and the next todo needs a click first.
 
-function CheckoutForm() {
-  const [step, setStep] = useState(1);
-  const [formData, setFormData] = useState({
-    // Step 1: Personal Info
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    
-    // Step 2: Shipping Address
-    address: '',
-    city: '',
-    state: '',
-    zipCode: '',
-    sameAsBilling: true,
-    
-    // Step 3: Billing (conditional)
-    billingAddress: '',
-    billingCity: '',
-    billingState: '',
-    billingZipCode: '',
-    
-    // Step 4: Payment
-    cardNumber: '',
-    cardName: '',
-    expiryDate: '',
-    cvv: ''
-  });
-  
-  const [errors, setErrors] = useState({});
-  
-  // Update form data
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-    
-    // Clear error for this field
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
-    }
-  };
-  
-  // Validate current step
-  const validateStep = () => {
-    const newErrors = {};
-    
-    if (step === 1) {
-      if (!formData.firstName) newErrors.firstName = 'First name is required';
-      if (!formData.lastName) newErrors.lastName = 'Last name is required';
-      if (!formData.email || !/\S+@\S+\.\S+/.test(formData.email)) {
-        newErrors.email = 'Valid email is required';
-      }
-      if (!formData.phone || !/^\d{10}$/.test(formData.phone.replace(/\D/g, ''))) {
-        newErrors.phone = 'Valid 10-digit phone number is required';
-      }
-    }
-    
-    if (step === 2) {
-      if (!formData.address) newErrors.address = 'Address is required';
-      if (!formData.city) newErrors.city = 'City is required';
-      if (!formData.state) newErrors.state = 'State is required';
-      if (!formData.zipCode || !/^\d{5}$/.test(formData.zipCode)) {
-        newErrors.zipCode = 'Valid 5-digit ZIP code is required';
-      }
-    }
-    
-    if (step === 3 && !formData.sameAsBilling) {
-      if (!formData.billingAddress) newErrors.billingAddress = 'Billing address is required';
-      if (!formData.billingCity) newErrors.billingCity = 'Billing city is required';
-      if (!formData.billingState) newErrors.billingState = 'Billing state is required';
-      if (!formData.billingZipCode || !/^\d{5}$/.test(formData.billingZipCode)) {
-        newErrors.billingZipCode = 'Valid 5-digit ZIP code is required';
-      }
-    }
-    
-    if (step === 4) {
-      if (!formData.cardNumber || !/^\d{16}$/.test(formData.cardNumber.replace(/\s/g, ''))) {
-        newErrors.cardNumber = 'Valid 16-digit card number is required';
-      }
-      if (!formData.cardName) newErrors.cardName = 'Name on card is required';
-      if (!formData.expiryDate || !/^\d{2}\/\d{2}$/.test(formData.expiryDate)) {
-        newErrors.expiryDate = 'Valid expiry date (MM/YY) is required';
-      }
-      if (!formData.cvv || !/^\d{3,4}$/.test(formData.cvv)) {
-        newErrors.cvv = 'Valid CVV is required';
-      }
-    }
-    
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-  
-  const nextStep = () => {
-    if (validateStep()) {
-      setStep(prev => prev + 1);
-    }
-  };
-  
-  const prevStep = () => {
-    setStep(prev => prev - 1);
-  };
-  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!validateStep()) return;
-    
-    try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      
-      if (!response.ok) throw new Error('Checkout failed');
-      
-      console.log('Order placed successfully!');
-    } catch (error) {
-      console.error('Checkout error:', error);
-    }
-  };
-  
+### Practical Example: a refusal that names its field
+
+Three fields, and a rule that only the server can check: the evening may be full.
+
+```jsx
+// BookingForm.component.jsx: draws fields and errors, reports a submit
+import { useEffect, useRef } from "react";
+
+export function Field({ label, name, errors, ...inputProps }) {
+  const errorId = `${name}-error`;
   return (
-    <div className="checkout-form">
-      {/* Progress indicator */}
-      <div className="progress-bar">
-        <div className={`step ${step >= 1 ? 'active' : ''}`}>1. Personal</div>
-        <div className={`step ${step >= 2 ? 'active' : ''}`}>2. Shipping</div>
-        <div className={`step ${step >= 3 ? 'active' : ''}`}>3. Billing</div>
-        <div className={`step ${step >= 4 ? 'active' : ''}`}>4. Payment</div>
-      </div>
-      
-      <form onSubmit={handleSubmit}>
-        {/* Step 1: Personal Info */}
-        {step === 1 && (
-          <div className="form-step">
-            <h2>Personal Information</h2>
-            
-            <input
-              name="firstName"
-              value={formData.firstName}
-              onChange={handleChange}
-              placeholder="First Name"
-            />
-            {errors.firstName && <span className="error">{errors.firstName}</span>}
-            
-            <input
-              name="lastName"
-              value={formData.lastName}
-              onChange={handleChange}
-              placeholder="Last Name"
-            />
-            {errors.lastName && <span className="error">{errors.lastName}</span>}
-            
-            <input
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Email"
-            />
-            {errors.email && <span className="error">{errors.email}</span>}
-            
-            <input
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="Phone (10 digits)"
-            />
-            {errors.phone && <span className="error">{errors.phone}</span>}
-          </div>
-        )}
-        
-        {/* Step 2: Shipping Address */}
-        {step === 2 && (
-          <div className="form-step">
-            <h2>Shipping Address</h2>
-            
-            <input
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="Street Address"
-            />
-            {errors.address && <span className="error">{errors.address}</span>}
-            
-            <input
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              placeholder="City"
-            />
-            {errors.city && <span className="error">{errors.city}</span>}
-            
-            <input
-              name="state"
-              value={formData.state}
-              onChange={handleChange}
-              placeholder="State"
-            />
-            {errors.state && <span className="error">{errors.state}</span>}
-            
-            <input
-              name="zipCode"
-              value={formData.zipCode}
-              onChange={handleChange}
-              placeholder="ZIP Code"
-            />
-            {errors.zipCode && <span className="error">{errors.zipCode}</span>}
-            
-            <label>
-              <input
-                type="checkbox"
-                name="sameAsBilling"
-                checked={formData.sameAsBilling}
-                onChange={handleChange}
-              />
-              Billing address same as shipping
-            </label>
-          </div>
-        )}
-        
-        {/* Step 3: Billing Address (conditional) */}
-        {step === 3 && !formData.sameAsBilling && (
-          <div className="form-step">
-            <h2>Billing Address</h2>
-            
-            <input
-              name="billingAddress"
-              value={formData.billingAddress}
-              onChange={handleChange}
-              placeholder="Billing Street Address"
-            />
-            {errors.billingAddress && <span className="error">{errors.billingAddress}</span>}
-            
-            {/* ...other billing fields... */}
-          </div>
-        )}
-        
-        {/* Step 4: Payment */}
-        {step === 4 && (
-          <div className="form-step">
-            <h2>Payment Information</h2>
-            
-            <input
-              name="cardNumber"
-              value={formData.cardNumber}
-              onChange={handleChange}
-              placeholder="Card Number"
-              maxLength="19"
-            />
-            {errors.cardNumber && <span className="error">{errors.cardNumber}</span>}
-            
-            <input
-              name="cardName"
-              value={formData.cardName}
-              onChange={handleChange}
-              placeholder="Name on Card"
-            />
-            {errors.cardName && <span className="error">{errors.cardName}</span>}
-            
-            <div className="card-details">
-              <input
-                name="expiryDate"
-                value={formData.expiryDate}
-                onChange={handleChange}
-                placeholder="MM/YY"
-                maxLength="5"
-              />
-              {errors.expiryDate && <span className="error">{errors.expiryDate}</span>}
-              
-              <input
-                name="cvv"
-                type="password"
-                value={formData.cvv}
-                onChange={handleChange}
-                placeholder="CVV"
-                maxLength="4"
-              />
-              {errors.cvv && <span className="error">{errors.cvv}</span>}
-            </div>
-          </div>
-        )}
-        
-        {/* Navigation buttons */}
-        <div className="form-actions">
-          {step > 1 && (
-            <button type="button" onClick={prevStep}>
-              Previous
-            </button>
-          )}
-          
-          {step < 4 ? (
-            <button type="button" onClick={nextStep}>
-              Next
-            </button>
-          ) : (
-            <button type="submit">
-              Complete Order
-            </button>
-          )}
-        </div>
-      </form>
+    <div>
+      <label htmlFor={name}>{label}</label>
+      <input
+        id={name}
+        name={name}
+        aria-invalid={errors ? true : undefined}
+        aria-describedby={errors ? errorId : undefined}
+        {...inputProps}
+      />
+      {errors && <p id={errorId}>{errors[0]}</p>}
     </div>
   );
 }
 
-export default CheckoutForm;
+export default function BookingForm({ errors = {}, isLoading = false, onBook }) {
+  const form = useRef(null);
 
+  // After a refusal, start the user at the first field to correct.
+  useEffect(() => {
+    form.current.elements[Object.keys(errors)[0]]?.focus();
+  }, [errors]);
 
-// ===== DYNAMIC FIELD ARRAY (ADD/REMOVE) =====
-// ContactsForm.js - Add/remove multiple contacts
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onBook(new FormData(e.currentTarget));
+  };
 
-function ContactsForm() {
-  const [contacts, setContacts] = useState([{ name: '', email: '' }]);
-  
-  const addContact = () => {
-    setContacts([...contacts, { name: '', email: '' }]);
-  };
-  
-  const removeContact = (index) => {
-    setContacts(contacts.filter((_, i) => i !== index));
-  };
-  
-  const updateContact = (index, field, value) => {
-    const updated = contacts.map((contact, i) =>
-      i === index ? { ...contact, [field]: value } : contact
-    );
-    setContacts(updated);
-  };
-  
   return (
-    <form>
-      <h2>Add Contacts</h2>
-      
-      {contacts.map((contact, index) => (
-        <div key={index} className="contact-group">
-          <input
-            value={contact.name}
-            onChange={(e) => updateContact(index, 'name', e.target.value)}
-            placeholder="Name"
-          />
-          <input
-            value={contact.email}
-            onChange={(e) => updateContact(index, 'email', e.target.value)}
-            placeholder="Email"
-          />
-          {contacts.length > 1 && (
-            <button type="button" onClick={() => removeContact(index)}>
-              Remove
-            </button>
-          )}
-        </div>
-      ))}
-      
-      <button type="button" onClick={addContact}>
-        Add Another Contact
-      </button>
+    <form ref={form} method="post" onSubmit={handleSubmit}>
+      <Field label="Email" name="email" type="email" autoComplete="email" required errors={errors.email} />
+      <Field label="Date" name="date" type="date" required errors={errors.date} />
+      <Field label="Guests" name="guests" type="number" required errors={errors.guests} />
+      <button type="submit" disabled={isLoading}>{isLoading ? "Booking…" : "Book"}</button>
     </form>
   );
 }
 ```
+
+```js
+// booking.schema.js: the rules, once (Zod 4)
+import { z } from "zod";
+
+export const bookingSchema = z.object({
+  email: z.email("Enter an email address, like name@example.com"),
+  date: z.iso.date("Choose a date"),
+  guests: z.coerce
+    .number("Enter a number")
+    .int("Enter a whole number")
+    .min(1, "Book for at least 1 guest")
+    .max(8, "We seat up to 8 guests"),
+});
+```
+
+```js
+// api/bookings.js: for any server that speaks Request and Response
+import { z } from "zod";
+import { bookingSchema } from "../booking.schema.js";
+import { bookings } from "../db.js";
+
+export async function POST(request) {
+  const input = Object.fromEntries(await request.formData());
+  const result = bookingSchema.safeParse(input);
+  if (!result.success) {
+    const { fieldErrors } = z.flattenError(result.error);
+    return Response.json({ errors: fieldErrors }, { status: 422 });
+  }
+
+  const booking = await bookings.create(result.data); // null when the evening is full
+  if (!booking) {
+    return Response.json({ errors: { date: ["That evening is full"] } }, { status: 422 });
+  }
+  return Response.json(booking, { status: 201 });
+}
+```
+
+```js
+// createBooking.js: turns every response into one of three answers
+export async function createBooking(formData) {
+  try {
+    const response = await fetch("/api/bookings", {
+      method: "POST",
+      body: formData,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.ok) return { booking: await response.json() };
+    if (response.status === 422) return await response.json(); // { errors }
+  } catch {
+    // Offline, timed out or not JSON. The booking may still have been saved.
+  }
+  return { message: "We could not confirm your booking. Please try again." };
+}
+```
+
+The container keeps `errors`, `message` and `isLoading` in state and draws `message` in a `role="alert"` above the form. The word `date` now appears in the input, the schema and the refusal, and the focus call finds the field by the same word. Keep the schema in field order, and the first error is also the first field on the page. A safe second try needs [mistake 4](#4-trusting-the-button-to-stop-duplicates).
+
+### Advanced Example: the same contract as a Server Function
+
+With React 19 and a framework such as Next.js, you no longer write the request. The names, the schema and the refusal stay. Imports and the focus effect are left out here.
+
+```jsx
+// app/bookings/actions.js
+"use server";
+
+export async function book(previousState, formData) {
+  const { email, date, guests } = Object.fromEntries(formData);
+  const values = { email, date, guests };
+
+  const result = bookingSchema.safeParse(values);
+  if (!result.success) {
+    return { values, errors: z.flattenError(result.error).fieldErrors };
+  }
+
+  const booking = await bookings.create(result.data);
+  if (!booking) return { values, errors: { date: ["That evening is full"] } };
+  redirect(`/bookings/${booking.id}`);
+}
+```
+
+```jsx
+// app/bookings/BookingForm.jsx
+"use client";
+
+const start = { values: {}, errors: {} };
+
+export default function BookingForm() {
+  const [{ values, errors }, formAction, isPending] = useActionState(book, start);
+  return (
+    <form action={formAction}>
+      <Field label="Email" name="email" type="email" defaultValue={values.email} errors={errors.email} />
+      <Field label="Date" name="date" type="date" defaultValue={values.date} errors={errors.date} />
+      <Field label="Guests" name="guests" type="number" defaultValue={values.guests} errors={errors.guests} />
+      <button type="submit" disabled={isPending}>{isPending ? "Booking…" : "Book"}</button>
+    </form>
+  );
+}
+```
+
+Two things to know before you accept this from an agent:
+
+- **The values go back on purpose.** React resets the fields when the function returns, even when it returns errors. Each field takes its old value as `defaultValue`. Never send a password back this way.
+- **`book` is a public endpoint.** Anyone can call it with a POST request, whatever page it was written for. If only some users may book, check that inside the function. See [Authentication](authentication.html).
+
+## Context Engineering
+
+The form is on screen, so that half gets described in every prompt. The other half, what the server accepts and how it refuses, is what you have to add.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| The input schema | Names, types and limits, in the words the server uses |
+| One real `422` body | The shape of a refusal. Nothing in the form reveals it |
+| `src/ui/molecules/AddTodoForm/` and `src/ui/atoms/Input/` | How a form reports, and which attributes reach the real input |
+| The rules only the server knows, in one sentence each | "An evening can be full" needs a place on the page |
+| [`server-forms`](/skills/server-forms/SKILL.md) skill | The four answers and the checks |
+
+**Leave out** the database model. Shown a table with `role`, `status` and `createdBy`, an agent tends to offer them as inputs or accept them from the request. The input schema is the subset a user may set, and that is the whole point of having one.
+
+### A rule worth writing down
+
+```markdown
+## Forms
+- Every control has a label and a name. The name is the key in the server's schema.
+- A form with several fields reports FormData to its container. No fetch, dispatch or navigation inside it.
+- method="post" on every form that is not a search.
+- The server parses with the schema and saves only the parsed result.
+- Invalid input answers 422 with { errors: { field: [message] } }.
+- On 422: message beside the field, aria-invalid, aria-describedby, focus on the first.
+- On any other failure: one role="alert" message. The fields keep their values.
+- While waiting, disable the submit button, not the fields.
+- A form that creates something sends a submissionId, unique in the database.
+```
+
+### How to check the result
+
+- **Names.** List the one-line controls that have none:
+
+  ```bash
+  grep -rnE "<(Input|input|select|textarea)\b.*/>" src \
+    --include='*.jsx' --exclude='*.test.*' | grep -v "name="
+  ```
+
+  In `chota-react-saga` this prints two lines: the `Input` atom, which passes on any name it is given, and `AddTodoForm`, which gives it none. A new form adds no line.
+
+- **Both sides agree.** In a test, `[...new FormData(form).keys()]` equals `Object.keys(bookingSchema.shape)`.
+- **The server on its own.** Send `curl -i -F email=nope -F guests=99` to the endpoint. The one above answers `422` and names `email`, `date` and `guests`. A `200` or a `500` means the only check is in the browser.
+- **A failure on purpose.** Set the DevTools Network panel to Offline and submit. The text must still be there, next to a message. `chota-react-saga` stores its todos in `localStorage`, so with the app open, set the `todo` key to `{` instead. It fails this check today.
 
 ## Common Mistakes
 
-### 1. Using Uncontrolled Components Without Understanding Consequences
-**Mistake:** Not binding input values to state, losing React's control over form data.
+### 1. A state variable for every field
+**Mistake:** Copying the controlled input from a tutorial once per field, and listing the fields again in the payload.
 
-```javascript
-// ❌ BAD: Uncontrolled input - React doesn't know value
-function LoginForm() {
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const email = e.target.email.value;  // Reading from DOM
-    const password = e.target.password.value;
-    
-    // Problem: Can't validate in real-time
-    // Can't clear form programmatically
-    // Can't show/hide fields based on input
-    // Can't populate from API response
-  };
-  
-  return (
-    <form onSubmit={handleSubmit}>
-      <input name="email" type="email" />
-      <input name="password" type="password" />
-      <button type="submit">Login</button>
-    </form>
-  );
-}
-// This works for simple forms, but limits React's power
+```jsx
+// ❌ BAD: three lists of the same fields, and they already disagree
+const [email, setEmail] = useState("");
+const [date, setDate] = useState("");
+const [notes, setNotes] = useState("");
 
-
-// ✅ GOOD: Controlled component - React owns state
-function LoginForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    
-    // Can validate before submission
-    if (password.length < 8) {
-      setError('Password too short');
-      return;
-    }
-    
-    console.log('Submitting:', email, password);
-  };
-  
-  // Can clear form programmatically
-  const clearForm = () => {
-    setEmail('');
-    setPassword('');
-  };
-  
-  return (
-    <form onSubmit={handleSubmit}>
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => {
-          setPassword(e.target.value);
-          // Real-time validation
-          if (e.target.value.length > 0 && e.target.value.length < 8) {
-            setError('Password must be at least 8 characters');
-          } else {
-            setError('');
-          }
-        }}
-      />
-      {error && <span className="error">{error}</span>}
-      <button type="submit">Login</button>
-      <button type="button" onClick={clearForm}>Clear</button>
-    </form>
-  );
-}
-// Full control: validation, clearing, dynamic fields, etc.
+const handleSubmit = (e) => {
+  e.preventDefault();
+  onBook({ email, date });
+};
 ```
 
-**Why it matters:** Controlled components enable real-time validation, dynamic fields, and programmatic control.
-
-### 2. Forgetting to Prevent Default Form Submission
-**Mistake:** Not calling `e.preventDefault()` causes page reload.
-
-```javascript
-// ❌ BAD: Form submission causes page reload
-function SearchForm() {
-  const [query, setQuery] = useState('');
-  
-  const handleSubmit = (e) => {
-    // Missing e.preventDefault()!
-    
-    fetch(`/api/search?q=${query}`)
-      .then(r => r.json())
-      .then(results => console.log(results));
-  };
-  
-  return (
-    <form onSubmit={handleSubmit}>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} />
-      <button type="submit">Search</button>
-    </form>
-  );
-}
-// Clicking submit:
-// 1. handleSubmit runs
-// 2. Fetch starts
-// 3. Browser submits form (default behavior)
-// 4. Page reloads, fetch is aborted
-// 5. User sees page reload, no results
-
-
-// ✅ GOOD: Prevent default to keep SPA behavior
-function SearchForm() {
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
-  
-  const handleSubmit = async (e) => {
-    e.preventDefault();  // Stop browser from submitting form
-    
-    const response = await fetch(`/api/search?q=${query}`);
-    const data = await response.json();
-    setResults(data);
-  };
-  
-  return (
-    <div>
-      <form onSubmit={handleSubmit}>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button type="submit">Search</button>
-      </form>
-      
-      <ul>
-        {results.map(item => <li key={item.id}>{item.title}</li>)}
-      </ul>
-    </div>
-  );
-}
-// Now form submission is controlled by React, no page reload
+```jsx
+// ✅ GOOD: the fields are listed once, in the markup
+const handleSubmit = (e) => {
+  e.preventDefault();
+  onBook(new FormData(e.currentTarget));
+};
 ```
 
-**Why it matters:** SPAs need `e.preventDefault()` to avoid page reloads that destroy state.
+**Why it matters:** `notes` is typed, kept in state and never sent. The field is optional, so the server does not complain, and the screen looks right. Every new field repeats the risk.
 
-### 3. Not Disabling Submit Button During Submission
-**Mistake:** Allowing multiple form submissions while request is in flight.
+### 2. An action that wipes the form it refuses
+**Mistake:** Moving a form to React 19's `action` and returning only the errors.
 
-```javascript
-// ❌ BAD: User can click submit multiple times
-function RegistrationForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    // No loading state, button stays clickable
-    await fetch('/api/register', {
-      method: 'POST',
-      body: JSON.stringify({ email, password })
-    });
-  };
-  
-  return (
-    <form onSubmit={handleSubmit}>
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button type="submit">Register</button>
-    </form>
-  );
+```jsx
+// ❌ BAD: React resets the fields after this return
+if (!result.success) {
+  return { errors: z.flattenError(result.error).fieldErrors };
 }
-// User clicks "Register" 3 times fast
-// Result: 3 POST requests, 3 accounts created!
-
-
-// ✅ GOOD: Disable button during submission
-function RegistrationForm() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
-  
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    setIsSubmitting(true);
-    setError(null);
-    
-    try {
-      const response = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      
-      if (!response.ok) {
-        throw new Error('Registration failed');
-      }
-      
-      console.log('Success!');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-  
-  return (
-    <form onSubmit={handleSubmit}>
-      {error && <div className="error">{error}</div>}
-      
-      <input
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        disabled={isSubmitting}
-      />
-      <input
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        disabled={isSubmitting}
-      />
-      
-      <button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? 'Registering...' : 'Register'}
-      </button>
-    </form>
-  );
-}
-// Button disabled during request, prevents duplicate submissions
 ```
 
-**Why it matters:** Prevents duplicate submissions, race conditions, and double-charging users.
+```jsx
+// ✅ GOOD: the values go back, and each field reads its own
+if (!result.success) {
+  return { values, errors: z.flattenError(result.error).fieldErrors };
+}
+// ...
+<Field label="Email" name="email" defaultValue={values.email} errors={errors.email} />
+```
+
+**Why it matters:** One wrong digit empties the whole form, and the message now sits beside a blank field. The old `onSubmit` version did not do this, so nobody thinks to test for it. Submit one bad value and count the fields that survive.
+
+### 3. Saving whatever arrived
+**Mistake:** Passing the submitted object to the database because it already has the right shape.
+
+```js
+// ❌ BAD: the request chooses the columns, and the user
+const input = Object.fromEntries(await request.formData());
+await db.users.update(input.id, input);
+```
+
+```js
+// ✅ GOOD: the session says who, the schema says what
+const user = await requireUser(request);
+const input = Object.fromEntries(await request.formData());
+const result = profileSchema.safeParse(input);
+// ... answer 422 if it failed
+await db.users.update(user.id, result.data);
+```
+
+**Why it matters:** Add `-F role=admin` to the request and the first version saves it. A hidden input is as easy to change as a visible one, so an id or a price in the form is a suggestion. `z.object` drops the keys it does not know.
+
+### 4. Trusting the button to stop duplicates
+**Mistake:** Treating `disabled={isLoading}` as the guarantee that one booking is made.
+
+```jsx
+// ❌ BAD: stops a second click, not a second request
+<button type="submit" disabled={isLoading}>Book</button>
+```
+
+```jsx
+// ✅ GOOD: the form carries an id that the database accepts once
+const [submissionId] = useState(() => crypto.randomUUID());
+// ...
+<input type="hidden" name="submissionId" value={submissionId} />
+<button type="submit" disabled={isLoading}>Book</button>
+```
+
+**Why it matters:** The request times out, the user tries again as you asked, and the first one had been saved. Add `submissionId` to the schema, or `z.object` drops it. With a unique constraint on it, the server can return the earlier booking. Look for it before checking for space. Keep the disabled button too, because it shows that something is happening. If the form stays open for another booking, it needs a new id.
 
 ## Quick Quiz
 
 {% include quiz.html id="forms-1"
-   question="What's the difference between a controlled and an uncontrolled component in React?"
-   options="A|They are the same;;B|Controlled components drive the input value from React state (onChange updates state which drives value); uncontrolled components let the DOM hold the value and you read it via ref. Controlled gives fine-grained validation/formatting; uncontrolled has less re-render overhead;;C|Uncontrolled is deprecated;;D|Controlled components manage their own state internally; uncontrolled receive it via props"
+   question="A user fills in the new &quot;Phone&quot; field, but the server receives every field except that one. What do you check first?"
+   options="A|Whether the server's body size limit is too small;;B|Whether the control has a <code>name</code>;;C|Whether the field is controlled by React state"
    correct="B"
-   explanation="Controlled = React is the single source of truth. Uncontrolled = the DOM is. Controlled is the default for most forms; uncontrolled shines for large/perf-sensitive forms via libraries like React Hook Form." %}
+   explanation="The browser skips a control that has no name and gives no warning. A size limit would reject the whole request, and a controlled field is sent like any other." %}
 
 {% include quiz.html id="forms-2"
-   question="What's the most robust client-side validation strategy?"
-   options="A|Rely only on HTML5 required/pattern;;B|Validate on blur for per-field feedback, on submit for the whole form, surface errors via aria-describedby/role=alert, and ALWAYS re-validate on the server — client validation is UX, not security;;C|Only inline onChange checks;;D|Validate only after submit"
-   correct="B"
-   explanation="On-blur + on-submit gives the best UX (no noisy errors while typing, clear errors at the moment of intent). Server-side validation is non-negotiable because anyone can bypass the client." %}
+   question="A form has ten fields. They are filled in, sent once, and nothing on the page reacts while the user types. How should React hold the values?"
+   options="A|One <code>useState</code> per field, so that React is the source of truth;;B|One slice in the global store for the whole form;;C|One <code>useReducer</code> in the container, with an action per field;;D|It need not: read <code>FormData</code> on submit"
+   correct="D"
+   explanation="State on every keystroke pays off when something reads it on every keystroke. Here nothing does, and each extra copy of the field list is one more place to forget a field." %}
 
 {% include quiz.html id="forms-3"
-   question="How do you implement async validation (e.g. &quot;is this username taken?&quot;) without hammering the server?"
-   options="A|Disable the input until submit;;B|Fire a request on every keystroke;;C|Debounce user input (e.g. 300ms), cancel in-flight requests when the value changes, show a pending state in the UI, and require a final server check on submit;;D|Only validate on form submit"
-   correct="C"
-   explanation="Debounce + abortable fetch prevents request storms and race conditions where an old response overwrites a newer result. Always gate the final action on the server's response." %}
+   question="The request times out after ten seconds. What should the form do?"
+   options="A|Keep the values, say that it could not confirm, and make a second try safe;;B|Say that saving failed and clear the fields, so that the user can start again;;C|Send the same request again until one of them succeeds"
+   correct="A"
+   explanation="The server may have finished the work, so the form does not know the outcome. A retry is safe only when the server can recognise the same submission." %}
 
 {% include quiz.html id="forms-4"
-   question="How should you build a multi-step form?"
-   options="A|Submit each step separately;;B|Model it as a state machine with per-step validation, keep form data in a single parent (lifted state or form-library store), persist progress to localStorage or a draft endpoint so refresh doesn't lose data, and provide clear progress indication + back navigation;;C|Use multiple <form> elements without shared state;;D|Put every field on one page and hide with CSS"
-   correct="B"
-   explanation="A single source of truth for the data + step-level validation + draft persistence is the pattern that scales from 3-step sign-ups to 20-step onboarding." %}
+   question="An agent keeps writing forms that answer every refusal with &quot;Something went wrong&quot;. Which addition to its context helps most?"
+   options="A|The database model behind the form, with every column;;B|A screenshot of the finished form with its error styles;;C|A real <code>422</code> response from the endpoint;;D|A rule that says &quot;handle all errors properly&quot;"
+   correct="C"
+   explanation="The agent cannot put a message beside a field until it knows how the server names that field. The model invites extra inputs, and the general rule can be met by any catch block." %}
 
 {% include quiz.html id="forms-5"
-   question="When should you use a form library (React Hook Form, Formik) vs rolling your own?"
-   options="A|Only use libraries in Angular;;B|For a 2-3 field form, custom is fine and cheaper; for anything with conditional fields, dynamic arrays, async/cross-field validation, or accessibility rigor, a library pays back quickly. React Hook Form is often chosen for performance (uncontrolled under the hood);;C|Always roll your own for full control;;D|Form libraries are obsolete"
+   question="An agent reports that a sign-up form is now validated. Which check tells you the most?"
+   options="A|Typing a bad address and seeing the message appear;;B|Sending bad values with <code>curl</code> and reading the status;;C|Submitting the empty form and seeing every field marked"
    correct="B"
-   explanation="Don't reach for a library reflexively, but don't reinvent validation, field arrays, and accessibility on every project either. The crossover point is typically around 5 fields or any conditional logic." %}
+   explanation="The first check passes even when the server accepts anything. A request sent without the form shows whether the rule is where it cannot be skipped." %}
 
 ## References
-- [1] https://cxl.com/blog/form-validation/
-- [2] https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Your_first_form
-- [3] https://www.dhiwise.com/post/html-form-validation-techniques-tips-and-tools
-- [4] https://www.geeksforgeeks.org/html-design-form/
-- [5] https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation
-- [6] https://design.mindsphere.io/patterns/form-elements.html
-- [7] https://dev.to/shrutikapoor08/javascript-form-validation-how-to-check-user-input-on-html-forms-with-js-example-code-51fe
-- [8] https://www.geeksforgeeks.org/html-forms/
-- [9] https://www.w3schools.com/html/html_forms.asp
-- [10] https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form
-- [11] https://dev.to/flippedcoding/why-form-validation-is-important-37mj
-- [12] https://www.w3schools.com/js/js_validation.asp
-- [13] https://www.smashingmagazine.com/2022/09/inline-validation-web-forms-ux/
+
+- [Constructing the entry list](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-form-data-set), HTML Standard: which controls are sent, and which are skipped
+- [`<form>`](https://react.dev/reference/react-dom/components/form), React documentation: actions, the reset, and keeping values
+- [How to create forms with Server Actions](https://nextjs.org/docs/app/guides/forms), Next.js documentation, updated December 2026
+- [Recover from validation errors](https://design-system.service.gov.uk/patterns/validation/), GOV.UK Design System: when to check, and what to say
+- [RFC 9457: Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457), IETF: a standard error body, with a validation example
+- [Mass Assignment](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html), OWASP Cheat Sheet Series
+- [Molecule](../ui/molecule.html): how the parts of a form are wired together
+- [Session](session.html): the cookie that comes with every submit, and CSRF

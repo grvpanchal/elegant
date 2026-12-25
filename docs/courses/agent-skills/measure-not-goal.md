@@ -24,8 +24,9 @@ internal-consistency check has this shape.
 ## The same failure inside a store
 
 The [Store]({{ '/state/store.html' | relative_url }}) doc describes a single
-source of truth with clear rules for updates, and the `state-store` skill turns
-that into three principles: one store, state is read-only, pure reducer updates.
+place for shared state, with one way to read it and one way to change it, and
+the `state-store` skill turns that into three principles: one store, state is
+read-only, pure reducer updates.
 The store-shape guardrail question encodes them as rules — and rule 4 is the
 instructive one. Every `_REQUEST` action needs a `_SUCCESS` and a `_FAIL`, and
 the reducer must handle all three. An agent satisfies it with

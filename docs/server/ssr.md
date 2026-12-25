@@ -2,413 +2,407 @@
 title: Server Side Rendering
 layout: doc
 slug: ssr
+reviewed: 2026-12-24
 ---
 
 # Server Side Rendering
 
-> - Generates HTML on the server for each request
-> - Dramatically improves perceived performance and SEO
-> - Delivers fully-rendered pages instantly to browsers
+> - The server renders the page for each request, the browser takes it over
+> - One component body, two runs, one answer
+> - `window` and the clock stay on one side, secrets on the other
 
 ## Key Insight
 
-Server-Side Rendering (SSR) transforms your application from a blank page that loads slowly into a fully-rendered HTML document delivered instantly from the server, dramatically improving perceived performance, enabling search engine crawlers to index your content effectively, and providing a better experience for users on slow networks or low-powered devices—all while maintaining the interactivity of a modern single-page application.
+Server-side rendering runs your components on the server for each request and sends finished HTML, which the same components then take over in the browser. The second step is called hydration, and it only works if both runs produce the same markup.
+
+So the work is mostly sorting. The request, the cookies and the database belong to the server. `window`, storage and the clock belong to the browser. The component body in the middle may use neither, because it runs in both places. An ordinary component file shows none of this. An agent that is not told will write code for the browser it assumes, and then repair the crash instead of the design.
 
 ## Detailed Description
 
-Server-Side Rendering represents a fundamental shift in how web applications deliver content to users. Instead of sending an empty HTML shell and waiting for JavaScript to build the page client-side (traditional SPA approach), SSR generates fully-formed HTML on the server for each request, sending a complete, viewable page to the browser immediately.
+No Elegant template renders on the server. In the React ones, `index.html` ships an empty `#root` and `src/index.jsx` fills it. They still show what the change costs, because of where the obstacles sit. In `chota-react-redux` the pages, the containers and almost all of `src/ui` render under Node as they are. One line in the store and one line in an atom do not.
 
-The key advantage lies in the initial page load experience. With client-side rendering (CSR), users see a blank page or loading spinner while JavaScript downloads, parses, and executes. With SSR, the browser receives actual content instantly—users can read text and see images before any JavaScript runs. This "time to first paint" improvement can make applications feel 3-10x faster, especially on mobile networks.
+### Three places for a line of code
 
-From an SEO perspective, SSR solves the fundamental problem of JavaScript-heavy applications: search engine crawlers receive fully-rendered HTML instead of empty div tags. While modern crawlers like Google can execute JavaScript, many still struggle with dynamic content, and SSR guarantees consistent, immediate content visibility across all crawlers, social media bots, and preview generators.
+| Where it runs | Put here | Keep out |
+| --- | --- | --- |
+| Server only | Cookies, secrets, database reads, the store for this request | Anything a browser file imports |
+| Both: component bodies, except Server Components | Markup worked out from props and state | `window`, the clock, random values, the user's locale |
+| Browser only | Effects, event handlers, storage, measuring | Text the visitor or a crawler must see first |
 
-The Universal Frontend Architecture approach to SSR emphasizes framework-agnostic patterns. Whether using Next.js (React), Nuxt.js (Vue), Angular Universal, or custom Node.js servers, the core principles remain: render components on the server using the same code that runs client-side, serialize application state for hydration, and handle routing universally. This "isomorphic" or "universal" approach means writing code once that runs in both environments.
+The name "Client Component" hides the middle row. In React and Next.js it means "also runs in the browser", and the server still renders it for the first HTML. Only a Server Component stays on one side.
 
-Performance optimization with SSR involves balancing server load against client experience. Each SSR request consumes server CPU and memory—unlike static sites that serve cached HTML. Strategies like edge caching, incremental static regeneration (ISR), and selective hydration help achieve SSR benefits while managing server costs. The decision between full SSR, static generation (SSG), or hybrid approaches depends on content update frequency and personalization requirements.
+The frameworks agree on the split and differ in the names:
 
-In modern implementations, SSR often combines with streaming rendering—sending HTML progressively as components complete rather than waiting for the entire page. React 18's Suspense and server components, for example, enable streaming SSR that shows content incrementally, further improving perceived performance.
+| Framework | Takes over with | Browser-only code goes in |
+| --- | --- | --- |
+| React | `hydrateRoot` | `useEffect` |
+| Vue | `createSSRApp` | `onMounted` |
+| Angular | `provideClientHydration` | `afterNextRender` |
+| Lit (Labs) | `@lit-labs/ssr-client` | `updated` |
+
+### The first browser render is a promise
+
+Hydration walks the HTML that is already there and expects to find what the first browser render describes. React treats a difference in one of two ways:
+
+- **Different text or elements.** React throws the HTML away up to the nearest `Suspense` boundary and builds it again. Anything typed into a field in that part before hydration is lost.
+- **Different attributes.** React keeps the server's value. It warns in development and says nothing in production, so a wrong `className` stays wrong until that prop changes.
+
+A value that only the browser knows therefore needs a second render. The first one repeats the server's answer, and the next one corrects it.
+
+### What crosses over
+
+The browser needs the data the server rendered with, so it travels in the page next to the HTML. That has two consequences. It must survive serialisation: a function cannot cross, and in plain JSON a `Date` arrives as a string. And it is public. Every field you pass can be read in the page source, whether or not it is drawn.
+
+### When it is worth a server
+
+Ask two questions about the route. Does the HTML depend on the request? Does somebody need the content before your JavaScript has run, such as a [crawler](seo.html), a link preview or a visitor on a slow phone?
+
+- **Both:** render per request.
+- **Only the second:** build it once with [static generation](ssg.html).
+- **Not the second**, like a dashboard behind a login: client rendering is simpler and cheaper.
+
+The bill has three lines. The first byte waits for your slowest query. The page looks ready before it can answer a click. And you now run a server that needs patching: in December 2025 a [flaw in React Server Components](https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components) let an anonymous request run code on it.
+
+### Streaming fixes the wait and freezes the status
+
+With streaming, the server sends everything outside the `Suspense` boundaries first and the slow parts later. The status code leaves with the first byte. A product that turns out to be missing after that is [a 200 with a not-found message](https://nextjs.org/docs/app/guides/streaming#the-http-contract). Decide on 404 and redirects before the first fallback renders.
+
+### What an agent gets wrong here
+
+The error says `window is not defined`, and the shortest edit that silences it is `typeof window !== "undefined"`. Now the server takes one branch and the browser takes the other. The crash has become a mismatch, which is harder to see. Angular's documentation warns about the same move with `isPlatformBrowser` in a template.
+
+The second favourite is adding `"use client"`. The crash stays, because that component is rendered on the server too. Both edits follow from the same gap: nothing in the file says that the function runs twice.
 
 ## Code Examples
 
-### Basic Example: Simple Express SSR Setup
+### Basic Example: one app, two entry points
 
-A fundamental SSR server demonstrating core concepts:
+This is how the React templates start today. Everything happens in the browser:
 
-```javascript
-// server.js
-
-import express from 'express';
+```jsx
+// templates/chota-react-rtk/src/index.jsx
 import React from 'react';
-import { renderToString } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
 import App from './App';
 
-const app = express();
-const PORT = 3000;
+const root = createRoot(document.getElementById('root'));
 
-// Serve static files (JS bundles, CSS, images)
-app.use(express.static('dist'));
-
-app.get('*', (req, res) => {
-  // 1. Render React component to HTML string
-  const htmlContent = renderToString(<App />);
-
-  // 2. Send complete HTML document
-  res.send(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>SSR App</title>
-        <link rel="stylesheet" href="/styles.css">
-      </head>
-      <body>
-        <!-- Server-rendered content -->
-        <div id="root">${htmlContent}</div>
-        
-        <!-- Client bundle for hydration -->
-        <script src="/client-bundle.js"></script>
-      </body>
-    </html>
-  `);
-});
-
-app.listen(PORT, () => {
-  console.log(`SSR server running on http://localhost:${PORT}`);
-});
+root.render(<App />);
 ```
 
-```javascript
-// client.js - Hydration
+The server version needs four small files, and `vite build --ssr` compiles `entry-server.jsx`. The store becomes a function, because each request needs its own. `App` takes that store as a prop instead of importing one.
 
-import React from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import App from './App';
+```js
+// state/index.js
+import { configureStore } from "@reduxjs/toolkit";
+import rootReducer from "./rootReducer";
 
-// Hydrate server-rendered HTML to make it interactive
-const container = document.getElementById('root');
-hydrateRoot(container, <App />);
-```
-
-### Practical Example: SSR with State Management and Data Fetching
-
-Real-world implementation showing state serialization and async data:
-
-```javascript
-// server.js - SSR with Redux
-
-import express from 'express';
-import React from 'react';
-import { renderToString } from 'react-dom/server';
-import { Provider } from 'react-redux';
-import { createStore, applyMiddleware } from 'redux';
-import createSagaMiddleware from 'redux-saga';
-import { END } from 'redux-saga';
-import App from './App';
-import rootReducer from './reducers';
-import rootSaga from './sagas';
-
-const app = express();
-
-app.get('/user/:id', async (req, res) => {
-  // 1. Create fresh Redux store for each request
-  const sagaMiddleware = createSagaMiddleware();
-  const store = createStore(
-    rootReducer,
-    applyMiddleware(sagaMiddleware)
-  );
-
-  // 2. Run sagas
-  const sagaTask = sagaMiddleware.run(rootSaga);
-
-  // 3. Dispatch initial actions (e.g., fetch user data)
-  store.dispatch({
-    type: 'FETCH_USER_REQUEST',
-    payload: { userId: req.params.id }
-  });
-
-  // 4. Wait for all sagas to complete
-  store.dispatch(END);
-  await sagaTask.toPromise();
-
-  // 5. Render app with populated store
-  const htmlContent = renderToString(
-    <Provider store={store}>
-      <App />
-    </Provider>
-  );
-
-  // 6. Serialize state for client hydration
-  const preloadedState = store.getState();
-
-  // 7. Send HTML with embedded state
-  res.send(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>User Profile - SSR</title>
-        <link rel="stylesheet" href="/styles.css">
-      </head>
-      <body>
-        <div id="root">${htmlContent}</div>
-        
-        <!-- Serialize state for client -->
-        <script>
-          window.__PRELOADED_STATE__ = ${JSON.stringify(preloadedState).replace(/</g, '\\u003c')}
-        </script>
-        <script src="/client-bundle.js"></script>
-      </body>
-    </html>
-  `);
-});
-
-app.listen(3000);
-```
-
-```javascript
-// client.js - Hydration with preloaded state
-
-import React from 'react';
-import { hydrateRoot } from 'react-dom/client';
-import { Provider } from 'react-redux';
-import { createStore, applyMiddleware } from 'redux';
-import createSagaMiddleware from 'redux-saga';
-import App from './App';
-import rootReducer from './reducers';
-import rootSaga from './sagas';
-
-// 1. Retrieve preloaded state from server
-const preloadedState = window.__PRELOADED_STATE__;
-delete window.__PRELOADED_STATE__; // Clean up
-
-// 2. Create store with server state
-const sagaMiddleware = createSagaMiddleware();
-const store = createStore(
-  rootReducer,
-  preloadedState, // Initialize with server data
-  applyMiddleware(sagaMiddleware)
-);
-
-sagaMiddleware.run(rootSaga);
-
-// 3. Hydrate with same state as server
-const container = document.getElementById('root');
-hydrateRoot(
-  container,
-  <Provider store={store}>
-    <App />
-  </Provider>
-);
-```
-
-### Advanced Example: Streaming SSR with Suspense
-
-Modern streaming approach for progressive rendering:
-
-```javascript
-// server-streaming.js - React 18 Streaming SSR
-
-import express from 'express';
-import React from 'react';
-import { renderToPipeableStream } from 'react-dom/server';
-import App from './App';
-
-const app = express();
-
-app.get('*', (req, res) => {
-  // Set headers for streaming
-  res.setHeader('Content-Type', 'text/html');
-
-  let didError = false;
-
-  // Render to stream
-  const { pipe, abort } = renderToPipeableStream(
-    <App url={req.url} />,
-    {
-      // Called when shell is ready (above Suspense boundaries)
-      onShellReady() {
-        res.statusCode = didError ? 500 : 200;
-        
-        // Send HTML shell immediately
-        res.write('<!DOCTYPE html><html><head>');
-        res.write('<title>Streaming SSR</title>');
-        res.write('<link rel="stylesheet" href="/styles.css">');
-        res.write('</head><body><div id="root">');
-        
-        // Start streaming content
-        pipe(res);
-      },
-
-      // Called when all content is ready (including Suspense fallbacks)
-      onAllReady() {
-        res.write('</div>');
-        res.write('<script src="/client-bundle.js"></script>');
-        res.write('</body></html>');
-        res.end();
-      },
-
-      // Error handling
-      onError(error) {
-        didError = true;
-        console.error('SSR Error:', error);
-      }
-    }
-  );
-
-  // Abort after timeout
-  setTimeout(() => abort(), 10000);
-});
-
-app.listen(3000);
+export const createAppStore = (preloadedState) =>
+  configureStore({ reducer: rootReducer, preloadedState });
 ```
 
 ```jsx
-// App.js - Using Suspense for async components
+// entry-server.jsx: called once per request
+import { renderToString } from "react-dom/server";
+import App from "./App";
+import { createAppStore } from "./state";
 
-import React, { Suspense, lazy } from 'react';
+export function render(preloadedState) {
+  const store = createAppStore(preloadedState);
+  const html = renderToString(<App store={store} />);
+  const state = JSON.stringify(store.getState()).replace(/</g, "\\u003c");
+  return { html, state };
+}
+```
 
-const UserProfile = lazy(() => import('./UserProfile'));
-const Posts = lazy(() => import('./Posts'));
+```js
+// server.js: page is index.html with two markers in it
+app.get("/", async (req, res) => {
+  const todoItems = await loadTodos(req);
+  const { html, state } = render({ todo: { ...initialTodo, todoItems } });
+  const script = `<script>window.__PRELOADED_STATE__ = ${state}</script>`;
+  res.send(
+    page.replace("<!--app-->", () => html).replace("<!--state-->", () => script),
+  );
+});
+```
 
-function App({ url }) {
+```jsx
+// entry-client.jsx: takes the place of index.jsx
+import { hydrateRoot } from "react-dom/client";
+import App from "./App";
+import { createAppStore } from "./state";
+
+const store = createAppStore(window.__PRELOADED_STATE__);
+
+hydrateRoot(document.getElementById("root"), <App store={store} />);
+```
+
+Three details decide whether this works:
+
+- **`hydrateRoot`, not `createRoot`.** `createRoot` would discard the server's HTML and draw the page again.
+- **The same state on both sides.** Start the browser store empty and the first render shows no todos, which is a mismatch.
+- **The escaped `<`.** A todo is user input. Without the `replace`, a todo called `</script><script>…` ends your script and starts its own.
+
+`renderToString` waits for nothing, so load the data first. To stream, use `renderToPipeableStream`, or let a framework do it.
+
+### Practical Example: a page that chooses what crosses
+
+In the Next.js `app/` directory the boundary is a file. This page runs on the server only, and `BuyButton` starts with `"use client"`:
+
+```jsx
+// app/products/[id]/page.jsx
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { getProduct } from "@/lib/products";
+import BuyButton from "@/ui/BuyButton";
+import Reviews from "@/ui/Reviews";
+
+export default async function ProductPage({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  if (!product) notFound();
+
   return (
-    <div>
-      <h1>My App</h1>
-      
-      {/* Show shell immediately, stream components as they load */}
-      <Suspense fallback={<div>Loading profile...</div>}>
-        <UserProfile userId={getUserIdFromUrl(url)} />
+    <main>
+      <h1>{product.name}</h1>
+      <BuyButton productId={product.id} inStock={product.stock > 0} />
+      <Suspense fallback={<p>Loading reviews</p>}>
+        <Reviews productId={product.id} />
       </Suspense>
-
-      <Suspense fallback={<div>Loading posts...</div>}>
-        <Posts userId={getUserIdFromUrl(url)} />
-      </Suspense>
-    </div>
+    </main>
   );
 }
-
-export default App;
 ```
+
+- **Two plain values cross.** The browser learns that the product is in stock. The stock count, the supplier and the margin stay behind.
+- **`notFound()` runs before the first fallback**, so the visitor gets a real 404. A `loading.js` beside this page is a fallback too, and it would turn that into a 200. With the `cacheComponents` option the first bytes leave even earlier, so the check has to move to `proxy.ts`.
+- **`lib/products.js` begins with `import "server-only"`.** The build then fails if a client file ever imports it.
+
+### Advanced Example: when the server has no answer
+
+Sometimes no honest first value exists. The server cannot know the visitor's time zone, and guessing one shows a wrong time for a moment. React 19.3 has a call for this case. The templates still lock 19.2, so upgrade first:
+
+```jsx
+import { Suspense, use } from "react";
+import { browser } from "react-dom";
+
+function TimeZone() {
+  use(browser("The time zone is a browser setting."));
+  return <p>{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>;
+}
+
+export default function EventTime() {
+  return (
+    <Suspense fallback={<p>Loading your time zone</p>}>
+      <TimeZone />
+    </Suspense>
+  );
+}
+```
+
+On the server, `use(browser())` stops and leaves the fallback in the HTML. In the browser it returns at once. It needs a `Suspense` boundary above it, and without one the server render fails. Give the fallback the size of the final content, as you would a [skeleton](../ui/skeleton.html).
+
+## Context Engineering
+
+A component file looks the same whether it runs in one place or two. The files that do say so are the entry point and the store, and an agent asked to "fix this component" has no reason to open them.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/index.jsx` and `src/App.jsx` | Mount or hydrate, and who creates the store |
+| `src/state/index.js` | One shared store, or a function that makes one |
+| `src/utils/api.js` | In the saga template it reads `localStorage` on import, so Node cannot load it |
+| `package.json` | The framework and its major version |
+| [`server-ssr`](/skills/server-ssr/SKILL.md) skill | The rules for each side |
+
+**Leave out** examples written for another data model. `getServerSideProps` belongs to the Next.js `pages/` directory, and `app/` replaced it with async components. One old page in the context is enough to bring it back. Say which directory you use. Leave out `.env` as well: the agent needs the names of the variables and which side may read them, never the values.
+
+### A rule worth writing down
+
+```markdown
+## Server rendering
+- A client component's body runs on the server and in the browser. No window, document,
+  localStorage, Date.now() or Math.random() in it.
+- Read browser values in an effect, or with useSyncExternalStore and a server snapshot.
+- Never branch markup on typeof window. "use client" does not skip the server render.
+- Ids come from useId() or from the data.
+- Create the store inside the request handler. No per-user value in a module variable.
+- Client components receive named fields, never a whole record.
+- Escape < in JSON that goes into a script tag.
+- Decide 404 and redirects before the first Suspense fallback.
+```
+
+### How to check the result
+
+- **Render twice in Node.** Put this test beside `App.jsx`:
+
+  ```jsx
+  // @vitest-environment node
+  import { renderToString } from "react-dom/server";
+  import App from "./App";
+
+  test("the server markup is stable", () => {
+    const first = renderToString(<App />);
+    expect(renderToString(<App />)).toBe(first);
+  });
+  ```
+
+  In `chota-react-redux` it fails twice, each time for a real reason. First `window is not defined`, from the devtools line in `src/state/index.js`. With that line guarded, the two strings differ in the id of the text field. With `useId` in `Input`, it passes.
+- **Search for browser values.** In the same template this prints four lines. The mount in `index.jsx` and the effect in `ConfigContainer.js` may stay. The other two are the failures above:
+
+  ```bash
+  grep -rnE "\b(window|document|localStorage)\b|Math\.random|Date\.now|new Date" \
+    src --include='*.js' --include='*.jsx' --exclude='*.test.*'
+  ```
+- **Read the response, not the screen.** `curl -s <url>` must contain the page's main text. The Elements panel shows the page after hydration, so it looks right even when the server sent an empty `#root`.
+- **Zero mismatches.** Load the page in development: the console must stay clean. In production, report `onRecoverableError` from `hydrateRoot`. It catches rebuilt markup, but not attributes.
 
 ## Common Mistakes
 
-### 1. Using Browser APIs on the Server
-**Mistake:** Accessing `window`, `document`, or browser-specific APIs during server rendering.
+### 1. Guarding the crash with typeof window
+**Mistake:** Giving the server its own branch, so that the error goes away.
 
 ```jsx
-// ❌ BAD: Browser API on server
-const MyComponent = () => {
-  const width = window.innerWidth; // Crashes on server!
-  
-  return <div>Width: {width}</div>;
+// ❌ BAD: the server says 0, the first browser render says 7
+const SavedCount = () => {
+  const saved =
+    typeof window === "undefined" ? "0" : localStorage.getItem("saved") ?? "0";
+  return <span>{saved} saved</span>;
 };
 ```
 
 ```jsx
-// ✅ GOOD: Check environment or use useEffect
-const MyComponent = () => {
-  const [width, setWidth] = useState(null);
+// ✅ GOOD: both first renders say 0, then React corrects it
+const subscribe = (onChange) => {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+};
 
-  useEffect(() => {
-    // Only runs on client
-    setWidth(window.innerWidth);
-  }, []);
-
-  return <div>Width: {width || 'Calculating...'}</div>;
+const SavedCount = () => {
+  const saved = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem("saved") ?? "0", // browser
+    () => "0", // server and hydration
+  );
+  return <span>{saved} saved</span>;
 };
 ```
 
-**Why it matters:** Server (Node.js) doesn't have browser APIs. Attempting to use them causes crashes. Always guard browser-specific code with environment checks or `useEffect`.
+**Why it matters:** The first version works on every click-through, because navigation inside the app never hydrates. It fails on a direct visit, for people who have something saved. That is rarely the person testing it.
 
-### 2. Not Serializing State Correctly
-**Mistake:** Injecting state into HTML without sanitization.
+### 2. A fresh random value on each render
+**Mistake:** Making an id in the component body, because it only has to be unique.
 
-```javascript
-// ❌ BAD: XSS vulnerability
-res.send(`
-  <script>
-    window.__STATE__ = ${JSON.stringify(state)}
-  </script>
-`);
-// If state contains '</script><script>alert("XSS")</script>', it executes!
+```jsx
+// ❌ BAD: templates/chota-react-redux/src/ui/atoms/Input/Input.component.jsx
+export default function Input(props) {
+  let id = props.id;
+  if (!id) {
+    id = Math.random();
+  }
+  // ...
+}
 ```
 
-```javascript
-// ✅ GOOD: Escape HTML entities
-res.send(`
-  <script>
-    window.__STATE__ = ${JSON.stringify(state).replace(/</g, '\\u003c')}
-  </script>
-`);
+```jsx
+// ✅ GOOD: the same id in both runs
+import { useId } from "react";
+
+export default function Input(props) {
+  const generated = useId();
+  const id = props.id || generated;
+  // ...
+}
 ```
 
-**Why it matters:** Unescaped user data in serialized state creates XSS vulnerabilities. Always escape `<` characters and consider using libraries like `serialize-javascript`.
+**Why it matters:** In a client-rendered app nobody notices this line. After hydration the label and the field still share the server's number, so the form works too. What you lose is the clean console: this warning appears on every load, and the next one, about something that matters, goes unread. Vue 3.5 has `useId()` as well.
 
-### 3. Creating New Store Instances on Client
-**Mistake:** Creating a fresh store instead of reusing server state.
+### 3. One store for every visitor
+**Mistake:** Keeping the module-level store that worked in the browser.
 
-```javascript
-// ❌ BAD: Ignores server state, causes content mismatch
-const store = createStore(reducer); // Empty initial state
+```js
+// ❌ BAD: the module loads once, so all requests share this store
+import store from "./state";
 
-hydrateRoot(
-  document.getElementById('root'),
-  <Provider store={store}><App /></Provider>
-);
-// Content differs from server, React throws hydration warnings
+app.get("/", async (req, res) => {
+  store.dispatch(setTodos(await loadTodos(req)));
+  store.dispatch(setProfile(await loadProfile(req)));
+  res.send(renderPage(store));
+});
 ```
 
-```javascript
-// ✅ GOOD: Initialize with server state
-const preloadedState = window.__PRELOADED_STATE__;
-const store = createStore(reducer, preloadedState);
+```js
+// ✅ GOOD: the store lives as long as the request
+import { createAppStore } from "./state";
 
-hydrateRoot(
-  document.getElementById('root'),
-  <Provider store={store}><App /></Provider>
-);
+app.get("/", async (req, res) => {
+  const store = createAppStore();
+  store.dispatch(setTodos(await loadTodos(req)));
+  store.dispatch(setProfile(await loadProfile(req)));
+  res.send(renderPage(store));
+});
 ```
 
-**Why it matters:** Hydration requires identical content on client and server. Mismatches cause React to discard server HTML and re-render, negating SSR benefits.
+**Why it matters:** In a browser, a module belongs to one visitor. On a server it belongs to all of them. While the first request waits for its profile, a second one replaces the todos, and the first visitor gets a page with somebody else's list. You will not see it alone on your machine. A module-level counter is a related trap. `chota-react-redux` and `chota-react-rtk` number todos with `let nextTodoId = 0`. The browser's counter starts at 0 whatever the server loaded, so the first new todo collides with a loaded todo that has id 0.
+
+### 4. Passing the whole record across
+**Mistake:** Handing the database row to an interactive component, because it is already there.
+
+```jsx
+// ❌ BAD: email, role and password hash are now in the page source
+const user = await getUser(session.userId);
+return <ProfileMenu user={user} />;
+```
+
+```jsx
+// ✅ GOOD: the menu gets what it draws
+const user = await getUser(session.userId);
+return <ProfileMenu name={user.name} avatarUrl={user.avatarUrl} />;
+```
+
+**Why it matters:** Nothing looks wrong on screen, because the menu draws only the name. The rest sits in the HTML as text. A review of the component will not find it either, since the leak is in the caller.
 
 ## Quick Quiz
 
 {% include quiz.html id="ssr-1"
-   question="What's the difference between Server-Side Rendering (SSR) and Static Site Generation (SSG)?"
-   options="A|They are identical — &quot;SSG&quot; is just a marketing rename of SSR;;B|SSG runs in the browser, SSR runs on a CDN edge — both produce HTML at request time;;C|SSR renders HTML on the server per request (fresh data, personalisation possible). SSG renders HTML once at build time and serves the same cached file to every visitor (fast, cheap, but stale until the next build). ISR is a hybrid: pre-built like SSG, then revalidated on a schedule;;D|SSR can only be used with React; SSG works with any framework"
-   correct="C"
-   explanation="Pick per-route: per-user personalised pages -> SSR; marketing/blog/docs -> SSG; near-real-time content -> ISR (SSG + revalidate)." %}
+   question="A comment shows &quot;3 minutes ago&quot;, worked out from <code>Date.now()</code> in the component body. The console reports a mismatch. What is the fix?"
+   options="A|Add <code>&quot;use client&quot;</code> so that only the browser works it out;;B|Render the stored date string first and compute the relative text after hydration;;C|Skip the clock on the server with <code>typeof window</code>, and leave the text empty there;;D|Set the server to the visitor's time zone"
+   correct="B"
+   explanation="Both first renders must give the same text, and the stored date is the same everywhere. Options A and C still leave the two runs with different answers. The time zone is not the problem, because the two clocks are read at different moments." %}
 
 {% include quiz.html id="ssr-2"
-   question="What is hydration?"
-   options="A|A lifecycle hook;;B|A type of caching;;C|Fetching data from the server;;D|The process where the client-side JS &quot;takes over&quot; the server-rendered HTML: the same component tree renders on the client, attaches event handlers, and wires up state so the static markup becomes interactive"
-   correct="D"
-   explanation="SSR sends HTML for fast first paint; hydration turns it into a live app. Mismatches between server and client markup (time-dependent content, locale mismatches) cause hydration errors." %}
+   question="An agent fixes <code>window is not defined</code> by adding <code>&quot;use client&quot;</code> to the chart component. The error stays. Why?"
+   options="A|Client components are rendered on the server too;;B|The directive needs a rebuild of the server bundle before it applies;;C|The chart library has to be imported in <code>layout.jsx</code>;;D|The directive only works in <code>pages/</code>"
+   correct="A"
+   explanation="The directive ships the component to the browser as well. It does not remove the server render that produces the first HTML. Move the read into an effect, or opt the component out with use(browser())." %}
 
 {% include quiz.html id="ssr-3"
-   question="With SSR, do you still need to ship JavaScript to the client?"
-   options="A|No — SSR means zero JS;;B|Yes — the server-rendered HTML is static until hydrated. Interactivity (onClick, state changes, client-side routing) requires the same React/Vue/Angular bundle to run on the client. React Server Components / partial hydration / islands reduce the JS, but don't eliminate it for interactive regions"
-   correct="B"
-   explanation="&quot;SSR = no JS&quot; is a common misconception. SSR + hydration = fast initial HTML AND full interactivity after JS loads. You can reduce bundle size with islands/RSC but not to zero for interactive apps." %}
+   question="You ask an agent to check that no visitor can see another visitor's data. Which file does it need first?"
+   options="A|<code>index.html</code>;;B|<code>src/App.jsx</code> with all its tests;;C|<code>src/state/index.js</code>;;D|<code>src/pages/index.jsx</code>"
+   correct="C"
+   explanation="That file shows whether the module exports one finished store or a function that makes one. A finished store is shared by every request that the server process handles." %}
 
 {% include quiz.html id="ssr-4"
-   question="What are the main SEO benefits of SSR over pure client-side rendering?"
-   options="A|SSR is the only way to get Google to index a site;;B|SSR makes your site rank higher automatically;;C|SSR has no SEO effect;;D|The HTML returned contains actual content and metadata — crawlers (including those with limited JS execution), social link-preview bots, and tooling get real content without waiting on JS. That improves discoverability, LCP, and share-preview quality"
+   question="An agent reports that the product page is now server-rendered. Which evidence settles it?"
+   options="A|The product name is visible in the Elements panel;;B|A screenshot taken right after the page loads;;C|The page component is an async function;;D|The product name is in the body that <code>curl</code> prints"
    correct="D"
-   explanation="Modern Googlebot does execute JS, but SSR still wins for robustness, speed, non-Google crawlers, and non-browser fetchers (Twitter, LinkedIn, Slack, etc.)." %}
+   explanation="curl runs no JavaScript, so it shows what the server sent. The Elements panel and a screenshot show the page after the browser has worked on it." %}
 
 {% include quiz.html id="ssr-5"
-   question="What's the purpose of renderToString vs renderToPipeableStream in React?"
-   options="A|Only one works in Node;;B|renderToPipeableStream is deprecated;;C|They do the same thing;;D|renderToString renders the whole tree into a single HTML string before responding — simple, but the client waits for the slowest data. renderToPipeableStream streams HTML in chunks as components resolve, unblocking TTFB and letting Suspense boundaries resolve progressively"
-   correct="D"
-   explanation="Streaming rendering (with Suspense) gets content to the user earlier. renderToString is still fine for small/simple pages where streaming setup isn't worth it." %}
+   question="The server renders <code>class=&quot;light&quot;</code> and the first browser render says <code>dark</code>. Production logs show no error. What does the visitor get?"
+   options="A|The dark theme, because the browser render comes last;;B|The light theme, until that prop changes;;C|A blank page while React builds the tree again"
+   correct="B"
+   explanation="React does not repair attributes during hydration. It keeps the server value, and it only warns in development. A difference in text would have caused a rebuild and a call to onRecoverableError." %}
 
 ## References
 
-- [React Server Components](https://react.dev/blog/2023/03/22/react-labs-what-we-have-been-working-on-march-2023#react-server-components)
-- [Next.js Server-Side Rendering](https://nextjs.org/docs/basic-features/pages#server-side-rendering)
-- [SSR vs SSG vs ISR](https://vercel.com/blog/nextjs-server-side-rendering-vs-static-generation)
-- [1] https://www.geeksforgeeks.org/describe-the-process-of-setting-up-ssr-with-redux/
-- [2] https://dev.to/alexsergey/server-side-rendering-from-zero-to-hero-2610
-- [3] https://stackoverflow.com/questions/48611423/what-is-the-best-way-to-use-server-side-rendering-with-react/48625833
-- [4] https://redux.js.org/usage/server-rendering
-- [5] https://github.com/redux-saga/redux-saga/issues/13
-- [6] https://stackoverflow.com/questions/51466276/how-to-use-redux-saga-with-server-side-rendering/55458726
+- [React 19.3: browser](https://react.dev/blog/2026/09/09/react-19-3#browser), React blog, September 2026: opting one component out of the server render
+- [hydrateRoot](https://react.dev/reference/react-dom/client/hydrateRoot), React documentation: the usual causes of a mismatch
+- [The Server and Client Boundary](https://nextjs.org/docs/app/guides/server-and-client-boundary), Next.js documentation, updated October 2026
+- [Server Rendering](https://redux.js.org/usage/server-rendering), Redux documentation, updated September 2026: a store per request, and escaping the state
+- [Server-Side Rendering](https://vuejs.org/guide/scaling-up/ssr.html), Vue documentation: state that leaks between requests
+- [Rendering on the Web](https://web.dev/articles/rendering-on-the-web), web.dev, updated January 2026: what each strategy costs
+- [Static Site Generation](ssg.html): the same HTML, built once
+- [Page](page.html): the component that asks for the data

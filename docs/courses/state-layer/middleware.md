@@ -6,13 +6,13 @@ slug: middleware
 term: state/middleware
 skill: state-middleware
 practice: middleware-order
-description: "Middleware is where side effects live. Learn the store => next => action shape, why order matters, and how sagas, effects and thunks play the role."
-insight: "Middleware sees every action between dispatch and the reducer, which makes it the one approved home for side effects such as API calls, logging and analytics. It is a pipeline, not a switch: its order and its calls to next() decide what every later step sees."
+description: "Middleware is for rules that cover every feature. Learn the store => next => action shape, why order matters, and what each template already has installed."
+insight: "Middleware sees every action between dispatch and the reducer, which makes it the home for rules that cover the whole app, such as logging, analytics and crash reports. It is a pipeline, not a switch: its order and its calls to next() decide what every later step sees."
 ---
 
 ## The shape
 
-Middleware has one signature: `store => next => action => { … }`. Inside it, you can read the state, dispatch new actions, inspect or rewrite the current one, delay it, or stop it altogether. Calling `next(action)` passes the action on to the next middleware, and from the last one to the reducer. The [Middleware]({{ '/state/middleware.html' | relative_url }}) doc compares it to airport security: every passenger goes through the same checkpoints, in the same order, before boarding.
+Middleware has one signature: `store => next => action => { … }`. Inside it, you can read the state, dispatch new actions, inspect the current one, pass on a changed copy, or stop it altogether. Calling `next(action)` passes the action on to the next middleware, and from the last one to the reducer. The [Middleware]({{ '/state/middleware.html' | relative_url }}) doc splits the inner function at that call: code before it sees the old state, and code after it sees the new one.
 
 ```js
 const logger = (store) => (next) => (action) => {
@@ -23,29 +23,27 @@ const logger = (store) => (next) => (action) => {
 };
 ```
 
-## Four spellings of one job
+## Middleware or operation?
 
-Each template creates a todo on the server and then updates the store, and each does it through its own form of middleware:
+Ask how many features the rule covers. If it covers actions of any feature, write a middleware. If one feature reacts to its own action, such as saving a new todo, write an operation in that feature's folder. No template contains a hand-written middleware. What they start with decides which code an agent may write:
 
-- **Saga.** In `templates/chota-react-saga/src/state/todo/todo.operations.js`, `watchTodos` calls `takeLatest(CREATE_TODO, addTodos)`. The `addTodos` generator `call`s the API, then `put`s `createTodoSuccess` or `createTodoError`. The saga middleware is attached in `state/index.js` with `applyMiddleware(sagaMiddleware)`.
-- **NgRx.** In `templates/chota-angular-ngrx/src/app/state/todo/todo.effects.ts`, an effect built from `createEffect`, `ofType` and `switchMap` does the work, registered with `provideEffects`.
-- **Pinia.** There is no middleware layer. `templates/chota-vue-pinia/src/state/todo/todo.operations.js` is an `async` store action.
-- **RTK.** `configureStore` already includes thunk middleware plus immutability and serialisability checks. To add your own middleware, extend the defaults with `getDefault().concat(...)` rather than replacing them.
+- **Saga.** `templates/chota-react-saga/src/state/index.js` installs one middleware, with `applyMiddleware(sagaMiddleware)`. It runs `addTodos` from `todo/todo.operations.js`. Dispatching a function throws, because there is no thunk.
+- **NgRx.** There is no chain. The effects in `templates/chota-angular-ngrx/src/app/state/todo/todo.effects.ts` run after the reducer, so they cannot block an action or change it.
+- **Pinia.** There is no chain either. The request is an `async` store action, in `templates/chota-vue-pinia/src/state/todo/todo.operations.js`.
+- **RTK.** `configureStore` already includes thunk, plus checks in development.
 
 ## Order and next()
 
-The practice quiz is built on the doc's three Common Mistakes:
+The practice quiz tests the contract behind three things agents get wrong:
 
-1. **Forgetting `next(action)`.** The action stops there. The reducer never sees it, and the UI silently does nothing.
-2. **Using `next()` for a new action.** `next` carries on from the current position, so middleware earlier in the chain never sees the new action. `store.dispatch()` starts it at the top. Use `dispatch` for new actions and `next` to pass the current one along. Re-dispatching the current action with `dispatch` sends it back through this same middleware, which loops forever.
-3. **Mutating the action.** After `action.payload.id = Date.now()`, every later middleware receives a different object from the one that was dispatched. Create a new action instead.
-
-Order matters because the chain works like an onion: the action passes in through every layer, then control unwinds back out. With `applyMiddleware(logger, thunk)`, the logger runs before thunk, so it receives the raw thunk function instead of an action. That is why the skill says to put the logger last.
+1. **A guard clause that swallows the rest.** `if (!events[action.type]) return;` skips `next(action)`, so every other action stops there. The reducer never sees it, and the UI silently does nothing.
+2. **`next` and `dispatch` swapped.** Send a new action with `store.dispatch()`, which starts at the top of the chain. Pass the current one along with `next`. Dispatching the current action again sends it back through this same middleware, over and over.
+3. **The wrong order.** The chain works like an onion: the action passes in through every layer, then control unwinds back out. With `applyMiddleware(logger, thunk)`, the logger receives the raw thunk function instead of an action. So the logger goes last, and a crash reporter goes first, where its `try`/`catch` covers the rest.
 
 ## Review checklist
 
-- Side effects such as fetch calls, storage and analytics live in middleware, sagas, effects or thunks, never in a reducer or a component.
-- Every middleware calls `next(action)`, unless blocking the action is the documented intent.
+- Each custom middleware serves more than one feature. One feature's request lives in its operations, effects or thunks.
+- Every middleware calls `next(action)` once, synchronously, and returns its result, unless blocking the action is the documented intent.
 - New actions go out through `store.dispatch`, and the current action is passed on with `next`.
-- On RTK, the default middleware is extended with `getDefault().concat()`, not replaced.
-- Every async path ends in either a success action or an error action.
+- On RTK, the defaults are extended with `getDefaultMiddleware().concat()`, not replaced.
+- Analytics and logs list the action types they report, and send no payload.

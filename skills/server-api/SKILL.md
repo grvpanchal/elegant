@@ -4,6 +4,8 @@ description: API service-layer patterns — axios/fetch client with interceptors
 when_to_use: Creating or refactoring API clients and service modules; adding auth-refresh or error interceptors; replacing scattered fetch/axios calls with a typed service layer; wiring AbortController cancellation.
 paths:
   - "**/api/**/*.{js,ts}"
+  - "**/utils/api*.{js,ts}"
+  - "**/*.service.ts"
   - "**/services/**/*.{js,ts}"
   - "**/*Service*.{js,ts}"
   - "**/*Api*.{js,ts}"
@@ -21,7 +23,9 @@ API services are the centralized layer for all server communication—axios/fetc
 
 2. **Service Layer Pattern**: Create domain-specific services (UserService, ProductService) that abstract HTTP details into typed, callable methods.
 
-3. **Interceptors for Cross-Cutting Concerns**: Request interceptors add auth headers; response interceptors handle 401 refresh, error normalization.
+3. **Interceptors for Cross-Cutting Concerns**: Request interceptors add auth headers; response interceptors handle 401 refresh, error normalization. In a `fetch` wrapper such as the templates' `src/utils/api.js`, the same work is a few lines in `fetchApi`.
+
+4. **Two Shapes**: Server field names stop at one mapper per direction (`mapTodoData`). When the schema or a real answer is missing, ask for it. Do not guess names.
 
 ## Best Practices
 
@@ -30,15 +34,16 @@ API services are the centralized layer for all server communication—axios/fetc
 - Organize services by domain (UserService, ProductService)
 - Type all request/response interfaces
 - Handle token refresh in response interceptor
-- Implement consistent error structure
-- Cancel outdated requests (AbortController)
+- Throw one error type with the status and the server's error body
+- Accept a `signal` in read endpoints, so outdated reads can be aborted
 
 ❌ **DON'T**:
 - Scatter raw fetch() calls throughout components
 - Handle auth headers in every request manually
 - Ignore error handling (show user-friendly messages)
 - Store tokens in easily-accessible localStorage (use httpOnly cookies)
-- Forget request cancellation on component unmount
+- Catch an error in a service to return `[]` or `null`
+- Retry POST or PATCH automatically, or retry in two layers
 
 ## Code Patterns
 
@@ -49,7 +54,7 @@ API services are the centralized layer for all server communication—axios/fetc
 import axios from 'axios';
 
 const apiClient = axios.create({
-  baseURL: process.env.API_URL,
+  baseURL: import.meta.env.VITE_API_URL ?? '/api', // public: never a secret
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' }
 });
@@ -67,9 +72,9 @@ apiClient.interceptors.request.use(config => {
 apiClient.interceptors.response.use(
   response => response,
   async error => {
-    if (error.response?.status === 401) {
-      await refreshToken();
-      return apiClient.request(error.config);
+    if (error.response?.status === 401 && !error.config.retried) {
+      await refreshToken(); // one shared promise, sent without this client
+      return apiClient.request({ ...error.config, retried: true });
     }
     return Promise.reject(normalizeError(error));
   }
@@ -88,7 +93,7 @@ const UserService = {
   getUser: (id) => apiClient.get(`/users/${id}`),
   getUsers: (params) => apiClient.get('/users', { params }),
   createUser: (data) => apiClient.post('/users', data),
-  updateUser: (id, data) => apiClient.put(`/users/${id}`, data),
+  updateUser: (id, data) => apiClient.patch(`/users/${id}`, data),
   deleteUser: (id) => apiClient.delete(`/users/${id}`)
 };
 
@@ -98,24 +103,16 @@ export default UserService;
 ### Usage in Components
 
 ```jsx
-// Component consuming API service
-const UserList = () => {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  
+// Never call a service here: dispatch, and let an operation call it
+const UserListContainer = () => {
+  const dispatch = useDispatch();
+  const users = useSelector(getUsers);
+
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const { data } = await UserService.getUsers({ page: 1 });
-        setUsers(data);
-      } catch (error) {
-        toast.error(error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchUsers();
-  }, []);
+    dispatch(readUsers());
+  }, [dispatch]);
+
+  return <UserList users={users} />;
 };
 ```
 
@@ -133,6 +130,9 @@ const UserList = () => {
 - [ ] Error handling consistent
 - [ ] Auth token refresh handled
 - [ ] Request/response typed
-- [ ] Cancellation for unmounted components
+- [ ] Outdated reads can be aborted, writes are left to finish
+- [ ] A server-only field name is found in one source file per resource (grep)
+- [ ] Fixtures are recorded answers, and a renamed field makes the mapper throw
+- [ ] A create is sent once when no answer comes
 
 **Source**: `/docs/server/api.md`

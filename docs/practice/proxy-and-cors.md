@@ -23,7 +23,7 @@ Every frontend team hits this in week one and half of them ship the workaround.
    question="A dev-server proxy forwarding /api to api.example.com makes the error disappear. What just happened?"
    options="A|The proxy added the CORS headers;;B|The request is now same-origin, so the browser never applies CORS at all;;C|CORS was disabled;;D|The proxy cached the response"
    correct="B"
-   explanation="The browser sees a request to your own origin. The proxy makes the cross-origin call server-to-server, where CORS does not apply. This is a genuine fix — and it is also why the problem returns in production if the real deployment does not proxy the same way." %}
+   explanation="The browser sees a request to your own origin. The proxy makes the cross-origin call server-to-server, where CORS does not apply. This is a genuine fix — and it is also why the call breaks again in production if the real deployment has no such rule." %}
 
 {% include quiz.html id="proxy-cors-3"
    question="Your app sends a JSON body with an Authorization header. The browser makes an OPTIONS request first. Why?"
@@ -32,10 +32,10 @@ Every frontend team hits this in week one and half of them ship the workaround.
    explanation="A request with a custom header or a non-simple content type is preflighted. The server must answer OPTIONS with the allowed origin, methods and headers — and it must answer it fast, because every such call is now two round trips unless Access-Control-Max-Age lets the browser cache the permission." %}
 
 {% include quiz.html id="proxy-cors-4"
-   question="You want cookies sent to the API on a different origin. What is required?"
+   question="You want cookies sent to an API on a different site. What is required?"
    options="A|credentials: 'include' on the request only;;B|credentials: 'include', plus Access-Control-Allow-Credentials: true and an explicit origin — the wildcard is rejected — plus SameSite=None; Secure on the cookie;;C|Nothing, cookies always go;;D|Move the cookie to localStorage"
    correct="B"
-   explanation="Every piece has to line up, and the wildcard origin is specifically disallowed with credentials. This is the moment most teams switch to a same-origin proxy: it turns four coordinated settings into none, and it keeps the token out of JavaScript's reach." %}
+   explanation="Every piece has to line up, and the wildcard origin is specifically disallowed with credentials. SameSite looks at the site, not the origin, so between app.example.com and api.example.com a Lax cookie is sent and only the CORS part remains. This is the moment most teams switch to a same-origin proxy: it turns four coordinated settings into none, and it keeps the token out of JavaScript's reach." %}
 
 ## Related
 

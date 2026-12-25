@@ -28,12 +28,15 @@ Atomic Design is a methodology for creating UI component systems with five hiera
 - Use consistent naming: `atoms/Button`, `molecules/SearchBar`, `organisms/Header`
 - Build molecules from imported atoms (not recreating)
 - Keep each level focused on its responsibility
-- Document component level in file header
+- Let the path state the level (`src/ui/molecules/FilterGroup/`); no level comment in the file
+- Run `ls src/ui/*` before adding a component, and reuse what is there
 
 ❌ **DON'T**:
 - Rigidly follow "atoms first, then molecules" workflow
-- Debate endlessly whether something is molecule or organism
-- Skip levels—don't put business logic in atoms
+- Debate endlessly whether something is molecule or organism: take the lower level, and promote it when an import demands it
+- Choose a level by file size; the job decides
+- Import upwards: a component imports from its own level or a lower one (skipping a level downwards is fine)
+- Put business logic in atoms
 - Create atoms that are too specific to one use case
 - Ignore the hierarchy entirely
 
@@ -41,13 +44,13 @@ Atomic Design is a methodology for creating UI component systems with five hiera
 
 ```
 ATOMS        → Button, Input, Icon, Label, Image
-  ↓            Single purpose, no children components
-MOLECULES    → SearchBar, FormField, CardHeader, NavLink
+  ↓            Single purpose, may draw other atoms
+MOLECULES    → SearchBar, FormField, CardHeader, FilterGroup
   ↓            Composed of atoms, single function
 ORGANISMS    → Header, ProductGrid, CommentSection, Footer
   ↓            Complex sections, stay presentational (a container connects them to state)
 TEMPLATES    → ProductPageTemplate, BlogTemplate, DashboardLayout
-  ↓            Page wireframes, content slots
+  ↓            Page wireframes, content slots; import no component
 PAGES        → iPhone15Page, BlogPost123, UserDashboard
                Real content filling templates
 ```
@@ -73,6 +76,7 @@ ui/
 ├── templates/
 │   ├── ProductTemplate/
 │   └── BlogTemplate/
+├── skeletons/        # loading placeholders, not a level
 └── theme.css
 ```
 
@@ -80,10 +84,10 @@ ui/
 
 ```jsx
 // Organism composed of molecules and atoms
-import Logo from '../atoms/Logo';
-import SearchBar from '../molecules/SearchBar';
-import Navigation from '../molecules/Navigation';
-import UserMenu from '../molecules/UserMenu';
+import Logo from '../../atoms/Logo/Logo.component';
+import SearchBar from '../../molecules/SearchBar/SearchBar.component';
+import Navigation from '../../molecules/Navigation/Navigation.component';
+import UserMenu from '../../molecules/UserMenu/UserMenu.component';
 
 const Header = () => (
   <header className="header">
@@ -107,6 +111,7 @@ const Header = () => (
 
 - [ ] Components organized by atomic level
 - [ ] Clear hierarchy in composition
+- [ ] Imports point down: `atoms/` never imports `molecules/`, `organisms/` or `templates/`; `molecules/` never imports `organisms/` or `templates/`; `organisms/` never imports `templates/`
 - [ ] Each level has appropriate responsibility
 - [ ] No logic skipping levels (atoms don't fetch data)
 - [ ] Team understands vocabulary

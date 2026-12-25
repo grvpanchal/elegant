@@ -46,9 +46,9 @@ read from them to render, write to them to change — so there is no second copy
 keep in sync:
 
 ```jsx
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 
-function ProductList() {
+function ProductListContainer() {
   const [params, setParams] = useSearchParams();
   const filter = params.get("filter") ?? "all";     // state READ from the URL
   const page = Number(params.get("page") ?? 1);

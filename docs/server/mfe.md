@@ -2,998 +2,344 @@
 title: Micro Frontend
 layout: doc
 slug: mfe
+reviewed: 2026-12-24
 ---
 
 # Micro Frontend
 
-> - Independently deployable, framework-agnostic UI modules
-> - Enables autonomous team deployments at scale
-> - Extends microservices architecture to the UI layer
+> - One team can release its part of the page without asking anyone
+> - You gain independent releases and lose the compiler at the seam
+> - The contract is a file in the repository, because nobody sees both sides
 
 ## Key Insight
 
-Micro-frontends extend microservices architecture to the UI layer, decomposing monolithic frontends into independently deployable, framework-agnostic modules that communicate through well-defined contracts. This enables large-scale teams to ship features autonomously without coordinating releases, at the cost of increased orchestration complexity. The challenge lies in choosing the right integration strategy—Module Federation for zero-duplication shared dependencies, Web Components for framework-agnostic boundaries, or iframes for maximum isolation—while maintaining consistent UX, shared authentication, and performant bundle sizes. Success hinges on strict governance: versioned contracts prevent breakage, centralized design systems ensure consistency, and performance budgets (e.g., <200KB per MFE) prevent the tragedy of the commons where each team optimizes locally but degrades global load times.
+A micro frontend is a part of a web app that one team builds, releases and rolls back without waiting for any other team. The browser still shows one product. Behind it are several builds, each with its own release day.
+
+What you give up is the check at the seam. Inside one app, the type checker catches a renamed event. Between two apps nothing does: both teams' tests pass, and a part of the page goes quiet in production. An agent works in one repository and has the same blind spot. So the contract between the parts must be written down in a file that both a compiler and an agent can read.
 
 ## Detailed Description
 
-### 1. Architectural Philosophy
+### The test, and when not to split
 
-Micro-frontends apply Conway's Law deliberately: team boundaries align with code boundaries. Instead of a single 500,000-line React monolith requiring synchronized deployments across 10 teams, you split into bounded contexts (e.g., ProductCatalog, Checkout, UserProfile MFEs). Each MFE owns its domain end-to-end—UI components, state management, API integration, even E2E tests—deployed independently via CI/CD to versioned URLs (`/mfe/checkout@v2.3.1/remoteEntry.js`). The App Shell orchestrates MFEs using dynamic imports: `const Checkout = lazy(() => import('checkout/Cart'))`. When Team A deploys Checkout v2.3.1, only Checkout users download new code; ProductCatalog stays on v1.8.0 until Team B deploys. This decouples release schedules but introduces distributed system problems: version skew (Shell on v1, Checkout on v2), runtime errors from mismatched contracts, and "works on my machine" failures when MFEs integrate.
+Ask one question: can this team put a visible change in front of users on a day when no other team does anything? If the host has to update a version and build again, you have a package. Packages are fine, but they are not this.
 
-The fundamental trade-off: autonomy vs. coherence. High autonomy (full tech stack freedom) risks fragmented UX and bloated bundles (5 MFEs each loading React = 500KB duplication). High coherence (mandated framework, shared UI library) reduces autonomy but achieves 50KB shared vendor bundle. Governance mechanisms—architecture decision records (ADRs), performance budgets, integration tests—balance this tension.
+- **One team, or a messy codebase.** Do not split. Folders and import rules give you the same boundaries and you can move them later. Every Elegant template is a single app on purpose.
+- **Several teams waiting for one release.** This is the case it was made for. The [blog post on splitting by team](/blog/micro-frontends-split-by-team.html) makes that argument in full.
 
-### 2. Integration Patterns
+Cut along the business: search, checkout, account. A "components team" and a "data team" are part of every feature, so neither can release alone.
 
-**Module Federation (Webpack 5+ / Rspack)**:
+### Choose where the parts meet
 
-Shared runtime model where MFEs expose ES modules via `remoteEntry.js` manifests. Shell imports MFEs as dynamic imports: `import('mfe1/Component')` fetches over HTTP at runtime, resolves shared dependencies (React, React-DOM) using singleton pattern. If Shell uses React 18.2.0 and MFE1 specifies `react: { singleton: true, requiredVersion: '^18.0.0' }`, both share one React instance (50KB saved). If versions conflict (Shell 18.2.0, MFE2 needs 17.0.0), two React instances load (200KB total).
+| Meet in | Pick it when |
+| --- | --- |
+| The URL: each path is its own app | Users rarely cross over. The simplest, so start here |
+| The server or CDN, as HTML fragments | First paint and search matter |
+| The browser: Module Federation, or ES modules | Two teams share one screen |
+| An `iframe` | You do not trust the code |
 
-**Benefits**: Zero-duplication for compatible semver ranges, type-safe imports (TypeScript support via `@module-federation/typescript`), lazy loading with code splitting. **Drawbacks**: Requires Webpack/Rspack (framework lock-in), runtime version negotiation complexity, network waterfalls (Shell → remoteEntry.js → chunk-vendor.js → chunk-app.js).
+Module Federation is a bundler plugin, for webpack, Rspack and Vite among others. It loads modules from another build at runtime and settles which copy of a shared package is used. Plain ES modules work too, and the Code Examples section uses those.
 
-**Web Components**:
+The live demos on this site use the first row: eight apps under `/demos/`, each built alone, none aware of the others. The third row needs the most care, and the rest of this page is about it. There, the [app shell](app-shell.html) hosts the other parts, which are called remotes. It owns the top of the [route table](router.html) and gives each remote a path prefix.
 
-Framework-agnostic Custom Elements (`<product-catalog sku="12345"></product-catalog>`) encapsulated via Shadow DOM. Each MFE publishes a Web Component bundle (`catalog.min.js`), Shell loads via `<script src="...">`. Communication via Custom Events (`dispatchEvent(new CustomEvent('cart:add', { detail: { sku } }))`) or properties (`catalogEl.user = { id: 123 }`).
+### The contract is four lists
 
-**Benefits**: True framework independence (React MFE, Vue Shell, Angular MFE), browser-native isolation, progressive enhancement. **Drawbacks**: Shadow DOM CSS encapsulation breaks global styles (need CSS custom properties for theming), event bubbling only works with `composed: true`, polyfills needed for Safari <14, larger bundle sizes (each MFE ships framework runtime).
+1. **What goes in:** a tag or a mount function, its properties, its path prefix.
+2. **What comes out:** events, with the shape of their data.
+3. **What the page must supply:** shared packages with version ranges, and CSS custom properties.
+4. **What the part claims for itself:** custom element names, storage keys, classes on `<html>`.
 
-**Iframes**:
+The fourth list is the one that is usually missing. Add a todo in the React Saga demo, then open the Vue, Lit or Stencil demo: it is already there. All four keep their data under the key `todo`, and one origin has one `localStorage`. No import shows that link, and no type does.
 
-Maximum isolation—each MFE runs in separate browsing context. Shell embeds `<iframe src="/mfe/checkout">`, communicates via `postMessage`. Authentication passed via URL token or postMessage after load.
+### Two versions are always live
 
-**Benefits**: Complete isolation (CSS, JavaScript, global variables), multi-origin support, legacy code integration. **Drawbacks**: Poor SEO (iframes not crawled), accessibility issues (screen readers struggle), cross-origin restrictions, heavyweight (each iframe = full document + styles), poor UX (scrolling, focus management).
+You release at ten. A tab opened at nine still runs the old shell and may ask for your new part an hour later. So every change to the contract starts as an addition: add the new name, let the shells move, and remove the old one later. A new property is optional, because an older shell will not pass it.
 
-**Import Maps (ESM CDN)**:
+Keep the version out of the shell's code as well, or every release needs the shell team again. One way is a fixed address, `/todo/todo-remote.js`, with a temporary redirect to the folder of the current version. Relative imports follow the final address, and a rollback is one redirect.
 
-Native ES module resolution via `<script type="importmap">` mapping logical names to CDN URLs. Shell declares `{ "react": "https://esm.sh/react@18" }`, MFEs import `from 'react'`, browser fetches from CDN.
+### Share little
 
-**Benefits**: No build-time bundling, HTTP/2 multiplexing, browser-native, shared CDN cache. **Drawbacks**: Cutting-edge (limited IE11/old browser support), no code splitting by default, CDN dependency for runtime resolution.
+Every shared package is a version that all teams must move together. Share React when remotes render inside the shell's React tree, because hooks break with two copies. For most other packages, measure first. The compiled `todo-page.js` of `stencil-wc-saga`, with everything it imports, is 96 kB gzipped when the shell supplies the Stencil runtime and 106 kB with its own copy. Ten kilobytes may be a fair price for never discussing the version.
 
-### 3. Communication Strategies
+Set the size budget for the route and not for the part. Five parts that each meet their own limit can still make a slow page.
 
-**Event Bus Pattern**:
+### What an agent gets wrong here
 
-```javascript
-// Shared event bus singleton
-window.MFEBus = {
-  subscribers: {},
-  publish(event, data) {
-    this.subscribers[event]?.forEach(fn => fn(data));
-  },
-  subscribe(event, fn) {
-    this.subscribers[event] = this.subscribers[event] || [];
-    this.subscribers[event].push(fn);
-  }
-};
-
-// MFE1: Publish cart update
-MFEBus.publish('cart:updated', { items: 3 });
-
-// MFE2: Subscribe to cart updates
-MFEBus.subscribe('cart:updated', (data) => {
-  updateCartBadge(data.items);
-});
-```
-
-**Benefits**: Decoupled, framework-agnostic, pub-sub pattern. **Drawbacks**: No type safety, debugging hard (who publishes what?), memory leaks if unsubscribe forgotten.
-
-**Shared State (Redux, Zustand)**:
-
-Shell provides Redux store, MFEs dispatch actions:
-
-```javascript
-// Shell creates store
-const store = createStore(rootReducer);
-window.SHARED_STORE = store;
-
-// MFE dispatches action
-window.SHARED_STORE.dispatch({ type: 'ADD_TO_CART', sku: '123' });
-```
-
-**Benefits**: Centralized state, time-travel debugging, predictable. **Drawbacks**: Framework coupling (requires Redux), tight coupling to state shape, version skew if MFEs expect different schemas.
-
-**Props / Callback Pattern (Module Federation)**:
-
-Shell passes props to MFE components:
-
-```jsx
-const Checkout = lazy(() => import('checkout/Cart'));
-<Checkout user={user} onComplete={handleCheckout} />
-```
-
-**Benefits**: Type-safe, React-native, explicit contracts. **Drawbacks**: Only works with shared framework (React), tight coupling if props change frequently.
-
-### 4. Versioning and Deployment
-
-**Semantic Versioning**: MFEs publish `v1.2.3` following semver. Shell specifies `checkout@^1.0.0` (accepts 1.2.3, rejects 2.0.0). Breaking changes increment major version, triggering Shell update.
-
-**Blue-Green Deployments**: Deploy Checkout v2 to `/mfe/checkout-v2/`, test with Shell staging, flip traffic via config: `{ "checkout": { "url": "/mfe/checkout-v2/" } }`. Rollback = revert config.
-
-**Canary Releases**: Route 10% traffic to Checkout v2.1.0, monitor errors, ramp to 100%. Requires feature flags or A/B testing infrastructure.
-
-**Independent vs. Synchronized**: Independent = each MFE deploys anytime (risk: breaking contract changes). Synchronized = all MFEs deploy together (defeats autonomy). Middle ground: contract testing (Pact, GraphQL schema validation) ensures backward compatibility.
-
-### 5. Authentication and Authorization
-
-**Shared Auth Token (Cookie/LocalStorage)**:
-
-Shell authenticates user, stores JWT in httpOnly cookie. MFEs read cookie for API calls. Cookie shared across same-origin MFEs (`/mfe/checkout`, `/mfe/profile`).
-
-**SSO / OAuth Flow**:
-
-Shell handles OAuth redirect, obtains token, broadcasts to MFEs via postMessage or shared state. MFEs use token for backend requests.
-
-**Role-Based Access Control (RBAC)**:
-
-Shell fetches user permissions (`{ canViewReports: true }`), passes to MFEs as props. MFEs conditionally render features:
-
-```jsx
-{user.canViewReports && <ReportsLink />}
-```
-
-**Challenges**: Token refresh coordination (if Shell refreshes token, MFEs must use new token), logout propagation (one MFE logs out, all must clear state), cross-origin iframes (need postMessage for token passing).
-
-### 6. Performance Optimization
-
-**Shared Vendor Bundle**:
-
-Shell loads React/React-DOM once (50KB gzipped), MFEs consume via Module Federation singletons. Saves 50KB per MFE.
-
-**Code Splitting**:
-
-MFEs lazy-load routes: `const ReportPage = lazy(() => import('./Report'))`. Only users visiting `/reports` download 120KB Report bundle.
-
-**Preloading**:
-
-Shell preloads likely-next MFE: `<link rel="prefetch" href="/mfe/checkout/remoteEntry.js">` when user adds item to cart.
-
-**Bundle Analysis**:
-
-Run Webpack Bundle Analyzer per MFE. Identify duplicate lodash (30KB in MFE1, 30KB in MFE2), move to shared dependencies.
-
-**Performance Budget**:
-
-Enforce <200KB per MFE (gzipped). CI fails if budget exceeded. Prevents gradual bloat.
-
-**Critical CSS**:
-
-Inline above-fold styles in Shell (<5KB), defer MFE-specific CSS via `<link rel="stylesheet" media="print" onload="this.media='all'">`.
-
-### 7. Testing Strategy
-
-**Unit Tests**: Each MFE tests components in isolation (Jest, React Testing Library). Mock shared dependencies (auth, event bus).
-
-**Integration Tests**: Shell + MFE integration tested via Cypress/Playwright. Load Shell, verify MFE renders, test cross-MFE workflows (add to cart → checkout).
-
-**Contract Testing**: Use Pact to define MFE API contracts. MFE1 publishes contract (`POST /api/cart expects { sku: string }`), backend verifies. Prevents breaking changes.
-
-**Visual Regression**: Percy/Chromatic screenshots. Detect unintended CSS changes when Shell updates global styles.
-
-**End-to-End**: Full user flows (login → browse → checkout) tested in production-like environment. Catches integration bugs (CORS, authentication).
-
-### 8. Governance and Standards
-
-**Shared Design System**:
-
-Centralized UI component library (e.g., `@company/ui-kit`) consumed by all MFEs. Ensures consistent buttons, inputs, colors. Versioned (`v2.5.0`) to allow gradual upgrades.
-
-**Performance Budget**:
-
-Document states: "Each MFE <200KB, Shell <50KB, total FCP <1.5s on 3G." Lighthouse CI enforces in PR checks.
-
-**Architecture Decision Records (ADRs)**:
-
-Team decides Module Federation vs Web Components, documents rationale in ADR-005.md. Future teams reference ADR when choosing integration pattern.
-
-**Code Ownership (CODEOWNERS)**:
-
-`/mfe/checkout` owned by @checkout-team, auto-assigned PRs. Prevents unauthorized changes.
-
-**API Contracts (OpenAPI/GraphQL)**:
-
-Backend APIs documented via Swagger. MFEs generate TypeScript types from schema, breaking changes caught at compile time.
-
-### 9. Developer Experience
-
-**Local Development**:
-
-Shell runs on `localhost:3000`, MFEs on `localhost:3001`, `localhost:3002`. Module Federation dev server proxies MFE requests. Hot reload works per-MFE.
-
-**Mocking MFEs**:
-
-Shell can mock unavailable MFEs: `if (env === 'dev') import('./mocks/CheckoutMock')` instead of loading remote. Unblocks Shell development when Checkout team deploys broken version.
-
-**Shared Tooling**:
-
-Centralized ESLint config (`@company/eslint-config`), Prettier, TypeScript config. Reduces setup friction, enforces consistency.
-
-**Documentation**:
-
-Living style guide (Storybook) shows all MFE components. README per MFE explains local setup, API contracts, deployment process.
+- **It tidies the contract.** In one repository an event called `openCount`, which reports how many todos are open, looks like any other name. The agent renames it, updates every use it can find, and the tests pass. The use it cannot find is in the shell.
+- **It invents the other side.** Ask for "the cart total in the header" and you get `import { store } from 'cart/store'`, or a read from `window`. Both guess at something that belongs to another team.
+- **It takes over the page.** Code written for a whole app sets classes on `<body>` and calls its button `app-button`.
 
 ## Code Examples
 
-### Example 1: Basic Module Federation Setup (Webpack 5)
+### Basic Example: one build, two outputs
 
-```javascript
-// Shell: webpack.config.js
-const ModuleFederationPlugin = require('webpack').container.ModuleFederationPlugin;
+`stencil-wc-saga` is the template that comes closest. It builds the app, and also each component as a module for use elsewhere.
 
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'shell',
-      remotes: {
-        checkout: 'checkout@http://localhost:3001/remoteEntry.js',
-        catalog: 'catalog@http://localhost:3002/remoteEntry.js'
-      },
-      shared: {
-        react: { singleton: true, requiredVersion: '^18.0.0' },
-        'react-dom': { singleton: true, requiredVersion: '^18.0.0' }
-      }
-    })
-  ]
-};
-
-// Shell: src/App.js
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-
-const Checkout = lazy(() => import('checkout/Cart'));
-const Catalog = lazy(() => import('catalog/ProductList'));
-
-function App() {
-  return (
-    <BrowserRouter>
-      <header>
-        <h1>E-Commerce Platform</h1>
-        <nav>
-          <a href="/catalog">Products</a>
-          <a href="/checkout">Cart</a>
-        </nav>
-      </header>
-      
-      <main>
-        <Suspense fallback={<div>Loading...</div>}>
-          <Routes>
-            <Route path="/catalog" element={<Catalog />} />
-            <Route path="/checkout" element={<Checkout />} />
-          </Routes>
-        </Suspense>
-      </main>
-    </BrowserRouter>
-  );
-}
-
-export default App;
-
-// Checkout MFE: webpack.config.js
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'checkout',
-      filename: 'remoteEntry.js',
-      exposes: {
-        './Cart': './src/Cart' // Expose Cart component
-      },
-      shared: {
-        react: { singleton: true },
-        'react-dom': { singleton: true }
-      }
-    })
-  ]
-};
-
-// Checkout MFE: src/Cart.js
-import React, { useState, useEffect } from 'react';
-
-export default function Cart() {
-  const [items, setItems] = useState([]);
-  
-  useEffect(() => {
-    fetch('/api/cart')
-      .then(r => r.json())
-      .then(setItems);
-  }, []);
-  
-  return (
-    <div className="cart">
-      <h2>Shopping Cart</h2>
-      {items.length === 0 ? (
-        <p>Your cart is empty</p>
-      ) : (
-        <ul>
-          {items.map(item => (
-            <li key={item.id}>
-              {item.name} - ${item.price}
-            </li>
-          ))}
-        </ul>
-      )}
-      <button>Checkout</button>
-    </div>
-  );
-}
-
-// Catalog MFE: webpack.config.js
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'catalog',
-      filename: 'remoteEntry.js',
-      exposes: {
-        './ProductList': './src/ProductList'
-      },
-      shared: {
-        react: { singleton: true },
-        'react-dom': { singleton: true }
-      }
-    })
-  ]
-};
-
-// Catalog MFE: src/ProductList.js
-import React, { useState, useEffect } from 'react';
-
-export default function ProductList() {
-  const [products, setProducts] = useState([]);
-  
-  useEffect(() => {
-    fetch('/api/products')
-      .then(r => r.json())
-      .then(setProducts);
-  }, []);
-  
-  const addToCart = (productId) => {
-    fetch('/api/cart', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId })
-    });
-    
-    // Notify other MFEs via event bus
-    window.dispatchEvent(new CustomEvent('cart:updated'));
-  };
-  
-  return (
-    <div className="product-list">
-      <h2>Products</h2>
-      <div className="grid">
-        {products.map(product => (
-          <div key={product.id} className="product-card">
-            <img src={product.image} alt={product.name} />
-            <h3>{product.name}</h3>
-            <p>${product.price}</p>
-            <button onClick={() => addToCart(product.id)}>
-              Add to Cart
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+```ts
+// templates/stencil-wc-saga/stencil.config.ts
+// ...
+  outputTargets: [
+    {
+      type: 'www',
+      dir: 'dist',
+      serviceWorker: null,
+      copy: [{ src: 'assets', dest: 'assets' }],
+    },
+    // The components as standalone modules, for use outside this app. Storybook
+    // compiles through this target too, so it must stay.
+    {
+      type: 'dist-custom-elements',
+      dir: 'dist-custom-elements',
+      customElementsExportBehavior: 'auto-define-custom-elements',
+    },
+  ],
 ```
 
-### Example 2: Web Components with Framework-Agnostic Integration
+Three facts turn this into a contract:
 
-{% raw %}
-```javascript
-// Checkout MFE: Built with React, exported as Web Component
-// checkout-mfe/src/CheckoutComponent.js
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+- **The runtime is not inside.** The modules import `@stencil/core/internal/client` by name. Load `todo-page.js` from a plain page and Chromium answers `Failed to resolve module specifier`. Either the shell supplies the runtime, which for a file loaded by URL means an import map, or you set `externalRuntime: false` and ship your own.
+- **The theme is not inside either.** Stencil adds `globalStyle` in the app build only, so the page has to supply those colours.
+- **Everything is public.** The build exports 21 components. Each tag that another team starts to use is a name you can no longer change.
 
-class CheckoutWebComponent extends HTMLElement {
+### Practical Example: an edge the shell may know
+
+So give the shell one tag. This component is not in the template. It wraps the page and is the only place where private state becomes a public event:
+
+```tsx
+// src/remote/todo-remote.tsx, added to stencil-wc-saga
+import { Component, Event, EventEmitter, h } from '@stencil/core';
+import connect from '../utils/connect';
+
+/** The edge of this app. The shell knows this tag and nothing behind it. */
+@Component({ tag: 'todo-remote' })
+export class TodoRemote {
+  /** How many todos are open. The shell draws the badge. */
+  @Event({ bubbles: false, composed: false }) openCount: EventEmitter<number>;
+
+  private disconnect: () => void;
+
   connectedCallback() {
-    // Create React root
-    const root = ReactDOM.createRoot(this);
-    
-    // Parse attributes as props
-    const userId = this.getAttribute('user-id');
-    
-    // Render React component
-    root.render(<CheckoutApp userId={userId} />);
-    
-    // Listen for property changes
-    this._observer = new MutationObserver(() => {
-      root.render(<CheckoutApp userId={this.getAttribute('user-id')} />);
+    this.disconnect = connect(({ todo }) => {
+      this.openCount.emit(todo.todoItems.filter((item) => !item.completed).length);
     });
-    this._observer.observe(this, { attributes: true });
   }
-  
+
   disconnectedCallback() {
-    this._observer?.disconnect();
+    this.disconnect();
+  }
+
+  render() {
+    return <todo-page></todo-page>;
   }
 }
+```
 
-customElements.define('checkout-widget', CheckoutWebComponent);
+The next build writes the event into `src/components.d.ts`, as `"openCount": number`. That file is generated and committed, so the contract now shows up in every diff.
 
-function CheckoutApp({ userId }) {
-  const [cart, setCart] = React.useState([]);
-  
-  React.useEffect(() => {
-    fetch(`/api/cart?userId=${userId}`)
-      .then(r => r.json())
-      .then(setCart);
-  }, [userId]);
-  
-  const handleCheckout = () => {
-    // Dispatch custom event for cross-MFE communication
-    this.dispatchEvent(new CustomEvent('checkout:complete', {
-      bubbles: true,
-      composed: true, // Escape Shadow DOM
-      detail: { orderId: '12345', total: 99.99 }
-    }));
-  };
-  
-  return (
-    <div>
-      <h2>Checkout</h2>
-      <ul>
-        {cart.map(item => <li key={item.id}>{item.name}</li>)}
-      </ul>
-      <button onClick={handleCheckout}>Complete Order</button>
-    </div>
-  );
-}
+### Advanced Example: a shell that outlives its parts
 
-// Catalog MFE: Built with Vue, exported as Web Component
-// catalog-mfe/src/CatalogComponent.js
-import { createApp } from 'vue';
-import CatalogApp from './CatalogApp.vue';
+A part released by somebody else can be missing, slow or broken. The shell has to work without it.
 
-class CatalogWebComponent extends HTMLElement {
-  connectedCallback() {
-    const app = createApp(CatalogApp, {
-      category: this.getAttribute('category')
-    });
-    
-    app.mount(this);
-  }
-}
+```js
+// shell/src/remotes.js
+const remotes = {
+  todo: { url: '/todo/todo-remote.js', tag: 'todo-remote' },
+};
 
-customElements.define('catalog-widget', CatalogWebComponent);
+const tooSlow = (ms) =>
+  new Promise((_, reject) => setTimeout(reject, ms, new Error(`no answer in ${ms} ms`)));
 
-// catalog-mfe/src/CatalogApp.vue
-<template>
-  <div class="catalog">
-    <h2>Products</h2>
-    <div v-for="product in products" :key="product.id">
-      <h3>{{ product.name }}</h3>
-      <button @click="addToCart(product)">Add to Cart</button>
-    </div>
-  </div>
-</template>
-
-<script>
-export default {
-  props: ['category'],
-  data() {
-    return { products: [] };
-  },
-  mounted() {
-    fetch(`/api/products?category=${this.category}`)
-      .then(r => r.json())
-      .then(data => this.products = data);
-  },
-  methods: {
-    addToCart(product) {
-      // Emit event for other MFEs
-      this.$el.dispatchEvent(new CustomEvent('cart:add', {
-        bubbles: true,
-        composed: true,
-        detail: { productId: product.id }
-      }));
+export async function mount(name, slot, events = {}) {
+  const { url, tag } = remotes[name];
+  try {
+    await Promise.race([import(/* @vite-ignore */ url), tooSlow(5000)]);
+    const element = document.createElement(tag);
+    for (const [type, handler] of Object.entries(events)) {
+      element.addEventListener(type, handler);
     }
+    slot.replaceChildren(element);
+  } catch (error) {
+    console.error(`remote "${name}" failed`, error);
+    slot.textContent = 'This part of the page is not available right now.';
   }
-};
-</script>
-
-// Shell: index.html (Framework-agnostic)
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Micro-Frontend App</title>
-  <script src="https://cdn.example.com/checkout-mfe.js"></script>
-  <script src="https://cdn.example.com/catalog-mfe.js"></script>
-</head>
-<body>
-  <header>
-    <h1>E-Commerce</h1>
-  </header>
-  
-  <main>
-    <!-- Vue-based catalog -->
-    <catalog-widget category="electronics"></catalog-widget>
-    
-    <!-- React-based checkout -->
-    <checkout-widget user-id="123"></checkout-widget>
-  </main>
-  
-  <script>
-    // Listen for cross-MFE events
-    document.addEventListener('cart:add', (e) => {
-      console.log('Product added:', e.detail.productId);
-      updateCartBadge();
-    });
-    
-    document.addEventListener('checkout:complete', (e) => {
-      console.log('Order complete:', e.detail.orderId);
-      showThankYouPage();
-    });
-  </script>
-</body>
-</html>
-```
-{% endraw %}
-
-### Example 3: Advanced Module Federation with Shared State and Authentication
-
-{% raw %}
-```javascript
-// Shell: webpack.config.js
-const ModuleFederationPlugin = require('webpack').container.ModuleFederationPlugin;
-
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'shell',
-      remotes: {
-        dashboard: 'dashboard@https://dashboard.example.com/remoteEntry.js',
-        settings: 'settings@https://settings.example.com/remoteEntry.js'
-      },
-      shared: {
-        react: { singleton: true, requiredVersion: '^18.0.0', eager: true },
-        'react-dom': { singleton: true, requiredVersion: '^18.0.0', eager: true },
-        'react-router-dom': { singleton: true },
-        '@company/auth': { singleton: true, eager: true }, // Shared auth lib
-        '@company/ui-kit': { singleton: true } // Shared components
-      }
-    })
-  ]
-};
-
-// Shell: src/AuthProvider.js (Shared authentication)
-import React, { createContext, useState, useEffect } from 'react';
-
-export const AuthContext = createContext(null);
-
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
-  
-  // Restore session from localStorage on mount
-  useEffect(() => {
-    const savedToken = localStorage.getItem('authToken');
-    if (savedToken) {
-      fetch('/api/auth/me', {
-        headers: { 'Authorization': `Bearer ${savedToken}` }
-      })
-        .then(r => r.json())
-        .then(userData => {
-          setUser(userData);
-          setToken(savedToken);
-        })
-        .catch(() => {
-          localStorage.removeItem('authToken');
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, []);
-  
-  const login = async (credentials) => {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(credentials)
-    });
-    
-    const { user, token } = await response.json();
-    setUser(user);
-    setToken(token);
-    localStorage.setItem('authToken', token);
-    
-    // Broadcast login event to other MFEs
-    window.dispatchEvent(new CustomEvent('auth:login', { detail: { user } }));
-  };
-  
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem('authToken');
-    
-    // Broadcast logout event
-    window.dispatchEvent(new CustomEvent('auth:logout'));
-  };
-  
-  // Provide API client with token
-  const apiClient = {
-    get: (url) => fetch(url, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    }),
-    post: (url, data) => fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(data)
-    })
-  };
-  
-  return (
-    <AuthContext.Provider value={{ user, token, login, logout, apiClient, loading }}>
-      {children}
-    </AuthContext.Provider>
-  );
 }
 ```
-{% endraw %}
 
-{% raw %}
-```javascript
-// Shell: src/App.js
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, AuthContext } from './AuthProvider';
+In a test for this page the file was missing, blocked, and then never answered. The header stayed each time, and the log named the remote. A React remote loaded with `lazy` needs its own error boundary as well, because an uncaught render error removes the whole React tree.
 
-const Dashboard = lazy(() => import('dashboard/DashboardApp'));
-const Settings = lazy(() => import('settings/SettingsApp'));
+## Context Engineering
 
-function App() {
-  return (
-    <AuthProvider>
-      <BrowserRouter>
-        <AppLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <Routes>
-              <Route path="/dashboard/*" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/settings/*" element={
-                <ProtectedRoute>
-                  <Settings />
-                </ProtectedRoute>
-              } />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/" element={<Navigate to="/dashboard" />} />
-            </Routes>
-          </Suspense>
-        </AppLayout>
-      </BrowserRouter>
-    </AuthProvider>
-  );
-}
+You cannot show an agent the whole system here, and you should not try. Show it the edge. An agent that can read the contract does not need the code on the other side.
 
-function ProtectedRoute({ children }) {
-  const { user, loading } = React.useContext(AuthContext);
-  
-  if (loading) return <LoadingSpinner />;
-  if (!user) return <Navigate to="/login" />;
-  
-  return children;
-}
+### What the agent needs to see
 
-function AppLayout({ children }) {
-  const { user, logout } = React.useContext(AuthContext);
-  
-  return (
-    <div className="app-layout">
-      <header>
-        <h1>Enterprise Dashboard</h1>
-        {user && (
-          <div>
-            <span>Welcome, {user.name}</span>
-            <button onClick={logout}>Logout</button>
-          </div>
-        )}
-      </header>
-      <main>{children}</main>
-    </div>
-  );
-}
+| Context | Why it earns its place |
+| --- | --- |
+| `src/components.d.ts` | Every tag, property and event, written by the build |
+| `stencil.config.ts` | What is exported, and who supplies the runtime |
+| `src/utils/api.ts`, `src/containers/ConfigContainer.tsx` | Claims on the page: a storage key and a class on `<html>` |
+| [`server-mfe`](/skills/server-mfe/SKILL.md) skill | The rules for changing a contract |
 
-// Dashboard MFE: webpack.config.js
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'dashboard',
-      filename: 'remoteEntry.js',
-      exposes: {
-        './DashboardApp': './src/DashboardApp'
-      },
-      shared: {
-        react: { singleton: true },
-        'react-dom': { singleton: true },
-        '@company/auth': { singleton: true }, // Consume shared auth
-        '@company/ui-kit': { singleton: true }
-      }
-    })
-  ]
-};
+**Leave out** the other team's repository. With both checked out side by side, an agent fixes a mismatch by editing both ends in one go. That change looks complete and cannot be released as one: the two halves go live at different times. Give it the published types of the other app, and let the task cover one side.
 
-// Dashboard MFE: src/DashboardApp.js
-import React, { useContext, useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
-import { AuthContext } from '@company/auth'; // Provided by Shell
-import { Button, Card } from '@company/ui-kit'; // Shared UI components
+### A rule worth writing down
 
-function DashboardApp() {
-  const { user, apiClient } = useContext(AuthContext);
-  const [stats, setStats] = useState(null);
-  
-  useEffect(() => {
-    apiClient.get('/api/dashboard/stats')
-      .then(r => r.json())
-      .then(setStats);
-  }, [apiClient]);
-  
-  return (
-    <div className="dashboard">
-      <h2>Dashboard for {user.name}</h2>
-      
-      <Routes>
-        <Route path="/" element={<Overview stats={stats} />} />
-        <Route path="/analytics" element={<Analytics />} />
-        <Route path="/reports" element={<Reports />} />
-      </Routes>
-    </div>
-  );
-}
-
-function Overview({ stats }) {
-  if (!stats) return <div>Loading stats...</div>;
-  
-  return (
-    <div className="overview">
-      <Card>
-        <h3>Total Users</h3>
-        <p>{stats.users}</p>
-      </Card>
-      <Card>
-        <h3>Revenue</h3>
-        <p>${stats.revenue}</p>
-      </Card>
-      <Button>View Details</Button>
-    </div>
-  );
-}
-
-export default DashboardApp;
-
-// Settings MFE: src/SettingsApp.js
-import React, { useContext, useState } from 'react';
-import { AuthContext } from '@company/auth';
-
-function SettingsApp() {
-  const { user, apiClient } = useContext(AuthContext);
-  const [preferences, setPreferences] = useState({
-    theme: 'light',
-    notifications: true
-  });
-  
-  const savePreferences = async () => {
-    await apiClient.post('/api/settings', preferences);
-    alert('Settings saved!');
-  };
-  
-  return (
-    <div className="settings">
-      <h2>Settings for {user.name}</h2>
-      
-      <label>
-        Theme:
-        <select
-          value={preferences.theme}
-          onChange={(e) => setPreferences({ ...preferences, theme: e.target.value })}
-        >
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      
-      <label>
-        <input
-          type="checkbox"
-          checked={preferences.notifications}
-          onChange={(e) => setPreferences({ ...preferences, notifications: e.target.checked })}
-        />
-        Enable Notifications
-      </label>
-      
-      <button onClick={savePreferences}>Save</button>
-    </div>
-  );
-}
-
-export default SettingsApp;
+```markdown
+## Boundary with the shell (src/remote)
+- The shell may use the tag, properties and events in src/remote/. All else is private.
+- Never rename or remove one of them. Add the new name, mark the old one @deprecated, keep both.
+- A new property is optional and has a default. Older shells do not pass it.
+- Never import from another app, read its store, or look for it on window.
+- Do not write to <html>, <body> or history. Prefix tags and storage keys with `todo-`.
+- A new shared package or a new version range needs a yes from the shell team.
+- Commit src/components.d.ts with the change. A removed line about todo-remote is a breaking change.
 ```
-{% endraw %}
+
+### How to check the result
+
+- **The contract is up to date.** Build, then compare:
+
+  ```bash
+  npm run build && git diff --exit-code src/components.d.ts
+  ```
+
+  In `stencil-wc-saga` the build reproduces the committed file, so nothing is printed. In review, read the lines that this file's diff removes first. New ones are fine. Rename the event above and two old ones disappear, which is a no.
+- **Agreed packages.** After the same build, list what the page has to supply:
+
+  ```bash
+  grep -ohE 'from ?"@?[a-z][^"]*"' dist-custom-elements/*.js | sort -u
+  ```
+
+  It prints one line, `from"@stencil/core/internal/client"`. A second line is a new agreement with the shell.
+- **Missing part.** Block the remote's address in the DevTools Network panel and reload. Header and navigation must work, with a message in the empty slot.
+- **Mixed versions.** Run the new part inside the shell that is in production now. A staging system where everything is new never tests what users get.
 
 ## Common Mistakes
 
-### 1. Duplicating Shared Dependencies Across MFEs
+### 1. Renaming across the boundary in one step
+**Mistake:** Treating a public name like a private one, because this repository has only one use of it.
 
-❌ **Wrong**: Each MFE bundles React, lodash, moment—5 MFEs × 150KB = 750KB duplication.
-
-```javascript
-// Dashboard MFE: webpack.config.js
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'dashboard',
-      exposes: { './App': './src/App' },
-      shared: {} // No shared dependencies! Each MFE bundles React
-    })
-  ]
-};
-
-// Result: Shell loads React (150KB), Dashboard loads React (150KB), Settings loads React (150KB) = 450KB total
+```tsx
+// ❌ BAD: every test in this repository passes, and the badge in the shell stops
+@Event({ bubbles: false, composed: false }) openTodos: EventEmitter<number>;
 ```
 
-✅ **Correct**: Use Module Federation `shared` with `singleton: true` to share dependencies.
+```tsx
+// ✅ GOOD: both names are sent until no shell listens to the old one
+/** How many todos are open. */
+@Event({ bubbles: false, composed: false }) openTodos: EventEmitter<number>;
+/** @deprecated Use openTodos. */
+@Event({ bubbles: false, composed: false }) openCount: EventEmitter<number>;
 
-```javascript
-module.exports = {
-  plugins: [
-    new ModuleFederationPlugin({
-      name: 'dashboard',
-      exposes: { './App': './src/App' },
-      shared: {
-        react: { singleton: true, requiredVersion: '^18.0.0' },
-        'react-dom': { singleton: true, requiredVersion: '^18.0.0' },
-        lodash: { singleton: true }
-      }
-    })
-  ]
-};
-
-// Result: Shell loads React once (150KB), all MFEs share = 150KB total (600KB saved)
+// in connectedCallback, for every change
+this.openTodos.emit(open);
+this.openCount.emit(open);
 ```
 
-**Why it matters**: A 5-MFE app without shared dependencies downloads 750KB of duplicate React/vendor code. Users on 3G wait 10+ seconds. Shared dependencies reduce this to 150KB, achieving <2s load time.
+**Why it matters:** An event that nobody hears is not an error. No log and no test shows it, only a number that no longer moves. The same goes for a property that is no longer passed.
 
-### 2. No Versioning or Contract Testing Between MFEs
+### 2. Reading the shell's store
+**Mistake:** Importing the store, or finding it on `window`, because the value is in there somewhere.
 
-❌ **Wrong**: Dashboard MFE expects `user.email`, Shell changes to `user.emailAddress`—runtime crash.
+```jsx
+// ❌ BAD: depends on the shell's state library and on the shape of its state
+import { store } from 'shell/store';
 
-{% raw %}
-```javascript
-// Shell v2.0: Changed user schema
-<Dashboard user={{ id: 123, emailAddress: 'user@example.com' }} />
+const userId = store.getState().session.user.id;
+```
 
-// Dashboard MFE: Still expects old schema
-function Dashboard({ user }) {
-  return <div>Email: {user.email}</div>; // CRASH: user.email is undefined
+```jsx
+// ✅ GOOD: the shell passes what was agreed, the remote reports what happened
+export default function TodoRemote({ userId, onOpenCount }) {
+  // ...
 }
 ```
-{% endraw %}
 
-✅ **Correct**: Use semantic versioning + contract testing to catch breaking changes.
+**Why it matters:** The shell team moves a slice and your app fails without a change of its own. Two teams that share a [store](../state/store.html) share a release again. Pass the user's identity in, and leave the [session](session.html) to the shell.
 
-```javascript
-// contracts/user.contract.json (Pact-style contract)
-{
-  "consumer": "Dashboard MFE",
-  "provider": "Shell",
-  "interactions": [
-    {
-      "description": "User object",
-      "request": { "path": "/user" },
-      "response": {
-        "status": 200,
-        "body": {
-          "id": 123,
-          "email": "user@example.com" // Contract specifies `email` field
-        }
-      }
-    }
-  ]
-}
+### 3. Sharing every dependency
+**Mistake:** Handing the whole `package.json` to Module Federation to avoid duplicates.
 
-// Shell CI pipeline runs contract test
-npm run test:contracts
-// FAIL: Shell returns `emailAddress`, contract expects `email`. Breaking change detected!
+```js
+// ❌ BAD: every library is now an agreement between all teams
+new ModuleFederationPlugin({
+  name: 'todo',
+  exposes: { './App': './src/App' },
+  shared: dependencies,
+});
 ```
 
-**Alternative: TypeScript Shared Types**:
-
-```typescript
-// @company/contracts package
-export interface User {
-  id: number;
-  email: string; // v1.0.0
-}
-
-// Shell v2.0 changes to emailAddress
-export interface User {
-  id: number;
-  emailAddress: string; // v2.0.0 (BREAKING)
-}
-
-// Dashboard MFE pins contracts v1.0.0 in package.json
-// "dependencies": { "@company/contracts": "1.0.0" }
-import { User } from '@company/contracts';
-
-// TypeScript compiler catches mismatch:
-// Error: Type '{ emailAddress: string }' is not assignable to type '{ email: string }'
+```js
+// ✅ GOOD: only what breaks when it is loaded twice
+new ModuleFederationPlugin({
+  name: 'todo',
+  exposes: { './App': './src/App' },
+  shared: {
+    react: { singleton: true, requiredVersion: '^19.0.0' },
+    'react-dom': { singleton: true, requiredVersion: '^19.0.0' },
+  },
+});
 ```
 
-**Why it matters**: Without versioning, a Shell deployment breaks all MFEs silently. Users see blank screens, error logs flood Sentry. Contract tests catch breaking changes in CI before deployment, preventing production outages.
+**Why it matters:** With `singleton`, everyone gets the same copy, normally the highest version on offer. The team it does not suit gets a warning in the console and nothing else. webpack's `strictVersion: true` turns that warning into an error, which is what you want on staging.
 
-### 3. MFEs Tightly Coupled to Shell Implementation
+### 4. Moving a whole app in unchanged
+**Mistake:** Mounting an app that was written as the only one on the page.
 
-❌ **Wrong**: MFE directly imports Shell's Redux store, breaks when Shell migrates to Zustand.
-
-```javascript
-// Dashboard MFE: Directly imports Shell's store
-import { store } from 'shell/store'; // Tight coupling!
-
-function Dashboard() {
-  const state = store.getState();
-  const dispatch = store.dispatch;
-  
-  return <div>User: {state.user.name}</div>;
-}
-
-// Shell v2.0 migrates from Redux to Zustand
-// Dashboard MFE crashes: `store` is now Zustand, no `.dispatch()` method
+```js
+// ❌ BAD: claims the page, and names that others will choose too
+document.documentElement.classList.toggle('dark', theme === 'dark');
+localStorage.setItem('todo', JSON.stringify(todos));
+customElements.define('app-button', AppButton);
 ```
 
-✅ **Correct**: MFEs consume abstractions (Context, props, events), not Shell internals.
-
-{% raw %}
-```javascript
-// Shell provides AuthContext (abstraction layer)
-<AuthContext.Provider value={{ user, login, logout }}>
-  <Dashboard />
-</AuthContext.Provider>
-
-// Dashboard MFE consumes context (decoupled)
-function Dashboard() {
-  const { user } = useContext(AuthContext);
-  return <div>User: {user.name}</div>;
-}
-
-// Shell migrates from Redux to Zustand internally—Dashboard unaffected
-// AuthContext still provides same API ({ user, login, logout })
+```js
+// ✅ GOOD: styles its own element, and prefixes what is global
+host.classList.toggle('dark', theme === 'dark');
+localStorage.setItem('todo-remote:items', JSON.stringify(todos));
+customElements.define('todo-button', TodoButton);
 ```
-{% endraw %}
 
-**Why it matters**: Tight coupling forces synchronized deployments. If Shell changes Redux to Zustand, all 10 MFEs must update simultaneously—defeating micro-frontend autonomy. Abstractions (Context API, event bus, versioned APIs) enable independent evolution.
+**Why it matters:** This repository's Lit and Stencil templates both register `app-layout`. Load Stencil first and the Lit app dies with an error. Load Lit first and there is no error at all: the Stencil page is drawn with Lit's components. Two versions of one Stencil app fail just as quietly, and the first one loaded wins. [Scoped registries](https://developer.mozilla.org/en-US/docs/Web/API/CustomElementRegistry/CustomElementRegistry) remove the need for prefixes, but they only reached every current browser in October 2026.
 
 ## Quick Quiz
 
 {% include quiz.html id="mfe-1"
-   question="Compare Module Federation and Web Components for integrating micro-frontends. When would you pick each?"
-   options="A|They are identical;;B|Module Federation (Webpack/Rspack) dynamically loads ESM at runtime and shares dependencies (React, lodash) as singletons to avoid duplication — best for teams on the same framework version aligned on shared deps. Web Components wrap each MFE as a custom element with its own internal stack — best for framework-heterogeneous teams that need strict isolation at the cost of some bundle duplication;;C|Web Components are deprecated;;D|Only Module Federation works in production"
+   question="One team owns a large app. Files are hard to find and features leak into each other. Releases go out daily without trouble. What do you suggest?"
+   options="A|One micro frontend per feature, so that each can be released on its own;;B|Folders per domain, with import rules between them;;C|A components app and a data app, joined by Module Federation"
    correct="B"
-   explanation="Module Federation optimises for sharing (less duplication, tighter coupling on deps). Web Components optimise for isolation (more duplication, looser coupling). Pick based on org structure and framework diversity." %}
+   explanation="The pain is structure, and folders fix that at no cost to users. Independent releases solve waiting between teams, and here nobody waits." %}
 
 {% include quiz.html id="mfe-2"
-   question="How should authentication be handled across multiple micro-frontends?"
-   options="A|Auth can't be shared;;B|Use cookies only and hope;;C|Hoist auth to the shell — shell owns sign-in, token storage (httpOnly refresh cookie + in-memory access token), and exposes an auth context / event bus to MFEs. MFEs read the current user and react to logout broadcasts, but don't duplicate the login flow. Refresh and rotation happen once, centrally;;D|Each MFE ships its own login form and token storage"
-   correct="C"
-   explanation="Centralising auth prevents inconsistent sessions (logged in here, out there), coordinates token refresh, and keeps the single-sign-on UX coherent across MFEs." %}
+   question="An agent with both repositories open renames an event in the remote and in the shell. Both changes are merged and released within the same hour. Who is affected?"
+   options="A|Nobody, because both sides agree again;;B|Only users of old browsers;;C|Only the next developer, who has to learn the new name;;D|Users whose tab still runs the old shell"
+   correct="D"
+   explanation="An open tab keeps the shell it started with and can load the new remote later. Two releases are never one moment, so the old name has to keep working for a while." %}
 
 {% include quiz.html id="mfe-3"
-   question="How do you prevent MFE bundle bloat from killing performance?"
-   options="A|Only use Web Components;;B|Ship every MFE at once regardless of route;;C|Set per-MFE performance budgets; deduplicate shared deps via Module Federation singletons or import maps; lazy-load MFEs on route entry; preload the next likely MFE on hover/idle; audit with tools like bundlewatch / webpack-bundle-analyzer per MFE; treat an MFE's bundle size as a cross-team contract;;D|Budgets don't matter"
+   question="A remote asks for React 18 and the shell brings React 19. Both share it with <code>singleton: true</code>. What do you see?"
+   options="A|One React runs, and the console shows a warning;;B|Two Reacts run, each with its own part;;C|The remote refuses to start, and the shell shows its fallback"
+   correct="A"
+   explanation="A singleton means one copy, whether it fits or not. The mismatch is only a warning, so it reaches production unless somebody turns on strictVersion or reads the console." %}
+
+{% include quiz.html id="mfe-4"
+   question="An agent has to show the number of items in the cart, which belongs to another team. What do you give it?"
+   options="A|The cart repository, checked out next to yours;;B|A screenshot of the cart page;;C|The type file the cart team publishes;;D|The cart's reducer, so that it knows the state"
    correct="C"
-   explanation="Without per-MFE budgets and shared-dep deduplication, every MFE ships its own React + its own utils — bundle cost scales linearly with MFE count. Lazy loading + preloading + dedup keeps cost sub-linear." %}
+   explanation="The types name what the cart team promised to keep. The repository and the reducer show what happens to be true today, and code written against that breaks with their next refactor." %}
+
+{% include quiz.html id="mfe-5"
+   question="You review the diff of the generated <code>components.d.ts</code>. Which change do you send back?"
+   options="A|A new optional property on the public tag;;B|A second event next to the first;;C|A changed comment on an event;;D|An event line that is gone"
+   correct="D"
+   explanation="Additions are safe, because shells that do not know them ignore them. A missing line means that somebody's listener has just gone quiet." %}
 
 ## References
 
-- [Micro Frontends - Martin Fowler](https://martinfowler.com/articles/micro-frontends.html)
-- [Module Federation - Webpack](https://webpack.js.org/concepts/module-federation/)
-- [Web Components - MDN](https://developer.mozilla.org/en-US/docs/Web/Web_Components)
-- [Single-SPA Framework](https://single-spa.js.org/)
-- [Import Maps Specification](https://github.com/WICG/import-maps)
-- [Pact Contract Testing](https://docs.pact.io/)
-- [Micro Frontends: An Introduction](https://micro-frontends.org/)
-- [Import Maps: Next Evolution for MFEs](https://www.angulararchitects.io/en/blog/import-maps-the-next-evolution-step-for-micro-frontends-article/)
+- [Micro Frontends](https://martinfowler.com/articles/micro-frontends.html), Cam Jackson, June 2019: still the reference for the idea and its costs
+- [Microfrontends Need a Platform, Not Just a Boundary](https://calendly.com/blog/microfrontends-need-a-platform-not-just-a-boundary), Kevin Glover, Calendly, September 2026: a real migration, and what agents miss at a repository boundary
+- [ModuleFederationPlugin](https://webpack.js.org/plugins/module-federation-plugin/), webpack documentation: how `singleton`, `requiredVersion` and `strictVersion` behave
+- [Module Federation 2.0 Reaches Stable Release](https://www.infoq.com/news/2026/04/module-federation-2-stable/), InfoQ, April 2026: support beyond webpack, and types generated from remotes
+- [Custom Elements with Stencil](https://stenciljs.com/docs/custom-elements), Stencil documentation: the output target used above
+- [Import maps](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap), MDN, updated November 2026
+- [Widget](widget.html): the same problem on a page that you do not own
+- [App Shell](app-shell.html): the part that hosts the others

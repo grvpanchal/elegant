@@ -12,31 +12,32 @@ insight: "An action announces that something happened, such as 'todo created' or
 
 ## Events, not setters
 
-The [Actions]({{ '/state/actions.html' | relative_url }}) doc sums up the term in one contrast. An imperative update says "set user to X". An action says "user logged in with credentials X", and the store decides what that means. Actions are the only way to change state, so every change gets logged, can be traced, and can be reproduced. Replay the sequence and you rebuild the state at any point in time.
+The [Actions]({{ '/state/actions.html' | relative_url }}) doc draws one contrast. `SET_TODOS` followed by `SET_LOADING` tells the store which fields to overwrite, so every caller has to know them all. `READ_TODO_SUCCESS` says what happened, and the reducer decides what that means. In a Redux store, actions are the only way to change state, so every change gets logged, can be traced, and can be reproduced. Replay the sequence and you rebuild the state at any point in time.
 
 Five characteristics make an action an action:
 
 - It is a plain object: no functions, classes or Promises.
-- It has a `type` string.
-- It may carry a `payload`.
-- It follows the Flux Standard Action shape.
+- It has a `type` string that names an event.
+- It may carry data the reducer cannot work out, such as a new id.
+- It uses one key per meaning. Redux recommends the Flux Standard Action keys (`payload`, `error`, `meta`). In an existing codebase, use the keys its creators use.
 - Nothing changes it after it is created.
 
 ## Read the templates' triple
 
-Open `templates/chota-react-saga/src/state/todo/todo.type.js`. Every async event comes in threes: `CREATE_TODO`, `CREATE_TODO_SUCCESS` and `CREATE_TODO_ERROR`, and the same pattern for `READ`, `UPDATE`, `TOGGLE` and `DELETE`. The creators in `todo.actions.js` are one-liners. Each returns `{ type, payload }`, or `{ type, error }` for a failure.
+Open `templates/chota-react-saga/src/state/todo/todo.type.js`. Every async event comes in threes: `CREATE_TODO`, `CREATE_TODO_SUCCESS` and `CREATE_TODO_ERROR`, and the same pattern for `READ`, `UPDATE`, `TOGGLE` and `DELETE`. The creators in `todo.actions.js` are one-liners. Each returns a `type` with its data under `payload`, and a failure puts its message under `error`.
 
-NgRx expresses the same idea with `createAction` and a `[Todo]` prefix that names where the action came from, in `templates/chota-angular-ngrx/src/app/state/todo/todo.actions.ts`: `loadTodosRequest`, `loadTodosSuccess` and `loadTodosFail`. The reducer turns that triple into the loading, data and error states of the UI.
+NgRx expresses the same idea with `createAction` and a `[Todo]` prefix that names where the action came from, in `templates/chota-angular-ngrx/src/app/state/todo/todo.actions.ts`: `loadTodosRequest`, `loadTodosSuccess` and `loadTodosFail`, with the list itself in a separate `loadTodos`. The reducer turns them into the loading, data and error states of the UI.
 
-Now compare `templates/chota-react-redux/src/state/todo/todo.actions.js`. There, `createTodo` builds its payload by incrementing a module-level `nextTodoId`. Call it twice with the same text and you get two different actions, so the creator is no longer a pure function of its arguments. That trade-off should be made deliberately, not by accident. The practice question asks for the strict version: same arguments, same action.
+Now compare `templates/chota-react-redux/src/state/todo/todo.actions.js`. There, `createTodo` builds its payload by incrementing a module-level `nextTodoId`. Call it twice with the same text and you get two different actions, so the creator is no longer a pure function of its arguments. That is a fair trade: the id has to exist before dispatch, because a reducer must not invent it. The practice question asks for the strict version: same arguments, same action.
 
 ## What agents get wrong
 
-The doc's three Common Mistakes are the ones you will catch most often:
+The doc's four Common Mistakes are the ones you will catch most often:
 
-1. **Payloads that cannot be serialised.** A class instance, a `fetch()` Promise or a callback ends up in `payload`, which breaks DevTools, persistence and time-travel debugging. Async work belongs in a thunk or a saga, and the action carries only the resulting data.
-2. **Logic in action creators.** The creator reads `store.getState()`, validates its input and returns `NO_OP`. A creator should only create the action. Synchronous validation belongs in the reducer, and async work in middleware.
-3. **Inconsistent naming.** `ADD_USER`, `user-delete` and `updateUser` all appear in one codebase. Pick one convention and keep to it. The doc recommends `domain/event`, and the templates apply their `UPPER_SNAKE_CASE` constants consistently.
+1. **Setters that narrate the code.** One dispatch per field leaves the state half updated in between, and the log lists assignments instead of causes.
+2. **A second word for the same event.** The button says "Remove", so the agent dispatches `REMOVE_TODO` where the reducer listens for `DELETE_TODO`. Nothing changes and nothing reports an error. Any convention works, whether `CREATE_TODO`, `[Todo] CreateTodo` or `todo/createTodo`. A mix does not.
+3. **A payload that is not data.** A callback or the caught `Error` object ends up in the action and does not survive a log or a replay. Send `error.toString()`.
+4. **A request that can only succeed.** The `_ERROR` type is missing, so a failed call leaves the loading flag on.
 
 ## Review checklist for agent output
 
@@ -44,4 +45,4 @@ The doc's three Common Mistakes are the ones you will catch most often:
 - Payloads are plain data that `JSON.stringify` could round-trip without loss.
 - Every async operation has request, success and error actions, and the error action is actually dispatched.
 - No action creator reads the store or calls the network.
-- Any value that varies between calls, such as an id or a timestamp, is generated in exactly one named place and never inside a reducer.
+- Any value that varies between calls, such as an id or a timestamp, is generated in exactly one named place, before dispatch and never inside a reducer.

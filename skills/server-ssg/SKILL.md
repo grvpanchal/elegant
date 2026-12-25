@@ -1,9 +1,9 @@
 ---
 name: server-ssg
-description: Static Site Generation — build-time HTML pre-rendering, getStaticProps/getStaticPaths, ISR revalidate intervals, and fallback strategies (false/true/blocking). Use when choosing SSG vs SSR for a route, tuning ISR revalidation, or handling dynamic-route pre-rendering for blogs, docs, and marketing pages.
-when_to_use: Deciding SSG vs SSR vs CSR for a given page; setting up getStaticProps/getStaticPaths; picking a fallback strategy for dynamic routes; configuring ISR revalidate windows for semi-static content.
+description: Static Site Generation — build-time HTML pre-rendering, generateStaticParams (App Router) or getStaticProps/getStaticPaths (Pages Router), a maximum age per value, ISR and on-demand refresh, and what an unlisted path does. Use when choosing SSG vs SSR for a route, tuning ISR revalidation, or handling dynamic-route pre-rendering for blogs, docs, and marketing pages.
+when_to_use: Deciding SSG vs SSR vs CSR for a given page; listing static paths with generateStaticParams; deciding what an unlisted path answers; choosing how old each value on a static page may be and how it is refreshed.
 paths:
-  - "**/pages/**/*.{jsx,tsx,vue,md,mdx}"
+  - "**/{app,pages}/**/*.{jsx,tsx,vue,md,mdx}"
   - "**/*static*.{js,ts}"
 ---
 
@@ -11,7 +11,7 @@ paths:
 
 ## What is Static Site Generation?
 
-SSG pre-renders pages at build time into static HTML files served from CDN. It delivers the fastest load times (50-100ms) with perfect SEO, ideal for content that doesn't change frequently.
+SSG pre-renders pages at build time into static HTML files served from CDN. Every visitor gets the same file, so the server does no work per visit, and the content is as old as the last build or refresh.
 
 ## Key Principles
 
@@ -19,21 +19,26 @@ SSG pre-renders pages at build time into static HTML files served from CDN. It d
 
 2. **CDN Distribution**: Static files cached at edge locations globally. Zero server computation per request.
 
-3. **ISR for Freshness**: Incremental Static Regeneration revalidates pages periodically without full rebuilds.
+3. **ISR for Freshness**: Incremental Static Regeneration refreshes single pages without a full rebuild. The first visitor after the window still gets the old page. It needs something running after the build: a static host (GitHub Pages, `output: 'export'`) can only rebuild.
 
 ## Best Practices
 
 ✅ **DO**:
 - Use SSG for blogs, docs, marketing pages, product catalogs
 - Implement ISR for content that updates periodically
-- Use `getStaticPaths` for dynamic routes
-- Set appropriate `revalidate` intervals
+- List the paths of a dynamic route: `generateStaticParams`, or `getStaticPaths` in `pages/`
+- Decide per value, not per page: how old may it be, and is it the same for everyone?
+- State that maximum age in the data function
+- Throw on a failed request and return `null` only for a 404: a failed build keeps the old site online
 - Leverage CDN caching headers
 
 ❌ **DON'T**:
 - Use SSG for highly personalized content
-- Forget `fallback` strategy for dynamic routes
-- Trigger full rebuilds for every content change (use ISR)
+- Forget to decide what an unlisted path does (404, or render on first visit)
+- Add `revalidate` to a site on a static host
+- Read `cookies()` or `headers()` in a shared layout (every route below it depends on the visitor)
+- Hide private content with a check in the browser: it is still in the file
+- Print "3 days ago" or "open now" at build time
 - Ignore build times for large sites (parallelize)
 - Use SSG for real-time data
 
@@ -42,37 +47,21 @@ SSG pre-renders pages at build time into static HTML files served from CDN. It d
 ### Basic SSG (Next.js)
 
 ```jsx
-// pages/blog/[slug].js
-export default function BlogPost({ post }) {
-  return (
-    <article>
-      <h1>{post.title}</h1>
-      <div dangerouslySetInnerHTML={{ __html: post.content }} />
-    </article>
-  );
+// app/blog/[slug]/page.jsx (App Router)
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map(({ slug }) => ({ slug }));
 }
 
-// Called at BUILD time
-export async function getStaticProps({ params }) {
-  const post = await fetchPost(params.slug);
-  
-  return {
-    props: { post }
-  };
-}
-
-// Define which paths to pre-render
-export async function getStaticPaths() {
-  const posts = await fetchAllPosts();
-  
-  return {
-    paths: posts.map(post => ({
-      params: { slug: post.slug }
-    })),
-    fallback: false  // 404 for unknown slugs
-  };
+export default async function ArticlePage({ params }) {
+  const { slug } = await params;
+  const post = await getPost(slug);
+  if (!post) notFound();
+  return <ArticleTemplate title={post.title} body={post.body} />;
 }
 ```
+
+The next two blocks are the Pages Router. In `app/`, `revalidate` becomes `export const revalidate`, or `"use cache"` with `cacheLife` when `cacheComponents` is on. Read `next.config` before choosing.
 
 ### ISR - Incremental Static Regeneration
 
@@ -119,7 +108,7 @@ export async function getStaticPaths() {
 |--------------|--------------|
 | Content rarely changes | Content changes per request |
 | Same for all users | Personalized per user |
-| SEO important | Real-time data needed |
+| Its age can be stated in minutes or days | Must be right at the moment of the visit |
 | High traffic | Lower traffic |
 | Blog, docs, marketing | Dashboard, user profile |
 
@@ -134,7 +123,10 @@ export async function getStaticPaths() {
 
 - [ ] Appropriate use case for SSG
 - [ ] Build time acceptable for site size
-- [ ] ISR revalidate intervals set correctly
+- [ ] The built HTML file contains the words a visitor should see (search the file, not the browser)
+- [ ] The build's route table was compared: no static route turned `ƒ`
+- [ ] Every cached value has a written maximum age, and the host is able to refresh it
+- [ ] A build with the API unreachable fails
 - [ ] Fallback strategy chosen
 - [ ] Dynamic content handled appropriately
 

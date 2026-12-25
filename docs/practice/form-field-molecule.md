@@ -66,7 +66,7 @@ child. Handing the ids back instead is explicit:
 ```jsx
 <FormField label="Email" hint="Work address" error={error}>
   {({ id, describedBy, invalid }) => (
-    <input id={id} type="email" aria-describedby={describedBy} aria-invalid={invalid} />
+    <input id={id} name="email" type="email" aria-describedby={describedBy} aria-invalid={invalid} />
   )}
 </FormField>
 ```
@@ -85,9 +85,10 @@ semantically correct home for an error, and support is still thin enough that
 component libraries settled on.
 
 **`role="alert"` on the error.** It announces a validation failure the moment it
-appears, which is right on submit and noisy on every keystroke. Validate on
-blur and on submit, not on input, or the alert fires while the user is still
-typing their email address.
+appears, which is right on submit and noisy on every keystroke. Check on submit.
+After that, recheck only a field that has an error, while the user corrects it, so
+the message goes away as soon as the value is right. Do not check on blur: the
+alert would fire for someone who only tabs through.
 
 **Colour is not a state.** `aria-invalid` is what a screen reader and an
 automated test can both observe; a red border is what a sighted user sees.

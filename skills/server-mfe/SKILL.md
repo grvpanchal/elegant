@@ -1,6 +1,6 @@
 ---
 name: server-mfe
-description: Micro-frontend architecture — independently deployable UI modules stitched together via Module Federation, import maps, or web components, with shared runtimes, versioned contracts, and an event-bus for cross-MFE comms. Use when splitting a monolith UI by team/domain, configuring a shell+remotes topology, or budgeting bundle size per MFE.
+description: Micro-frontend architecture — independently deployable UI modules stitched together via Module Federation, import maps, or web components, with shared runtimes, versioned contracts, and events for cross-MFE comms. Use when splitting a monolith UI by team/domain, configuring a shell+remotes topology, or budgeting the size of a route built from several MFEs.
 when_to_use: Splitting a UI by bounded context or team ownership; configuring Module Federation shared deps and remotes; choosing between MFE integration strategies (Module Fed vs web components vs iframes vs import maps); designing cross-MFE event communication.
 paths:
   - "**/mfe/**/*.{jsx,tsx,js,ts}"
@@ -12,7 +12,7 @@ paths:
 
 ## What are Micro Frontends?
 
-Micro frontends extend microservices to the UI—independently deployable, framework-agnostic modules (ProductCatalog, Checkout, UserProfile) that communicate through well-defined contracts. Enables team autonomy at scale.
+Micro frontends are parts of one web app (ProductCatalog, Checkout, UserProfile) that separate teams build, release and roll back on their own, joined by a written contract. If the host has to rebuild to get a new version, it is a package. One team, or a messy codebase, needs folders and import rules instead.
 
 ## Key Principles
 
@@ -20,23 +20,26 @@ Micro frontends extend microservices to the UI—independently deployable, frame
 
 2. **Bounded Contexts**: MFE boundaries align with team/domain boundaries. Each MFE owns its UI, state, and API integration end-to-end.
 
-3. **Shared Dependencies**: Use Module Federation or import maps to share React/Vue across MFEs, avoiding 5x bundle duplication.
+3. **Shared Dependencies**: Share only what breaks when loaded twice, such as React in one tree. Every shared package is a version all teams must agree on.
 
 ## Best Practices
 
 ✅ **DO**:
 - Define clear MFE boundaries by domain
-- Use Module Federation for shared dependencies
-- Version MFE contracts (props interface)
+- Share React as a singleton; measure before you share anything else
+- Change a contract by addition: add the new name, remove the old one after the shells moved
 - Implement centralized design system
-- Set performance budgets per MFE (<200KB)
+- Set the size budget per route: the shell plus every MFE on it
+- Give each MFE a timeout, an error boundary and a fallback in the shell
 
 ❌ **DON'T**:
 - Create too many tiny MFEs (overhead)
 - Allow framework proliferation without governance
-- Skip contract versioning (breaks integration)
+- Rename or remove a public tag, property or event in one step (breaks the shell already in open tabs)
 - Ignore global load time (sum of all MFEs)
 - Forget shared auth/routing strategy
+- Import another app's source or store, or talk through `window`
+- Write to `<html>`, `<body>` or unprefixed storage keys and custom element names
 
 ## Code Patterns
 
@@ -55,8 +58,8 @@ module.exports = {
         catalog: 'catalog@http://localhost:3002/remoteEntry.js'
       },
       shared: {
-        react: { singleton: true, requiredVersion: '^18.0.0' },
-        'react-dom': { singleton: true, requiredVersion: '^18.0.0' }
+        react: { singleton: true, requiredVersion: '^19.0.0' },
+        'react-dom': { singleton: true, requiredVersion: '^19.0.0' }
       }
     })
   ]
@@ -73,7 +76,8 @@ module.exports = {
         './Checkout': './src/Checkout'
       },
       shared: {
-        react: { singleton: true, requiredVersion: '^18.0.0' }
+        react: { singleton: true, requiredVersion: '^19.0.0' },
+        'react-dom': { singleton: true, requiredVersion: '^19.0.0' }
       }
     })
   ]
@@ -107,36 +111,16 @@ function App() {
 }
 ```
 
-### Event Bus Communication
+### Events Between MFEs
+
+An MFE reports to the shell, and the shell passes the value on. No global bus: nobody can see who listens to it.
 
 ```javascript
-// Shared event bus for MFE communication
-window.MFEBus = {
-  subscribers: {},
-  
-  publish(event, data) {
-    this.subscribers[event]?.forEach(fn => fn(data));
-  },
-  
-  subscribe(event, fn) {
-    this.subscribers[event] = this.subscribers[event] || [];
-    this.subscribers[event].push(fn);
-    return () => this.unsubscribe(event, fn);
-  },
-  
-  unsubscribe(event, fn) {
-    this.subscribers[event] = this.subscribers[event]?.filter(f => f !== fn);
-  }
-};
+// MFE: announce it on its own element
+this.dispatchEvent(new CustomEvent('item-added', { detail: { sku: '123', qty: 1 } }));
 
-// MFE1: Publish event
-MFEBus.publish('cart:item-added', { sku: '123', qty: 1 });
-
-// MFE2: Subscribe to event
-useEffect(() => {
-  const unsubscribe = MFEBus.subscribe('cart:item-added', updateCartBadge);
-  return unsubscribe;
-}, []);
+// Shell: the only listener
+cartElement.addEventListener('item-added', (event) => updateCartBadge(event.detail));
 ```
 
 ## Integration Strategies
@@ -159,8 +143,9 @@ useEffect(() => {
 
 - [ ] Clear domain boundaries
 - [ ] Shared dependencies configured
-- [ ] Contracts versioned
-- [ ] Performance budget per MFE
+- [ ] Contract in a generated or typed file, and its diff only adds (`npm run build && git diff --exit-code src/components.d.ts`)
+- [ ] Page still works with each MFE's address blocked
+- [ ] Performance budget per route
 - [ ] Communication pattern defined
 - [ ] Design system shared
 

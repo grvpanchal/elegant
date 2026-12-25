@@ -2,87 +2,121 @@
 title: Selectors
 layout: doc
 slug: selectors
+reviewed: 2026-12-24
 ---
 
 # Selectors
 
-> - Pure functions extracting derived data from state
-> - Memoization prevents expensive recomputations
-> - Decouple components from state shape
+> - The read API of the store: components know its names, never its shape
+> - Compute on read whatever can be computed, and store only the facts
+> - Memoise a selector when it returns a new reference, not by habit
 
 ## Key Insight
 
-Selectors are the "computed properties" of Redux—they transform raw state into the exact shape your components need, and memoization ensures expensive computations only run when their inputs actually change. Without selectors, every component re-render triggers full data transformations (filtering, sorting, aggregating), but with memoized selectors like Reselect, a 10,000-item list gets filtered once and cached until the list changes. Selectors also future-proof your code: when you refactor state structure, you update selectors, not every component.
+A selector is a function that takes the state and returns what a component needs, so the component never has to know how that state is shaped. Together, your selectors are the read API of the [store](store.html). Move a field, and you edit one file instead of every container that shows it.
+
+What comes back matters as much as the name. React Redux, Zustand and NgRx compare results by reference, so a selector that builds a new array on every call reports a change on every call. The list on screen is correct, and it renders again each time some unrelated part of the state moves. You will not see that by reading the output, so it needs a rule and a test.
 
 ## Detailed Description
 
-Selectors in state management are pure functions that extract and compute derived data from the application's state. They act as the "read" layer between raw Redux state and React components, transforming state into component-friendly formats without modifying the state itself.
+A [reducer](reducer.html) writes a slice and its selectors read it. Those two know where a value is kept. Everyone else asks by name: `getSelectedFilter`, `getVisibleTodos`.
 
-The selector pattern emerged to solve several problems: components were duplicating transformation logic, expensive computations ran on every render, and state shape changes required updating dozens of components. Selectors centralize this logic, add memoization for performance, and create a clean API layer over state.
+### Where the boundary sits
 
-Key aspects of selectors:
-- **Efficiency**: Selectors use memoization to optimize performance, especially for expensive computations
-- **Reusability**: They can be shared across multiple components that need the same data
-- **Simplification**: Selectors can create view models that combine multiple pieces of state, simplifying component logic
-- **Encapsulation**: Hide state structure from components, making refactoring easier
-- **Testability**: Pure functions are trivial to unit test independently of components
+A selector lives beside the reducer whose shape it knows, in `src/state/<feature>/<feature>.selectors.js`.
+
+- **It may use** constants from the state folder, `createSelector`, and the selectors of other features. The NgRx `getVisibleTodos` takes `getSelectedFilter` as an input.
+- **It may not use** the store instance, `dispatch`, a hook, a request or the clock. The same state must give the same answer, and that answer is data, never a handler.
+- **Its callers are [containers](../server/container.html)** and providers. Organisms and everything below them get the result as props.
+- **Its name** starts with `get` in these templates, while the [Redux style guide](https://redux.js.org/style-guide/#name-selector-functions-as-selectthing) recommends `select`. Keep the prefix your repository has, because it is what people and agents search for.
+
+### Derive it, do not store it
+
+If a value can be computed from the state, it is not state. An open-todo count kept in the slice has to be updated by every reducer case that touches the list, and the one case that forgets shows a wrong number. So "add a count to the header" asks for a selector, not for a field. Joins work the same way: keep posts and authors by id, and let a selector [put them together](/blog/normalize-your-api-responses.html). [State](state.html) covers how to tell the facts from the rest.
+
+### What a selector takes
+
+The templates show two signatures, and you should pick one on purpose.
+
+- **A slice and an argument.** `getVisibleTodos(todo, filter)` knows nothing about the store around it, which is why the same file ships unchanged in five templates. The price is that each container must know `state.todo` and look the filter up first.
+- **The root state.** The NgRx version is `getVisibleTodos(state)`. The container names it and is done.
+
+Inside one application, take the root state. Redux Toolkit gives you both: selectors listed in `createSlice({ selectors })` are written against the slice and exported against the root.
+
+### When to memoise
+
+A memoised selector returns the same reference until its inputs change. `createSelector` does this in Reselect, Redux Toolkit and NgRx, and a Pinia getter does it by being a Vue `computed`. The Redux documentation [advises against memoising everything](https://redux.js.org/usage/deriving-data-selectors#balance-selector-usage). What the selector returns decides:
+
+| The selector returns | Memoise? |
+| --- | --- |
+| Something already in the state: `state.config.theme`, `items.find(…)` | No, the reference is stable |
+| A number, string or boolean it computes | Only if computing it is slow |
+| A new array or object: `filter`, `map`, a spread | Yes, if a component subscribes to it |
+
+### What goes wrong in generated code
+
+Ask for "a list of open todos" with only the container in view, and the shortest correct answer is `useSelector((state) => state.todo.todoItems.filter(…))`. That line copies the shape into a component and returns a new array after every action.
+
+The other failure is a selector nobody finds. In `chota-react-redux`, `getTheme` exists and has a test, but no component imports it. `AtomicProvider` reads `state.config.theme` by hand. Both work today, so nothing complains until the field moves.
 
 ## Code Examples
 
-### Basic Example: getVisibleTodos across state libraries
+### Basic Example: getVisibleTodos in four stores
 
-The same derived selector — give me the filtered set of visible todos — across four state libraries. Classic Redux, Redux Saga, and WC-Saga all use the same plain-function selector (Saga templates share this exact file). Pinia exposes it as a getter on the store. NgRx composes memoized selectors via `createSelector`.
+The same question, "which todos match the active filter?", and how each container subscribes to the answer.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
-Classic Redux
-```javascript
+Redux
+```js
 // templates/chota-react-redux/src/state/todo/todo.selectors.js
-// Plain selector function. The React-Saga and WC-Saga templates ship the
-// same file — the selector pattern is independent of the middleware.
 import { SHOW_ACTIVE, SHOW_ALL, SHOW_COMPLETED } from "../filters/filters.type";
 
 export const getVisibleTodos = (todo, filter) => {
   let visibleTodos = [];
   switch (filter) {
-    case SHOW_ALL:       visibleTodos = todo.todoItems; break;
-    case SHOW_COMPLETED: visibleTodos = todo.todoItems.filter((t) => t.completed); break;
-    case SHOW_ACTIVE:    visibleTodos = todo.todoItems.filter((t) => !t.completed); break;
-    default:             throw new Error("Unknown filter: " + filter);
+    case SHOW_ALL:
+      visibleTodos = todo.todoItems;
+      break;
+    case SHOW_COMPLETED:
+      visibleTodos = todo.todoItems.filter((t) => t.completed);
+      break;
+    case SHOW_ACTIVE:
+      visibleTodos = todo.todoItems.filter((t) => !t.completed);
+      break;
+    default:
+      throw new Error("Unknown filter: " + filter);
   }
-  return { ...todo, todoItems: visibleTodos };
+
+  return {
+    ...todo,
+    todoItems: visibleTodos,
+  }
 };
 ```
 
-Redux Toolkit
-```javascript
-// templates/chota-react-rtk/src/state/todo/todo.selectors.js
-// RTK doesn't add a selector layer of its own for the basic case — you
-// write a plain selector the same way. Reach for `createSelector`
-// (re-exported from RTK) when you need memoization for expensive shapes.
-import { SHOW_ACTIVE, SHOW_ALL, SHOW_COMPLETED } from "../filters/filters.type";
+```jsx
+// templates/chota-react-redux/src/containers/TodoListContainer.jsx
+// ...
+  const selectedFilter = useSelector(getSelectedFilter);
+  const todoData = useSelector((state) =>
+    getVisibleTodos(state.todo, selectedFilter.id)
+  );
+```
 
-export const getVisibleTodos = (todo, filter) => {
-  switch (filter) {
-    case SHOW_ALL:       return { ...todo };
-    case SHOW_COMPLETED: return { ...todo, todoItems: todo.todoItems.filter((t) => t.completed) };
-    case SHOW_ACTIVE:    return { ...todo, todoItems: todo.todoItems.filter((t) => !t.completed) };
-    default:             return todo;
-  }
-};
-
-// With memoization:
-// export const getVisibleTodos = createSelector(
-//   [(state) => state.todo, (state) => state.filters],
-//   (todo, filters) => { /* ...same logic... */ }
-// );
+Zustand
+```jsx
+// templates/chota-react-zustand/src/containers/TodoListContainer.jsx
+// ...
+// getVisibleTodos is the same file as in the Redux tab.
+  const selectedFilter = useStore(getSelectedFilter);
+  const todoState = useStore((state) => state.todo);
+  const todoData = getVisibleTodos(todoState, selectedFilter.id);
 ```
 
 NgRx
-```typescript
+```ts
 // templates/chota-angular-ngrx/src/app/state/todo/todo.selectors.ts
-// createSelector composes input selectors into a memoized output selector.
-// The combiner only re-runs when an input selector returns a new reference.
 import { createSelector } from '@ngrx/store';
 import { AppState } from '../index';
 import { getSelectedFilter } from '../filters/filters.selectors';
@@ -106,342 +140,254 @@ export const getVisibleTodos = createSelector(
 );
 ```
 
-Pinia
-```javascript
-// templates/chota-vue-pinia/src/state/todo/index.js
-// Pinia "selectors" are getters on the store — functions of state that
-// Vue's reactivity system caches automatically. The selector function
-// itself lives in todo.selectors.js and is reused from the getter.
-import { defineStore } from 'pinia';
-import { getVisibleTodos } from './todo.selectors';
-import { useFiltersStore } from '../filters';
-import { getSelectedFilter } from '../filters/filters.selectors';
+```ts
+// templates/chota-angular-ngrx/src/containers/TodoListContainer.ts
+// ...
+  todoData$ = this.store.select(getVisibleTodos);
+```
 
+Pinia
+```js
+// templates/chota-vue-pinia/src/state/todo/index.js
+// ...
 export const useTodoStore = defineStore('todo', {
-  state: () => ({ /* ...initialTodoState */ }),
+  state: () => ({ ...intialTodoState }),
   getters: {
-    visibleTodos(state) {
+    /* istanbul ignore next */
+    visibleTodos: (state) => {
       const filtersData = useFiltersStore();
       const selectedFilter = getSelectedFilter(filtersData);
       return getVisibleTodos(state, selectedFilter.id);
-    },
+    }
   },
-});
-
-// templates/chota-vue-pinia/src/state/todo/todo.selectors.js
-export const getVisibleTodos = (todo, filter) => {
-  /* same switch on filter as the Redux tab */
-};
+  // ...
 ```
 
 {::nomarkdown}</div>{:/}
 
-The takeaway: the *derivation* — "apply the active filter to the todo list" — is the same pure function everywhere. What changes is how each library wires memoization and subscription. Redux-family templates use plain functions and optionally opt into `createSelector`. NgRx uses `createSelector` as the default path so every output selector is memoized. Pinia uses Vue's reactivity (a getter on the store) and reuses the same plain selector internally.
+The filtering is the same everywhere. What differs is the reference each subscriber compares:
 
-### Practical Example: Memoized Selectors with Reselect
+- **Redux** subscribes to the result, which is a new object on every call. With the template's own reducers, ten theme changes render a component holding these two hooks ten more times, although it never uses the theme.
+- **Zustand** subscribes to `state.todo`, which a theme change leaves alone, and derives afterwards. It has to. Call `getVisibleTodos` inside `useStore` and React stops with "Maximum update depth exceeded".
+- **NgRx** keeps the last inputs and the last result, so an unrelated action emits nothing.
+- **Pinia** caches the getter too. But `state` there is the whole store, so the spread also copies its actions and the getter's own previous result. Return only the fields the list needs.
 
-Once a selector starts combining multiple state slices or doing real work (filter + search + count), opt into `createSelector`. Each input selector is a tiny state-reader; the combiner only re-runs when one of those inputs returns a new reference.
+### Practical Example: a version that is safe to subscribe to
 
-```javascript
-import { createSelector } from 'reselect';
+The Redux selector again, taking the root state and keeping its result.
 
-// Input selectors (simple extraction)
-const selectTodos = state => state.todos.items;
-const selectFilter = state => state.todos.filter;
-const selectSearchTerm = state => state.todos.searchTerm;
+```js
+import { createSelector } from "reselect"; // or "@reduxjs/toolkit"
+import { SHOW_ACTIVE, SHOW_ALL, SHOW_COMPLETED } from "../filters/filters.type";
+import { getSelectedFilter } from "../filters/filters.selectors";
 
-// Memoized derived selector
-const selectFilteredTodos = createSelector(
-  [selectTodos, selectFilter, selectSearchTerm],
-  (todos, filter, searchTerm) => {
-    // Expensive computation - only runs when inputs change
-    let filtered = todos;
-    
-    // Filter by completion status
-    if (filter === 'active') {
-      filtered = filtered.filter(t => !t.completed);
-    } else if (filter === 'completed') {
-      filtered = filtered.filter(t => t.completed);
+const getTodo = (state) => state.todo;
+
+export const getVisibleTodos = createSelector(
+  [getTodo, getSelectedFilter],
+  (todo, filter) => {
+    switch (filter.id) {
+      case SHOW_ALL:
+        return todo;
+      case SHOW_COMPLETED:
+        return { ...todo, todoItems: todo.todoItems.filter((t) => t.completed) };
+      case SHOW_ACTIVE:
+        return { ...todo, todoItems: todo.todoItems.filter((t) => !t.completed) };
+      default:
+        throw new Error("Unknown filter: " + filter.id);
     }
-    
-    // Filter by search term
-    if (searchTerm) {
-      filtered = filtered.filter(t =>
-        t.text.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-    
-    return filtered;
   }
 );
-
-// Composed selectors
-const selectTodoById = createSelector(
-  [selectTodos, (_, todoId) => todoId],
-  (todos, todoId) => todos.find(t => t.id === todoId)
-);
-
-const selectCompletedCount = createSelector(
-  [selectTodos],
-  (todos) => todos.filter(t => t.completed).length
-);
-
-const selectTodoStats = createSelector(
-  [selectTodos],
-  (todos) => ({
-    total: todos.length,
-    completed: todos.filter(t => t.completed).length,
-    active: todos.filter(t => !t.completed).length
-  })
-);
-
-// Usage
-function TodoStats() {
-  const stats = useSelector(selectTodoStats);
-  
-  return (
-    <div>
-      Total: {stats.total} | Active: {stats.active} | Done: {stats.completed}
-    </div>
-  );
-}
 ```
 
-### Advanced Example: Parametrized and Normalized Selectors
+The container becomes `useSelector(getVisibleTodos)`, and the same ten theme changes cause no extra render. The input selectors only look things up. All the work sits in the last function, which runs when `todo` or the filter is a new reference. That is also why a reducer that mutates the list leaves this selector returning stale data.
 
-Real apps store entities in `{ byId, allIds }` shape so updates stay O(1) and references stay stable. Selectors then become the join layer — denormalizing on read, parametrized by id, with per-instance caches when the same selector is called with different props.
+### Advanced Example: a selector with an argument
 
-```javascript
-import { createSelector, createSelectorCreator, defaultMemoize } from 'reselect';
+```js
+import { createSelector } from "reselect";
 
-// Normalized state structure
-const state = {
-  users: {
-    byId: {
-      '1': { id: '1', name: 'Alice', postIds: ['101', '102'] },
-      '2': { id: '2', name: 'Bob', postIds: ['103'] }
-    },
-    allIds: ['1', '2']
-  },
-  posts: {
-    byId: {
-      '101': { id: '101', title: 'Post 1', authorId: '1' },
-      '102': { id: '102', title: 'Post 2', authorId: '1' },
-      '103': { id: '103', title: 'Post 3', authorId: '2' }
-    },
-    allIds: ['101', '102', '103']
-  }
-};
+const getItems = (state) => state.todo.todoItems;
 
-// Base selectors
-const selectUsersById = state => state.users.byId;
-const selectPostsById = state => state.posts.byId;
+// Returns an object that is already in the state. Nothing to memoise.
+export const getTodoById = (state, id) =>
+  getItems(state).find((todo) => todo.id === id);
 
-// Parametrized selector factory
-const makeSelectUserById = () =>
-  createSelector(
-    [selectUsersById, (_, userId) => userId],
-    (usersById, userId) => usersById[userId]
-  );
-
-// Denormalized selector (joins data)
-const makeSelectUserWithPosts = () =>
-  createSelector(
-    [makeSelectUserById(), selectPostsById],
-    (user, postsById) => {
-      if (!user) return null;
-      
-      return {
-        ...user,
-        posts: user.postIds.map(id => postsById[id])
-      };
-    }
-  );
-
-// Custom equality check for deep comparisons
-const createDeepEqualSelector = createSelectorCreator(
-  defaultMemoize,
-  (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Builds a new array, so it is memoised, once per search text.
+export const getTodosMatching = createSelector(
+  [getItems, (_state, text) => text],
+  (items, text) => items.filter((todo) => todo.text.includes(text))
 );
-
-const selectFilteredUsers = createDeepEqualSelector(
-  [selectUsersById, (_, filter) => filter],
-  (usersById, filter) => {
-    return Object.values(usersById).filter(user =>
-      user.name.includes(filter.name) &&
-      user.age > filter.minAge
-    );
-  }
-);
-
-// Usage with React
-function UserProfile({ userId }) {
-  // Create selector instance per component instance
-  const selectUserWithPosts = useMemo(makeSelectUserWithPosts, []);
-  
-  const user = useSelector(state => selectUserWithPosts(state, userId));
-  
-  return (
-    <div>
-      <h1>{user.name}</h1>
-      <ul>
-        {user.posts.map(post => <li key={post.id}>{post.title}</li>)}
-      </ul>
-    </div>
-  );
-}
 ```
+
+Many older examples wrap the second one in a `makeGetTodosMatching` factory and create a copy per component with `useMemo`. That was needed while Reselect remembered only its last arguments. Since version 5 it keeps a result per distinct set of arguments, so one shared selector serves every caller. NgRx still remembers only the last call, so there a factory is right.
+
+The cost has moved to memory: free text leaves one cached result per string typed. Reselect 5.3 added a [`maxSize` option](https://reselect.js.org/api/weakMapMemoize#bounding-cache-size-with-maxsize) for that case. With `createSelector`, set it in both `memoizeOptions` and `argsMemoizeOptions`, or the argument cache still grows.
+
+## Context Engineering
+
+A selector file has two readers, and each needs a different half. To write a container, an agent needs the selectors' names and signatures. To write a selector, it needs the shape of the state as well.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/state/todo/todo.selectors.js` | The reads that already exist, and the place for a new one |
+| `src/state/todo/todo.initial.js` | The real field names. The list is `todoItems`, not `todos` or `items` |
+| `src/state/filters/filters.selectors.js` | The other slice's read API, ready to be an input |
+| `package.json` | Whether `createSelector` is there: `chota-react-redux` does not install Reselect |
+
+**Leave out** `todo.initial.js` when the task is a container. With the initial state in view, a path such as `state.todo.todoItems` is the shortest answer. With only `getVisibleTodos` in view, calling it is. Leave out the [operations](operations.html) in both cases, because how a value got into the state does not change how it is read.
+
+### A rule worth writing down
+
+```markdown
+## Selectors (src/state/*/*.selectors.*)
+- Search the *.selectors.* files before writing one. Extend, do not duplicate.
+- Containers read the store through a named selector, never `state.x`.
+- Take the root state first, then at most one argument.
+- Pure: no hook, dispatch, request, Date.now() or in-place sort.
+- If a selector can compute it, do not add it to the state.
+- Returns a new array or object: createSelector. A plain lookup: no memoising.
+- Input selectors only look up. Filter and map in the last function.
+- Test the reference: change another slice, expect the same result with toBe.
+```
+
+### How to check the result
+
+- **Leaked shape.** In `chota-react-redux` this prints five lines today, four in containers and one in the theme provider. A change must not add a sixth:
+
+  ```bash
+  grep -rnE "\bstate\.[a-z]" src/containers src/ui src/utils src/pages \
+    --include='*.js' --include='*.jsx' --exclude='*.test.*'
+  ```
+
+- **Stable reference.** Comparing two calls with the same state proves little, because `createSelector` answers from its cache before it looks at your inputs. Change another slice: `expect(getX({ ...state, config: {} })).toBe(getX(state))`.
+- **Values are not enough.** `npx web-test-runner --files='src/state/todo/todo.selectors.test.js'` in `chota-wc-saga` reports 5 passed, for a selector that returns a new object every time.
+- **Console.** In development React Redux warns that a selector "returned a different result when called with the same parameters". Load the screen once and treat that line as a failure.
 
 ## Common Mistakes
 
-### 1. Creating New Objects in Selectors Without Memoization
-**Mistake:** Returning new object references on every call.
+### 1. A fallback that is new every time
+**Mistake:** Guarding against missing data with a literal.
 
-```javascript
-// ❌ BAD: New array created every call
-const selectActiveTodos = (state) => {
-  return state.todos.filter(t => !t.completed);  // New array every time
-};
-
-// Component re-renders infinitely
-function TodoList() {
-  const todos = useSelector(selectActiveTodos);
-  // todos is new array every render → triggers re-render → infinite loop
-}
+```jsx
+// ❌ BAD: each call without data returns a different empty array
+const todos = useSelector((state) => state.todo.todoItems ?? []);
 ```
 
-```javascript
-// ✅ GOOD: Memoized selector
-import { createSelector } from 'reselect';
+```jsx
+// ✅ GOOD: one empty array, shared by every call
+const NO_TODOS = [];
+export const getTodos = (state) => state.todo.todoItems ?? NO_TODOS;
 
-const selectTodos = state => state.todos;
+const todos = useSelector(getTodos);
+```
 
-const selectActiveTodos = createSelector(
-  [selectTodos],
-  (todos) => todos.filter(t => !t.completed)
-  // Only recomputes when todos array changes
+**Why it matters:** `?? []` looks like care, so it passes review. It only bites while the data is missing, which is during loading and never in a test with a full list. Redux renders more than it should. Zustand 5 loops until React stops it.
+
+### 2. Filtering in the input selector
+**Mistake:** Wrapping the code in `createSelector` and putting the work in the wrong half.
+
+```js
+// ❌ BAD: a new input array after every action, so the cache never helps
+export const getOpenTodos = createSelector(
+  [(state) => state.todo.todoItems.filter((t) => !t.completed)],
+  (open) => ({ items: open, count: open.length })
 );
 ```
 
-**Why it matters:** Non-memoized selectors returning new objects cause unnecessary re-renders. Reselect memoization prevents this.
-
-### 2. Sharing Selector Instances Across Components
-**Mistake:** Using single parametrized selector for multiple component instances.
-
-```javascript
-// ❌ BAD: Shared selector instance
-const selectUserById = createSelector(
-  [state => state.users, (_, id) => id],
-  (users, id) => users.find(u => u.id === id)
-);
-
-function UserList({ userIds }) {
-  return userIds.map(id => <UserCard key={id} userId={id} />);
-}
-
-function UserCard({ userId }) {
-  const user = useSelector(state => selectUserById(state, userId));
-  // Selector cache thrashes - different userId each component
-  return <div>{user.name}</div>;
-}
-```
-
-```javascript
-// ✅ GOOD: Selector factory
-const makeSelectUserById = () =>
-  createSelector(
-    [state => state.users, (_, id) => id],
-    (users, id) => users.find(u => u.id === id)
-  );
-
-function UserCard({ userId }) {
-  const selectUserById = useMemo(makeSelectUserById, []);
-  const user = useSelector(state => selectUserById(state, userId));
-  return <div>{user.name}</div>;
-}
-```
-
-**Why it matters:** Shared parametrized selectors lose memoization benefits. Create selector instance per component instance.
-
-### 3. Putting Non-Serializable Data in Selectors
-**Mistake:** Returning functions, class instances, or other non-serializable data.
-
-```javascript
-// ❌ BAD: Non-serializable result
-const selectTodoHandlers = createSelector(
-  [selectTodos],
-  (todos) => ({
-    todos,
-    addTodo: (text) => dispatch(addTodo(text)),  // Function!
-    deleteTodo: (id) => dispatch(deleteTodo(id))
-  })
+```js
+// ✅ GOOD: look up first, compute last
+export const getOpenTodos = createSelector(
+  [(state) => state.todo.todoItems],
+  (items) => {
+    const open = items.filter((t) => !t.completed);
+    return { items: open, count: open.length };
+  }
 );
 ```
 
-```javascript
-// ✅ GOOD: Return data only
-const selectTodos = state => state.todos;
+**Why it matters:** The diff says `createSelector`, so it reads as memoised. After ten unrelated actions the first version has recomputed eleven times and the second once. `getOpenTodos.recomputations()` tells you which one you have.
 
-// Handlers in component
-function TodoList() {
-  const todos = useSelector(selectTodos);
-  const dispatch = useDispatch();
-  
-  const handleAdd = useCallback((text) => {
-    dispatch(addTodo(text));
-  }, [dispatch]);
-  
-  return <Todos todos={todos} onAdd={handleAdd} />;
-}
+### 3. Storing what a selector can compute
+**Mistake:** Adding a field because the reducer was the file in view.
+
+```js
+// ❌ BAD: every case that touches the list must remember the count
+case DELETE_TODO:
+  return {
+    ...state,
+    todoItems: state.todoItems.filter((t) => t.id !== action.payload.id),
+  }; // openCount is now wrong
 ```
 
-**Why it matters:** Selectors should return serializable data. Functions belong in components or hooks.
+```js
+// ✅ GOOD: there is nothing to keep in step
+export const getOpenCount = (state) =>
+  state.todo.todoItems.filter((t) => !t.completed).length;
+```
+
+**Why it matters:** The stored count is right in the case the agent wrote and wrong in the ones it did not open. The selector returns a number, and equal numbers are equal, so it needs no memoising.
+
+### 4. Sorting the state in place
+**Mistake:** Calling `sort()` on an array that belongs to the store.
+
+```js
+// ❌ BAD: reorders the array inside the store
+export const getTodosByText = createSelector([getItems], (items) =>
+  items.sort((a, b) => a.text.localeCompare(b.text))
+);
+```
+
+```js
+// ✅ GOOD: sorts a copy
+export const getTodosByText = createSelector([getItems], (items) =>
+  items.toSorted((a, b) => a.text.localeCompare(b.text))
+);
+```
+
+**Why it matters:** A read has become a write that no action records. Redux Toolkit freezes its state, so there it throws. In plain Redux it works silently, and every other list changes order. `filter` and `map` copy, so `sort`, `reverse` and `splice` are the ones to look for.
 
 ## Quick Quiz
 
 {% include quiz.html id="selectors-1"
-   question="What problem does memoization (e.g. via Reselect/createSelector) solve in selectors?"
-   options="A|It caches HTTP responses, so subsequent selector calls skip the network round-trip — this is why Reselect is often described as a selector-side fetch cache;;B|Expensive derivations (filter / sort / shape) would re-run on every store update, and returning a new array/object each time causes consumers to re-render unnecessarily. A memoized selector caches (inputs -> output); when its input selectors return the same references, it returns the SAME cached output reference — no recomputation, no downstream re-render;;C|It makes selectors run asynchronously so expensive work moves off the main thread automatically;;D|It replaces the reducer — the selector becomes the source of truth for state, and the reducer only deals with actions that didn't match a selector"
-   correct="B"
-   explanation="Without memoization, a component subscribing to a derived array or object would re-render after every store update because selector() returns a new array/object each time." %}
+   question="You rename the <code>todo</code> slice to <code>todos</code>. In a codebase with a proper read API, which files change?"
+   options="A|The root reducer and the todo selectors;;B|Every container that shows a todo, because each one subscribes to the slice;;C|The organisms, because their props come from the slice"
+   correct="A"
+   explanation="Only the reducer and the selectors know where the slice is kept. If containers show up in the diff, they were reading the state directly." %}
 
 {% include quiz.html id="selectors-2"
-   question="How do you compose selectors?"
-   options="A|Build small input selectors (state => slice.field), then use createSelector(input1, input2, ..., (a, b, ...) => derived) to compose them into output selectors. Output selectors can themselves be inputs to further selectors, so derivations stack in a dependency graph;;B|Selectors cannot be composed;;C|Inline them inside useSelector;;D|Only by copying code"
-   correct="A"
-   explanation="Composition keeps each selector tiny and reusable. The dependency graph is what lets Reselect memoize correctly." %}
+   question="An agent wraps a selector that returns the number of open todos in <code>createSelector</code>, &quot;to avoid re-renders&quot;. The list has 50 items. What do you say?"
+   options="A|Right, every derived value has to be memoised;;B|Right, but it also needs a factory for each component;;C|Not needed, equal numbers compare as equal and counting 50 items is cheap;;D|Not needed, the count should be stored in the slice instead"
+   correct="C"
+   explanation="Memoising protects a reference or saves slow work, and a small count involves neither. Storing the count would give every reducer case one more thing to forget." %}
 
 {% include quiz.html id="selectors-3"
-   question="When do you need a selector factory (createSelector inside a creator fn) vs a shared selector?"
-   options="A|Factories are a Redux 5 deprecation;;B|A plain memoized selector has ONE cache slot — if two components call it with different props (e.g. selectItemById(state, id) for two ids), the cache thrashes. A selector FACTORY returns a fresh memoized selector per component instance, so each instance has its own cache;;C|They are identical;;D|Always use a factory"
+   question="You ask an agent for a container that lists the completed todos. Which file is most likely to stop it from writing the filter again?"
+   options="A|<code>todo.initial.js</code>, because it shows the whole shape of the state;;B|<code>todo.selectors.js</code>;;C|<code>todo.reducer.js</code>;;D|<code>TodoList.component.jsx</code>"
    correct="B"
-   explanation="Reselect's default cache size is 1. Per-instance memoization via a factory is the fix when a selector takes component-specific arguments." %}
+   explanation="The selector file shows that the read already exists and what it is called. The initial state does the opposite: it invites a path such as state.todo.todoItems into the container." %}
 
 {% include quiz.html id="selectors-4"
-   question="How do selectors help decouple components from the store shape?"
-   options="A|They don't — components still need to know the shape;;B|Selectors generate components;;C|They replace containers;;D|Components call a selector by name (selectVisibleTodos) instead of reaching into state.todo.items.filter(...). If the state shape changes, only the selector file changes — every component keeps working. That's the key refactor-safety win"
+   question="A generated selector filters inside an input selector. Which test catches it?"
+   options="A|The result contains the right items;;B|Two calls with the same state object return the same reference;;C|The selector throws on an unknown filter;;D|A call after another slice has changed returns the same reference"
    correct="D"
-   explanation="Selectors are the abstraction barrier over state shape. A slice rename is a one-file refactor with selectors, a grep-and-pray refactor without them." %}
+   explanation="With the same state object, createSelector answers from its cache and never runs the inputs, so that test passes. A new root state makes the inputs run, and the unstable one shows itself." %}
 
 {% include quiz.html id="selectors-5"
-   question="What's the difference between input selectors and output selectors in Reselect?"
-   options="A|Input selectors mutate state;;B|Only output selectors can be memoized;;C|Input selectors are simple state-readers (state => state.users). Output selectors are built via createSelector from one or more input selectors and a combiner function that produces the derived value. Keeping them separate maximizes reuse — the same input selectors feed many output selectors;;D|There is no difference"
-   correct="C"
-   explanation="Shared input selectors + focused output selectors is the composition pattern that lets a small set of primitives drive many derivations without duplicating work." %}
+   question="On Reselect 5, a diff adds <code>makeGetTodosMatching</code> and a <code>useMemo</code> in each of 50 rows, &quot;so the rows do not evict each other&quot;. What is the best review?"
+   options="A|Approve, a memoised selector remembers only its last call;;B|Ask for one shared selector, since Reselect 5 keeps a result for each argument;;C|Ask for the filtered lists to be stored in the slice"
+   correct="B"
+   explanation="The factory solved a limit of Reselect 4. It is still right in NgRx, which remembers only the last arguments." %}
 
 ## References
 
-- [Redux Documentation - Deriving Data with Selectors](https://redux.js.org/usage/deriving-data-selectors)
-- [Reselect Library](https://github.com/reduxjs/reselect)
-- [1] https://30dayscoding.com/blog/mastering-the-use-selector-a-comprehensive-guide
-- [2] https://tiennguyen.hashnode.dev/organizing-redux-code-best-practices-and-tips
-- [3] https://codedamn.com/news/reactjs/what-are-the-best-practices-for-state-management-in-react
-- [4] https://www.geeksforgeeks.org/why-are-selectors-considered-best-practice-in-react-redux/
-- [5] https://stackoverflow.com/questions/74491856/how-should-i-use-selectors-in-redux-toolkit
-- [6] https://deadsimplechat.com/blog/react-state-management-modern-guide/
-- [7] https://30dayscoding.com/blog/using-selectors-in-react
-- [8] https://javascript.plainenglish.io/boosting-redux-performance-with-memoized-selectors-best-practices-and-implementation-tips-51b4cf59d47c?gi=3d836a7c3ee8
-- [9] https://www.linkedin.com/advice/3/what-best-practices-state-management-react-application-rphjc
-- [10] https://redux.js.org/usage/deriving-data-selectors
-- [11] https://www.reddit.com/r/reduxjs/comments/1dl7wim/should_you_exclusively_use_selectors_when/
-- [12] https://stackoverflow.com/questions/71517397/react-redux-useselector-best-practice/74633021
+- [Deriving Data with Selectors](https://redux.js.org/usage/deriving-data-selectors), Redux documentation, updated September 2026: when to memoise, and what changed in Reselect 5
+- [Hooks: development mode checks](https://react-redux.js.org/api/hooks#development-mode-checks), React Redux: the warning for unstable results
+- [weakMapMemoize](https://reselect.js.org/api/weakMapMemoize), Reselect: how the default cache works and how to bound it
+- [createSlice: selectors](https://redux-toolkit.js.org/api/createSlice#selectors), Redux Toolkit
+- [Selectors](https://ngrx.io/guide/store/selectors), NgRx: `createSelector`, factories and `release()`
+- [Migrating to v5: stable selector outputs](https://zustand.docs.pmnd.rs/reference/migrations/migrating-to-v5#requiring-stable-selector-outputs), Zustand: the infinite loop and `useShallow`
+- [Reducer](reducer.html): the write side of the same file pair
+- [Container](../server/container.html): the caller of almost every selector

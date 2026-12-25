@@ -16,8 +16,8 @@ Ask an agent for a user list and you get the list, rendered from data that is
 already there. The loading state is whatever was quickest, usually a centred
 spinner, and the first time the request is slow the spinner disappears, the
 rows appear, and everything below them jumps down the page. The term doc
-describes a skeleton as placeholder shapes that mimic the final layout,
-standing in for text, images and components until the real data arrives.
+defines a skeleton as a placeholder drawn where content is still loading, taking
+the same space the content will take. The space is what you are really building.
 
 The templates ship one. `templates/chota-react-redux/src/ui/skeletons/Skeleton/Skeleton.component.jsx`
 is an atom-sized block with `variant`, `height` and `width` props, styled by
@@ -29,18 +29,20 @@ The container only reports which one applies.
 
 ## What makes a skeleton correct
 
-The doc's Common Mistakes are three ways to get it wrong:
+The doc's Common Mistakes are four ways to get it wrong:
 
-1. **A generic spinner where a content-aware skeleton fits.** The spinner
-   occupies a different box from the content it stands in for, so a layout
-   shift is guaranteed.
-2. **A skeleton that does not match the content.** An `ArticleSkeleton` laid
-   out differently from `Article` still makes the content jump.
-3. **A skeleton for content that loads instantly.** A cached profile that
-   arrives in 50ms makes the skeleton flash, which the doc calls more jarring
-   than no skeleton at all. Its fix is a 200ms delay before the skeleton shows.
+1. **One boolean for four states.** With only `loading` to branch on, a failed
+   request and an empty list both draw nothing. Loading, loaded, empty and error
+   each need an answer.
+2. **Starting as "not loading".** The flag turns on inside the effect that sends
+   the request, so the first render says "No users yet."
+3. **Returning nothing while you decide.** Drawing `null` for the first 200ms
+   stops the flash and brings the jump back. Hold the space from the first frame
+   and let CSS delay the shape.
+4. **Hiding rows people are reading.** The skeleton is for the first load. During
+   a refresh, the rows stay on screen.
 
-The practice question adds two requirements a reviewer can check in markup.
+The practice question asks for two things a reviewer can check in markup.
 The placeholder rows carry `aria-hidden="true"` while the region announces
 loading once through `aria-busy` and a polite live region. Without that, a
 screen reader reads six empty list items. The shimmer is also gated behind
@@ -61,10 +63,11 @@ While loading, render 6 UserCardSkeleton rows, the page size.
 Reuse the .user-card class so each placeholder is the real row's height.
 Placeholders are aria-hidden; the list has aria-busy and a polite status.
 Shimmer only under prefers-reduced-motion: no-preference.
-Show nothing for the first 200ms; no layout shift when data arrives.
+Hold the space from the first frame; show the shape after 200ms.
+No layout shift when data arrives. Draw empty and error as states of their own.
 ```
 
 Review against the `ui-skeleton` quality gates: the shape matches the final
-content, the animation is subtle, nothing shifts on load, it appears only for
-loads over 200ms, and it is specific to the component rather than a generic
-grey box.
+content, the animation is subtle, and the Loading story is as tall as Default
+with a full page of rows. Stories exist for Default, Loading, Empty and Error.
+The skeleton is specific to the component rather than a generic grey box.

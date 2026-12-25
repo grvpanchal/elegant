@@ -2,509 +2,404 @@
 title: Search Engine Optimization
 layout: doc
 slug: seo
+reviewed: 2026-12-24
 ---
 
 # Search Engine Optimization
 
-## Glossary
-
-- **Crawling** — the process by which search-engine bots (Googlebot, Bingbot) fetch your URLs by following links and sitemap entries. If a page can't be crawled, it can't be indexed.
-- **Indexing** — once crawled, the engine parses, renders, and stores the page in its index so it can be returned for queries. JS-only pages depend on the engine's rendering pass to be indexed.
-- **Core Web Vitals** — Google's user-experience signals used in the Page Experience ranking system. The three current vitals are:
-  - **LCP (Largest Contentful Paint)** — when the biggest above-the-fold element finishes painting. Target < 2.5s.
-  - **INP (Interaction to Next Paint)** — page-lifetime responsiveness to user input; replaced FID in March 2024. Target < 200ms.
-  - **CLS (Cumulative Layout Shift)** — how much visible content jumps around as the page loads. Target < 0.1.
-- **Canonical URL** — the URL you declare (via `<link rel="canonical">`) as the "official" address for a piece of content when several URLs would otherwise serve it.
-- **hreflang** — a `<link rel="alternate" hreflang="…">` annotation telling search engines which language/region a page targets so the right localized URL surfaces in the right market.
-- **Schema.org / structured data** — a shared vocabulary for describing entities (Product, Article, Recipe, FAQ, BreadcrumbList) on a page. Usually delivered as JSON-LD and used by search engines to render rich results.
-
-## Detailed Description
-
-### Crawling & Indexing
-
-Search Engine Optimization in modern frontend architecture solves a fundamental conflict: search engines prefer fast-loading, semantic HTML with clear content hierarchy, while modern SPAs prioritize rich interactivity through JavaScript frameworks. Without proper SEO implementation, Google's crawler sees `<div id="root"></div>` and nothing more—your beautifully designed React app is invisible to search engines, social media previews show blank pages, and organic traffic remains zero despite excellent content. The fix is to give crawlers real HTML on the first response — see [ssr.md](ssr.html) for server-side rendering and [ssg.md](ssg.html) for build-time pre-rendering.
-
-The core SEO pillars for frontend applications: (1) **Server-Side Rendering** ensuring crawlers receive fully-rendered HTML instead of waiting for JavaScript execution (critical for initial indexing and social previews — see [ssr.md](ssr.html)), (2) **Meta Tags** providing title, description, Open Graph, Twitter Cards in HTML `<head>` (controls how pages appear in search results and social shares), (3) **Structured Data** using JSON-LD schema markup describing content semantically (enables rich snippets like star ratings, breadcrumbs, FAQs in search results), (4) **Semantic HTML** with proper heading hierarchy, alt text, ARIA labels (improves accessibility and crawler understanding), (5) **Performance Optimization** via Core Web Vitals (LCP, INP, CLS directly impact rankings since Google's Page Experience update — note that INP replaced FID as the responsiveness metric in March 2024).
-
-### Core Web Vitals
-
-Performance SEO gained massive importance with Google's Page Experience ranking factor prioritizing Core Web Vitals (see also [web.dev's vitals reference](https://web.dev/vitals/) under [References](#references)). LCP (Largest Contentful Paint) <2.5s measures main content visibility—optimize by preloading critical assets, using SSG/SSR for above-fold content (see [ssg.md](ssg.html)), implementing image optimization. INP (Interaction to Next Paint) <200ms measures interactivity responsiveness across the page lifecycle (replacing the older FID metric in 2024)—optimize by code splitting, lazy loading below-fold components, minimizing long JavaScript tasks. CLS (Cumulative Layout Shift) <0.1 prevents jarring layout changes—fix by always specifying image dimensions, reserving space for dynamic content, avoiding inserting content above existing content.
-
-### Metadata & Open Graph
-
-Meta tag implementation requires dynamic per-page values, not static sitewide tags. Homepage needs "Buy Premium Widgets | WidgetCo" title and "Shop our collection of 500+ premium widgets..." description, while product pages need "Widget Pro 3000 - $99.99 | WidgetCo" with specific product descriptions. Next.js `generateMetadata`, React 19's native `<title>`/`<meta>` hoisting, or framework-specific solutions inject tags dynamically based on route/content. Critical tags: title (50-60 chars), description (150-160 chars), canonical URL (prevent duplicate content), Open Graph (og:title, og:description, og:image for Facebook/LinkedIn), Twitter Cards (twitter:card, twitter:image for Twitter previews).
-
-### Structured Data
-
-Structured data transforms search results from plain blue links into rich snippets with images, ratings, prices, breadcrumbs, FAQs. JSON-LD script tags inject schema.org vocabulary describing content types—Product schema includes name/price/availability, Article schema has headline/author/datePublished, Recipe schema shows cooking time/ingredients. Google's Rich Results Test validates markup and previews appearance. Example: Product schema creates search results showing "$99.99 - In Stock (234 reviews)" instead of just plain text description, dramatically improving click-through rates (20-30% boost typical).
-
-### URL Structure & Canonicals
-
-Canonical URLs prevent duplicate content penalties when same content appears at multiple URLs (www vs non-www, trailing slashes, query parameters). Use `<link rel="canonical">` specifying preferred URL. Implement 301 redirects from duplicate URLs to canonical versions. For paginated content, link pages together with prev/next semantics in your navigation. Sitemap generation automates discovery of all indexable pages, especially critical for large SPAs where crawlers might miss dynamically generated routes. Generate XML sitemaps during build listing all URLs with lastmod dates, changefreq hints, priority scores. Submit to Google Search Console for faster indexing. For dynamic content, implement dynamic sitemaps that read your database/CMS and generate XML on demand. Include image sitemaps for image search optimization and video sitemaps for video content discovery.
-
-### hreflang & Internationalization
-
-International sites use hreflang tags indicating language/region variants preventing wrong-language pages ranking in wrong regions. Each localized URL must reference every other variant — including itself — with a matching `<link rel="alternate" hreflang="en-US" href="…">` entry, plus an `x-default` for the fallback. Mismatches (one page lists `fr-CA` but the French page doesn't list back) cause search engines to ignore the cluster entirely.
-
-### Performance & Mobile
-
-Beyond Core Web Vitals, mobile-first indexing means Google primarily uses the mobile version of your site for ranking. Ensure parity between desktop and mobile content (don't hide text behind "read more" toggles that aren't expanded), test with real-device throttling, and prefer responsive images (`srcset` / `<picture>`) over UA-sniffed assets. Pair this with the build/runtime tactics described in [ssg.md](ssg.html) and the runtime work in [ssr.md](ssr.html) for the best result.
+> - What each URL answers before any of your JavaScript has run
+> - Status code, title, canonical and text: one set per route, owned by its page
+> - Checked with `curl`, because the browser always shows you the finished page
 
 ## Key Insight
 
-SEO for frontend applications centers on making JavaScript-rendered content discoverable and crawlable by search engines through server-side rendering, semantic HTML, meta tags, structured data (JSON-LD), and Core Web Vitals optimization—transforming dynamic SPAs from invisible black boxes (empty `<div id="root">`) into rich, indexable content that ranks highly in search results and generates engaging social media previews.
+Search engine optimisation, for a frontend, is making sure every URL answers a crawler with the right status code, HTML and metadata before any script runs. A crawler requests one URL at a time. Google runs your JavaScript later, and many other readers never do.
+
+So the work comes down to one question per route: what does the server send when nothing else has happened yet? You cannot see that answer in your app, because by the time you look, the app has run. An agent that checks its work in a browser misses it for the same reason.
+
+## Detailed Description
+
+### Who reads a URL without running it
+
+The React templates send a title, a description and an empty `<div id="root">`. A person sees a todo list a moment later. What a crawler sees depends on the crawler.
+
+- **Google** renders. It queues every page that answers 200 and runs it in Chromium, after a few seconds or longer. A page that answers with an error code may never be rendered.
+- **Link previews** do not. Bots such as `facebookexternalhit` take the title and picture from the Open Graph tags in the HTML (`og:title`, `og:image`) and stop.
+- **AI crawlers** mostly did not, the last time somebody measured. [Vercel and MERJ](https://vercel.com/blog/the-rise-of-the-ai-crawler) found in December 2024 that the crawlers of OpenAI, Anthropic and Perplexity downloaded JavaScript files and did not run them. That may change. HTML in the response works either way.
+
+If a page has to be found or shared, build its HTML on the server with [SSR](ssr.html) or at build time with [SSG](ssg.html). If every route sits behind a login, there is nothing to find, and most of this doc is work you can skip.
+
+### Which part of the code owns what
+
+- **The server owns the status code.** A component that runs in the browser comes too late to turn a 200 into a 404.
+- **The [page](page.html) owns the title, description, canonical and structured data.** It is the only component that stands for one URL. An atom or a container cannot know which page it is on.
+- **The [index file](index-file.html) keeps what is true of every URL:** charset, viewport, icons.
+- **Everything below the page owns meaning.** One `<h1>`, headings in order, `alt` text, and real [links](links.html). Google finds pages through `<a href>`, not through click handlers.
+
+### Decide the answer for each kind of route
+
+| Route | Status | In the response |
+| --- | --- | --- |
+| Public page | 200 | Its text, title, description, canonical |
+| Same page, other URL (`?sort=price`) | 200 | A canonical naming the main URL |
+| Page that moved | 301 or 308 | A redirect to the new URL |
+| Item that does not exist | 404 | An error page with a way back |
+| Behind a login | 401, or a redirect to sign in | None of the private content |
+
+A **canonical** is a `<link rel="canonical">` that names the preferred URL when several show the same content. A page normally names itself. Google treats it as a strong signal, not an order. If the other URL does not need to exist, send a permanent redirect instead. Translated pages are not duplicates: they use `hreflang` links that point both ways, which [Localization](localization.html) covers.
+
+Google sets no length limit for titles and descriptions. It cuts long ones to fit the screen, so put the specific words first.
+
+### Structured data repeats the page
+
+JSON-LD is a script tag that describes the page in [schema.org](https://schema.org/) terms: this is a product, this is its price. It can make a result eligible for extras such as prices or stars. It has to describe what a visitor can see, so build it from the same object the page renders.
+
+Check that the extra still exists before you ask for it. Google stopped showing FAQ results in May 2026, and older checklists still recommend the markup.
+
+### Sitemap and robots.txt
+
+A sitemap lists the canonical URLs that answer 200. Google ignores `<priority>` and `<changefreq>`, and uses `<lastmod>` only when it proves accurate. A generated `lastModified: new Date()` stamps every page with the build time, which makes the field useless.
+
+`robots.txt` controls fetching, and that includes your API. Disallow `/api` on a client-rendered site and Google runs your app without its data. It does not hide pages either: see Common Mistake 4.
+
+### AI answers and llms.txt
+
+[Google's guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) says its AI features draw on the same index and ranking as Search, and need no extra files or markup. It also says that Search ignores `llms.txt`. That file is a [2024 proposal](https://llmstxt.org/) for pointing agents at a site's documentation. It can be useful for developer docs, but it is not a ranking tool.
+
+What you do control is access. [OpenAI](https://developers.openai.com/api/docs/bots) and [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) each name one crawler for search and another for training. `OAI-SearchBot` decides whether you can appear in ChatGPT's search answers. `GPTBot` decides whether your text may be used to train OpenAI's models. Those are business decisions, so do not let them arrive inside a generated `robots.txt`.
+
+### Speed counts, but it comes second
+
+Google recommends good Core Web Vitals, measured on real visits: Largest Contentful Paint (LCP) within 2.5 seconds, Interaction to Next Paint (INP) under 200 ms, Cumulative Layout Shift (CLS) under 0.1. The largest element is often a picture, so start with [Images](images.html). A fast page with an empty response is still empty.
+
+### What an agent gets wrong here
+
+Ask for "SEO tags" in one of the Vite templates and the agent looks for a `<title>`. There is one, in `index.html`. So the description, Open Graph tags and canonical all land there, and every route you add later claims to be the home page.
+
+Tell it "per page" and it renders the tags from React. The Elements panel now shows them, so the task looks finished, while the response still holds an empty `<div>`. The missing fact in both cases is who the reader is. Nothing in the repository says that some readers stop at the response.
 
 ## Code Examples
 
-### Basic Example: Next.js App Router `generateMetadata`
+### Basic Example: everything a crawler gets from a template
 
-Modern App Router pages declare metadata via the async `generateMetadata` export — Next.js renders the `<head>` for you, so there's no `<Head>` component or `pages/_document.js` boilerplate. Cross-reference: [ssr.md](ssr.html) for the rendering pipeline this metadata rides on.
+This is the whole page for a bot that does not run scripts.
 
-```javascript
-// ===== app/layout.js =====
-// Root metadata applies to every route unless a child overrides it.
+```html
+<!-- templates/chota-react-redux/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Elegant React + Redux todo app" />
+    <link rel="apple-touch-icon" href="/logo192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Todo App</title>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/index.jsx"></script>
+  </body>
+</html>
+```
 
-export const metadata = {
-  metadataBase: new URL('https://example.com'),
-  title: {
-    default: 'YourSite',
-    template: '%s | YourSite',
-  },
-  description: 'Default site description',
-  openGraph: {
-    siteName: 'YourSite',
-    type: 'website',
-    images: ['/default-og-image.jpg'],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    creator: '@yoursite',
-  },
-  robots: { index: true, follow: true },
-};
+For an app with one URL and nothing to index, that is enough. It stops being enough at the second public route, because this file cannot tell the two apart.
 
-export default function RootLayout({ children }) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
-}
+### Practical Example: one route that answers fully
 
+A product page in Next.js 16. The metadata, the visible text and the JSON-LD all come from one `product`. The root layout sets `metadataBase`, so the canonical comes out as an absolute URL.
 
-// ===== app/products/[id]/page.js =====
-// Per-route metadata is computed asynchronously from the same data
-// the page itself uses — Next dedupes the fetch.
+{% raw %}
+```tsx
+// app/products/[id]/page.tsx
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { notFound } from 'next/navigation';
+import { findProduct } from '@/services/products';
 
-export async function generateMetadata({ params }) {
-  const product = await fetchProduct(params.id);
-  const url = `/products/${product.id}`;
+const getProduct = cache(findProduct); // one lookup, shared by both functions
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const product = await getProduct((await params).id);
+  if (!product) notFound();
 
   return {
-    title: `${product.name} - $${product.price}`,
-    description: product.description.slice(0, 155),
-    alternates: { canonical: url },
-    openGraph: {
-      type: 'product',
-      url,
-      title: product.name,
-      description: product.description.slice(0, 155),
-      images: [product.image],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: product.name,
-      images: [product.image],
-    },
+    title: product.name,
+    description: product.summary,
+    alternates: { canonical: `/products/${product.id}` },
+    openGraph: { title: product.name, images: [product.image] },
   };
 }
 
-export default async function ProductPage({ params }) {
-  const product = await fetchProduct(params.id);
+export default async function ProductPage({ params }: Props) {
+  const product = await getProduct((await params).id);
+  if (!product) notFound();
 
-  return (
-    <div>
-      <h1>{product.name}</h1>
-      <p>${product.price}</p>
-      <img src={product.image} alt={product.name} />
-    </div>
-  );
-}
-```
-
-### Practical Example: Structured Data with JSON-LD
-
-Rich snippets for products, articles, and breadcrumbs:
-
-{% raw %}
-```javascript
-// ===== components/StructuredData.js =====
-export default function StructuredData({ data }) {
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
-}
-
-
-// ===== pages/products/[id].js =====
-import StructuredData from '@/components/StructuredData';
-
-export default function ProductPage({ product }) {
-  // Product Schema
-  const productSchema = {
+  const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: product.images,
-    description: product.description,
-    sku: product.sku,
-    brand: {
-      '@type': 'Brand',
-      name: product.brand
-    },
-    offers: {
-      '@type': 'Offer',
-      url: `https://example.com/products/${product.id}`,
-      priceCurrency: 'USD',
-      price: product.price,
-      availability: product.inStock 
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      priceValidUntil: '2026-12-31'
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: product.rating,
-      reviewCount: product.reviewCount
-    }
+    image: product.image,
+    offers: { '@type': 'Offer', price: product.price, priceCurrency: product.currency },
   };
-  
-  // Breadcrumb Schema
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: 'https://example.com'
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: product.category,
-        item: `https://example.com/category/${product.categorySlug}`
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: product.name,
-        item: `https://example.com/products/${product.id}`
-      }
-    ]
-  };
-  
+
   return (
-    <>
-      <SEO
-        title={`${product.name} | YourSite`}
-        description={product.description}
+    <article>
+      <h1>{product.name}</h1>
+      <img src={product.image} alt={product.imageAlt} width={800} height={600} />
+      <p>{product.summary}</p>
+      <p>{product.price} {product.currency}</p>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <StructuredData data={productSchema} />
-      <StructuredData data={breadcrumbSchema} />
-      
-      <ProductView product={product} />
-    </>
+    </article>
   );
 }
-
-
-// ===== pages/blog/[slug].js =====
-// Article Schema for blog posts
-
-export default function BlogPost({ post }) {
-  const articleSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: post.title,
-    image: post.coverImage,
-    author: {
-      '@type': 'Person',
-      name: post.author.name,
-      url: `https://example.com/authors/${post.author.slug}`
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'YourSite',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://example.com/logo.png'
-      }
-    },
-    datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
-    description: post.excerpt,
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': `https://example.com/blog/${post.slug}`
-    }
-  };
-  
-  return (
-    <>
-      <SEO
-        title={`${post.title} | Blog`}
-        description={post.excerpt}
-        image={post.coverImage}
-        type="article"
-      />
-      <StructuredData data={articleSchema} />
-      
-      <article>
-        <h1>{post.title}</h1>
-        <time>{post.publishedAt}</time>
-        <div dangerouslySetInnerHTML={{ __html: post.content }} />
-      </article>
-    </>
-  );
-}
-
-
-// ===== FAQ Schema =====
-const faqSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: [
-    {
-      '@type': 'Question',
-      name: 'What is your return policy?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'We accept returns within 30 days of purchase...'
-      }
-    },
-    {
-      '@type': 'Question',
-      name: 'Do you ship internationally?',
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: 'Yes, we ship to over 50 countries worldwide...'
-      }
-    }
-  ]
-};
 ```
 {% endraw %}
 
-### Advanced Example: App Router Sitemap, Robots, and Vitals
+The `notFound()` call returns a real 404 only if it runs before the response starts. Add a `loading.tsx`, or put the check inside `<Suspense>`, and Next.js has already sent a 200. It then adds a `noindex` tag, which keeps the page out of search, but the status stays wrong.
 
-App Router exposes file conventions for `sitemap.xml` and `robots.txt`, and the root layout handles preconnect/manifest links — no `pages/_document.js` needed.
+### Advanced Example: read your routes as a crawler does
 
-```typescript
-// ===== app/sitemap.ts =====
-// Returning an array of MetadataRoute.Sitemap entries; Next emits sitemap.xml.
+A script with no dependencies. It asks for each route once, runs nothing, and compares the answer with your list.
 
-import type { MetadataRoute } from 'next';
+```js
+// crawl-check.mjs, run with: node crawl-check.mjs https://example.com
+const origin = process.argv[2];
+const routes = [
+  { path: '/products/42', status: 200 },
+  { path: '/products/43', status: 200 },
+  { path: '/products/no-such-product', status: 404 },
+];
+const seen = new Map();
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [posts, products] = await Promise.all([
-    fetchAllPosts(),
-    fetchAllProducts(),
-  ]);
+for (const { path, status } of routes) {
+  const res = await fetch(origin + path, {
+    redirect: 'manual',
+    headers: { 'user-agent': 'facebookexternalhit/1.1' },
+  });
+  const html = await res.text();
+  const problems = [];
 
-  const staticUrls: MetadataRoute.Sitemap = [
-    { url: 'https://example.com', lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
-    { url: 'https://example.com/about', lastModified: '2026-01-01', changeFrequency: 'monthly', priority: 0.8 },
-  ];
+  if (res.status !== status) problems.push(`answered ${res.status}, want ${status}`);
+  if (status === 200) {
+    const title = html.match(/<title>([^<]*)/)?.[1];
+    const canonical = html.match(/<link rel="canonical" href="([^"]*)/)?.[1];
+    if (!title || seen.has(title)) problems.push(`title "${title}" is missing or repeated`);
+    if (canonical !== origin + path) problems.push(`canonical is ${canonical}`);
+    if (!/<h1[\s>]/.test(html)) problems.push('no <h1> before JavaScript runs');
+    seen.set(title, path);
+  }
 
-  const postUrls = posts.map((post) => ({
-    url: `https://example.com/blog/${post.slug}`,
-    lastModified: post.updatedAt,
-    changeFrequency: 'weekly' as const,
-    priority: 0.7,
-  }));
-
-  const productUrls = products.map((product) => ({
-    url: `https://example.com/products/${product.id}`,
-    lastModified: product.updatedAt,
-    changeFrequency: 'daily' as const,
-    priority: 0.9,
-  }));
-
-  return [...staticUrls, ...postUrls, ...productUrls];
+  console.log(problems.length ? 'FAIL' : 'ok  ', path, problems.join('; '));
+  if (problems.length) process.exitCode = 1;
 }
+```
 
+Pointed at this site, with four of its routes, it passes [Atom](../ui/atom.html) and [Molecule](../ui/molecule.html). A made-up path passes too, because it answers 404. The deployed React demo fails twice: no canonical, and no `<h1>`. The user agent matters: Next.js can send metadata late to browsers, but waits for it when a known HTML-only bot asks.
 
-// ===== app/robots.ts =====
-// File-convention robots.txt — Next serves it at /robots.txt.
+## Context Engineering
 
-import type { MetadataRoute } from 'next';
+The reader you are serving is not in the repository, and neither is the server's answer. Both have to be put in front of the agent, or it will work from the only view it has: the rendered app.
 
-export default function robots(): MetadataRoute.Robots {
-  return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/admin', '/api'] },
-    sitemap: 'https://example.com/sitemap.xml',
-  };
-}
+### What the agent needs to see
 
+| Context | Why it earns its place |
+| --- | --- |
+| A list of public routes, each with its status | The specification, and also the input for `crawl-check.mjs` |
+| `index.html` or the root layout | Shows which tags every URL already shares |
+| `src/pages/` and the route table | Where a URL gets its own tags, and what the catch-all route does |
+| The output of `curl` for one route | The crawler's view, which no source file contains |
+| [`server-seo`](/skills/server-seo/SKILL.md) skill | The rules for canonicals, JSON-LD and `robots.txt` in one place |
 
-// ===== next.config.js =====
-// Modern config: no swcMinify (default since 13) and no optimizeFonts (handled by next/font).
+**Leave out** general SEO checklists. Older ones ask for FAQ markup and `<changefreq>`, and an agent will implement every line. Say which facts do not exist, too. If your products have no reviews, write that down, or the sample rating from the schema.org documentation may end up in your page.
 
-module.exports = {
-  images: {
-    formats: ['image/avif', 'image/webp'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-  },
-  compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
-  },
-  headers: async () => [
-    {
-      source: '/:all*(svg|jpg|png)',
-      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-    },
-  ],
-};
+### A rule worth writing down
 
+```markdown
+## Public routes
+- Title, description, canonical and <h1> are in the HTML response, before JavaScript.
+- Only a page sets title, description and canonical. Never index.html or a shared layout.
+- An unknown id answers 404, decided before the response starts to stream.
+- JSON-LD uses the object the page renders. No rating, review or price that is not visible.
+- Escape < as \u003c inside a JSON-LD script tag.
+- The sitemap lists canonical URLs that answer 200. lastmod is the content's own date.
+- A change to robots.txt gets its own pull request.
+- New route: add it to crawl-check.mjs and run the script.
+```
 
-// ===== app/layout.js =====
-// Preconnect + manifest live in the root layout's <head>.
+### How to check the result
 
-export default function RootLayout({ children }) {
+- **Who sets the tags.** In `chota-react-redux` this prints one line, the `Todo App` title in `index.html`. That is one title for any number of routes:
+
+  ```bash
+  grep -rnE '<title|rel="canonical"|property="og:' index.html src
+  ```
+
+- **The response.** This prints `0` for the deployed React demo, although the app draws a heading a moment later. The same command on `/ui/atom.html` prints `1`:
+
+  ```bash
+  curl -s https://elegantfrontend.training/demos/chota-react-redux/ | grep -c '<h1'
+  ```
+
+- **The status.** `curl -s -o /dev/null -w '%{http_code}' <url>` on a path you made up must print `404`. A host rule that sends every path to `index.html` prints `200`.
+- **Google's own view.** URL Inspection in Search Console shows the HTML Google received and the canonical it chose. Lighthouse and the Elements panel read the page after your JavaScript ran, so neither one proves the response.
+
+## Common Mistakes
+
+### 1. Page tags in the file every page shares
+**Mistake:** Adding a canonical and Open Graph tags to `index.html`, or to the root layout.
+
+```html
+<!-- ❌ BAD: index.html, sent for /, /products/42 and /about -->
+<title>Acme</title>
+<meta name="description" content="Tools for small kitchens" />
+<link rel="canonical" href="https://example.com/" />
+```
+
+```jsx
+// ✅ GOOD: the page sets its own, and index.html sets none of these.
+// React 19 moves them into <head>. SSR or SSG puts them in the response.
+export default function ProductPage({ product }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://cdn.example.com" />
-        <link rel="dns-prefetch" href="https://analytics.google.com" />
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#000000" />
-      </head>
-      <body>{children}</body>
-    </html>
+    <>
+      <title>{`${product.name} | Acme`}</title>
+      <meta name="description" content={product.summary} />
+      <link rel="canonical" href={`https://example.com/products/${product.id}`} />
+      <ProductTemplate product={product} />
+    </>
   );
 }
 ```
 
-## Common Mistakes
+**Why it matters:** The shared canonical tells a search engine that each page is a copy of the home page. Setting tags in both places is no better, because React adds tags and does not replace yours. With a static title and description in `index.html`, React 19.3 left two of each in Chromium, and the static description came first.
 
-### 1. Not Using Unique Titles/Descriptions Per Page
-**Mistake:** Same meta tags across all pages.
-
-```javascript
-// ❌ BAD: Static SEO on every page
-<Head>
-  <title>YourSite - Best Products</title>
-  <meta name="description" content="Shop our products" />
-</Head>
-// Google sees duplicate titles/descriptions, hurts rankings
-```
-
-```javascript
-// ✅ GOOD: Dynamic per-page SEO
-<SEO
-  title={`${product.name} - $${product.price} | YourSite`}
-  description={product.description.substring(0, 155)}
-/>
-// Each page has unique, relevant metadata
-```
-
-**Why it matters:** Duplicate titles confuse search engines about page topics. Unique, descriptive titles improve click-through rates by 20-30%.
-
-### 2. Client-Side Only Rendering for Content
-**Mistake:** Rendering content only via JavaScript.
-
-```javascript
-// ❌ BAD: CSR without SSR
-export default function BlogPost() {
-  const [post, setPost] = useState(null);
-  
-  useEffect(() => {
-    fetch(`/api/posts/${slug}`).then(r => r.json()).then(setPost);
-  }, []);
-  
-  return <div>{post?.title}</div>;
-}
-// Crawlers see empty page, no content indexed
-```
-
-```javascript
-// ✅ GOOD: SSR/SSG for indexable content (App Router)
-export default async function BlogPost({ params }) {
-  const post = await fetchPost(params.slug);
-  return <h1>{post.title}</h1>;
-  // Crawlers receive fully-rendered HTML
-}
-```
-
-**Why it matters:** Google can execute JavaScript, but SSR/SSG (see [ssr.md](ssr.html), [ssg.md](ssg.html)) guarantees immediate indexing and proper social previews.
-
-### 3. Missing Alt Text on Images
-**Mistake:** Images without descriptive alt attributes.
+### 2. "Not found" with status 200
+**Mistake:** Handling a missing item in the interface only.
 
 ```jsx
-// ❌ BAD: No alt text
-<img src="/product.jpg" />
-// Screen readers can't describe image
-// Image search doesn't index
+// ❌ BAD: the visitor reads "not found", the crawler reads 200 OK
+<Route path="*" element={<h1>Page not found</h1>} />
 ```
 
 ```jsx
-// ✅ GOOD: Descriptive alt text
-<img
-  src="/product.jpg"
-  alt="Red leather messenger bag with brass buckles"
-/>
-// Accessible + indexed in image search
+// ✅ GOOD: with a server, answer 404 (React Router 8, framework mode)
+import { data } from "react-router";
+
+export async function loader({ params }) {
+  const product = await findProduct(params.id);
+  if (!product) throw data("Not found", { status: 404 });
+  return product;
+}
+
+// ✅ GOOD: with static files only, add the tag Google reads after rendering
+const NotFoundPage = () => (
+  <>
+    <meta name="robots" content="noindex" />
+    <h1>Page not found</h1>
+  </>
+);
 ```
 
-**Why it matters:** Alt text improves accessibility (WCAG requirement) and drives image search traffic (10-15% of total traffic for e-commerce).
+**Why it matters:** Search engines call this a soft 404. Every deleted product and mistyped link becomes one more page with nothing on it. The Angular template goes a step further: its catch-all is `redirectTo: ''`, so an unknown path shows the home page. That is fine for one screen and wrong for a catalogue.
+
+### 3. Structured data the page cannot back up
+**Mistake:** Keeping the sample values from the documentation, and printing raw text into a script tag.
+
+{% raw %}
+```jsx
+// ❌ BAD: nobody left 127 reviews, and a name containing </script> ends the tag
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  aggregateRating: { "@type": "AggregateRating", ratingValue: 4.8, reviewCount: 127 },
+};
+<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+```
+
+```jsx
+// ✅ GOOD: a rating only when the page shows one, and < is escaped
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  ...(product.reviewCount > 0 && {
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: product.rating,
+      reviewCount: product.reviewCount,
+    },
+  }),
+};
+const json = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
+```
+{% endraw %}
+
+**Why it matters:** Ratings that did not come from real users can bring a manual action from Google. The unescaped version is also a cross-site scripting hole as soon as somebody else can edit a product name. A schema validator checks the shape of the data and cannot tell an invented rating from a real one, so a person has to.
+
+### 4. Hiding a page with robots.txt
+**Mistake:** Disallowing a path to keep it out of search results.
+
+```txt
+# ❌ BAD: Google may not open the page, so it never sees a noindex rule on it
+User-agent: *
+Disallow: /print/
+```
+
+```txt
+# ✅ GOOD: the page may be fetched, and its response says to leave it out
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex
+```
+
+**Why it matters:** A disallowed URL can still be listed when another site links to it. `robots.txt` is also public, so it hands out the list of paths you wanted quiet. Use `noindex` for pages nobody needs to find, and [authentication](authentication.html) for pages that are private.
 
 ## Quick Quiz
 
 {% include quiz.html id="seo-1"
-   question="What's the difference between Open Graph and Twitter Card meta tags?"
-   options="A|Only Open Graph is real;;B|They are the same thing;;C|Open Graph (og:*) is Facebook/LinkedIn/Discord's standard for link preview; Twitter Card (twitter:*) is Twitter/X's. Most platforms fall back to og: if twitter: is missing, so you usually set og: for everyone and add a twitter:card type to control Twitter's layout;;D|They only affect SEO rankings"
-   correct="C"
-   explanation="Share previews (not ranking) are driven by these tags. Set og: as the baseline; twitter: just customises the Twitter-specific appearance." %}
+   question="An agent added a <code>&lt;title&gt;</code> to each page of a client-rendered app, and the Elements panel shows the right one. What do you look at next?"
+   options="A|The HTML response, fetched with curl;;B|The SEO score Lighthouse gives the same page;;C|The same page in a second browser with an empty cache"
+   correct="A"
+   explanation="The other two run your JavaScript first, just like the Elements panel. Link preview bots stop at the response, so that is the view still missing from your review." %}
 
 {% include quiz.html id="seo-2"
-   question="How does JSON-LD structured data help SEO?"
-   options="A|It is deprecated;;B|It only works in Chrome;;C|It describes page content in schema.org vocabulary, enabling rich results in search (stars for reviews, recipe cards, event info, product prices) — higher CTR from SERPs without changing the visible page;;D|It improves page load time"
-   correct="C"
-   explanation="Google's rich-results eligibility, Knowledge Graph, and voice-assistant answers all key off structured data. JSON-LD is the preferred format because it's non-intrusive (a <script type=&quot;application/ld+json&quot;> block)." %}
+   question="A visitor opens a product that was deleted last week. Who has to answer 404?"
+   options="A|The page component, in an effect after the request fails;;B|The catch-all route of the client router;;C|The sitemap, by dropping the URL at the next build;;D|The server, before it sends the response"
+   correct="D"
+   explanation="The status travels in the headers, and they are gone before a component runs in the browser. Removing the URL from the sitemap is good housekeeping, but the old link still exists and still needs an answer." %}
 
 {% include quiz.html id="seo-3"
-   question="Why are Core Web Vitals important for SEO?"
-   options="A|Google uses them as ranking signals (LCP, CLS, INP) via the Page Experience system — slow or janky pages are penalized in competitive queries, and good vitals also improve conversion independent of ranking;;B|They only apply to mobile;;C|They don't affect SEO;;D|Only LCP matters"
-   correct="A"
-   explanation="Core Web Vitals are an official ranking signal and, crucially, a user-experience signal that correlates with bounce rate and conversion — optimising them helps both SEO and business metrics." %}
+   question="Your print-view pages are public but should stay out of search results. What does that?"
+   options="A|A Disallow line for them in robots.txt;;B|A noindex rule in their response;;C|Leaving them out of the sitemap"
+   correct="B"
+   explanation="A crawler has to fetch the page to see noindex, so do not disallow it as well. A disallowed URL, or one missing from the sitemap, can still be listed when somebody links to it." %}
 
 {% include quiz.html id="seo-4"
-   question="When should you use a canonical tag?"
-   options="A|On every page, always pointing at itself;;B|Whenever the same (or substantially similar) content is reachable at multiple URLs — e.g. with/without trailing slash, with query params like ?ref=, printable/non-printable, localised duplicates — to tell search engines which URL is the preferred one and consolidate link equity;;C|To hide a page from search;;D|Only on 404 pages"
-   correct="B"
-   explanation="Self-referential canonicals on every page are the common safe default, plus explicit canonicals for known duplicates. rel=&quot;canonical&quot; is a hint, not a directive, but it's widely respected." %}
+   question="You want an agent to add JSON-LD to a product page. Which context helps most?"
+   options="A|The full list of Product properties from schema.org;;B|The markup of a competitor whose results show stars;;C|The object the page renders, and a note of what it lacks;;D|A checklist of rich result types"
+   correct="C"
+   explanation="The markup may only describe what the page shows. A list of possible properties, or somebody else's finished markup, invites the agent to fill fields for which you have no data." %}
 
 {% include quiz.html id="seo-5"
-   question="How do you make client-side-navigated SPA pages SEO-friendly?"
-   options="A|SEO doesn't work for SPAs — accept it;;B|Render the initial request server-side (SSR) or at build time (SSG) so crawlers see real HTML + real metadata. On client-side navigation, update the document title and meta tags (react-helmet-async / next/head / <svelte:head>) so each logical &quot;page&quot; has the right SEO metadata even though the app didn't reload;;C|Put keywords in data- attributes;;D|Render an image of the page"
-   correct="B"
-   explanation="Modern crawlers execute some JS but SSR/SSG gives the best results, fastest and most reliable. Per-route head management ensures each SPA route has proper title/description/canonical." %}
+   question="A colleague asks for an <code>llms.txt</code> to rank better in Google. What do you answer?"
+   options="A|Search ignores it, though other tools may read it;;B|It is required before a page can appear in AI Overviews;;C|It replaces the sitemap for AI crawlers"
+   correct="A"
+   explanation="Google says so in its own guide, and its AI features use the same index as Search. The file can still help an agent find its way around developer documentation." %}
 
 ## References
 
-- [Google Search Central — SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) — the canonical overview of crawling, indexing, and best practices.
-- [web.dev — Core Web Vitals](https://web.dev/vitals/) — definitions and target thresholds for LCP, INP, and CLS.
-- [Schema.org vocabulary](https://schema.org/) — full reference for Product, Article, Recipe, FAQ, BreadcrumbList, and other types.
-- [Open Graph Protocol](https://ogp.me/) — the og:* meta-tag spec used by Facebook, LinkedIn, Discord, Slack, and others.
-- [Google Rich Results Test](https://search.google.com/test/rich-results) — validate JSON-LD and preview rich snippets before shipping.
-- [Next.js — Metadata in the App Router](https://nextjs.org/docs/app/building-your-application/optimizing/metadata) — `generateMetadata`, `app/sitemap.ts`, `app/robots.ts`.
-- [Google Search Central — hreflang for international SEO](https://developers.google.com/search/docs/specialty/international/localized-versions) — the bidirectional-link rules for language/region targeting.
+- [Understand the JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), Google Search Central, updated March 2026: rendering, status codes, soft 404s
+- [Guide to optimizing for generative AI features](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), Google Search Central, updated December 2026: what AI Overviews need, and what they ignore
+- [Block indexing with noindex](https://developers.google.com/search/docs/crawling-indexing/block-indexing), Google Search Central, updated December 2025
+- [Loading UI and status codes](https://nextjs.org/docs/app/api-reference/file-conventions/loading), Next.js documentation, updated October 2026: why a streamed 404 is a 200
+- [The rise of the AI crawler](https://vercel.com/blog/the-rise-of-the-ai-crawler), Vercel and MERJ, December 2024: which crawlers ran JavaScript
+- [Server Side Rendering](ssr.html) and [Static Site Generation](ssg.html): the two ways to put the page in the response
+- [Page](page.html): the component that owns a URL's metadata

@@ -7,7 +7,7 @@ term: ui/accessibility
 skill: ui-accessibility
 practice: accessible-combobox
 description: "Semantic HTML first, ARIA only where HTML runs out, and a keyboard path through every control. Specify it up front, because the demo works without it."
-insight: "Accessibility is architecture, not an add-on. A real button gives you keyboard support, focus and a screen-reader role for free. ARIA adds meaning but no behaviour, and most bugs come from three habits: a div where an element belongs, a missing label, and forgetting keyboard users exist."
+insight: "Accessibility is architecture, not an add-on. A real button gives you keyboard support, focus and a screen-reader role for free. ARIA adds meaning but no behaviour. Ask for names, keys and announcements in the prompt and check for each one, because a mouse and a screenshot miss all three."
 ---
 
 ## Why the demo always passes
@@ -21,24 +21,23 @@ role with no extra code. ARIA supplements HTML rather than replacing it.
 `role="button"` tells assistive technology what a `div` claims to be, but you
 still have to write the keyboard handlers yourself.
 
-The doc's three Common Mistakes are the habits to check for in every diff:
-`<div>` or `<span>` used as interactive elements, images with no alt text or
-meaningless alt text, and custom controls with no accessible name. The POUR
-principles, Perceivable, Operable, Understandable and Robust, are the full
-list. Those three mistakes are most of what you will actually find.
+The doc's Common Mistakes are the faults to check for in every diff: a role
+added without its keyboard behaviour, a name that exists and says nothing, state
+shown only as a colour, and a result that nobody hears. None of them shows in a
+screenshot. The full list sits under four principles: Perceivable, Operable,
+Understandable and Robust.
 
 ## Presence is not meaning
 
-The templates follow the doc's two baseline patterns: native `<button>`
-elements for controls, and a screen-reader-only `<label>` paired with every
-input. The React version is
-`templates/chota-react-redux/src/ui/atoms/Input/Input.component.jsx`, and the
-Angular one is `templates/chota-angular-ngrx/src/ui/atoms/Input/Input.component.html`.
-But the label's text is `props.name || "Some Label"`, and the todo form passes
-no `name`, so a screen reader announces the field as "Some Label". An automated
-rule that asks "does this input have a label?" passes it. That is the general
-lesson for reviewing agent output: a check for an attribute's presence is not a
-check of what it says.
+The todo field looks the same in every template, and its name does not. In
+`templates/chota-react-redux/src/ui/atoms/Input/Input.component.jsx` a
+screen-reader-only `<label>` is tied to the input. Its text is
+`props.name || "Some Label"`, and the todo form passes no `name`, so a screen
+reader announces the field as "Some Label". The Angular version,
+`templates/chota-angular-ngrx/src/ui/atoms/Input/Input.component.html`, has the
+same label with an empty `for`, so only the placeholder names the field. An
+automated scan passes both. That is the general lesson for reviewing agent
+output: a check for an attribute's presence is not a check of what it says.
 
 ## The widget that tests everything
 
@@ -58,7 +57,8 @@ the user did on purpose.
 Use native elements for every control; ARIA only where no element exists.
 Every control is reachable and operable by keyboard (Tab, Enter, Space, arrows)
 and has a visible focus indicator. Every input has a label whose text describes
-it. Icon-only buttons get aria-label. Colour never carries meaning alone.
+it. Icon-only buttons are named for the action and its object. State is an
+attribute as well as a colour.
 ```
 
 Then go through the `ui-accessibility` quality gates by hand, once, without a

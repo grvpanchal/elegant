@@ -1,6 +1,6 @@
 ---
 name: server-ssr
-description: Server-Side Rendering (SSR) patterns — initial HTML generation, client hydration, data prefetching via getServerSideProps/renderToString, and hydration-mismatch debugging. Use when adding SSR to a route, wiring Express/Next render pipelines, or choosing between SSR, SSG, and CSR.
+description: Server-Side Rendering (SSR) patterns — what runs on the server, in the browser or in both, client hydration, one store per request, and hydration-mismatch debugging. Use when adding SSR to a route, wiring Express/Next render pipelines, or choosing between SSR, SSG, and CSR.
 when_to_use: Adding SSR to pages/server code; debugging hydration mismatches or "window is not defined" errors; deciding SSR vs SSG vs CSR; serialising initial state for client takeover.
 paths:
   - "**/pages/**/*.{jsx,tsx,vue}"
@@ -12,13 +12,13 @@ paths:
 
 ## What is Server-Side Rendering?
 
-SSR generates fully-rendered HTML on the server for each request, delivering complete content instantly instead of blank pages that wait for JavaScript. It improves perceived performance (3-10x faster) and enables SEO.
+SSR generates fully-rendered HTML on the server for each request, delivering complete content instantly instead of blank pages that wait for JavaScript. The same component bodies then run again in the browser, so both runs must produce the same markup.
 
 ## Key Principles
 
 1. **Server Renders, Client Hydrates**: Server generates HTML string, client "hydrates" it to make interactive. Same component code runs on both server and client.
 
-2. **Data Fetching on Server**: Use `getServerSideProps` (Next.js) or equivalent to fetch data before rendering. Page receives data as props.
+2. **Data Fetching on Server**: In Next.js, an async Server Component in `app/`, or `getServerSideProps` in `pages/`. Never mix the two. Only named, serialisable fields cross to the browser, and everything that crosses is public.
 
 3. **Time to First Paint**: Users see content immediately without waiting for JavaScript bundle to download, parse, and execute.
 
@@ -26,15 +26,18 @@ SSR generates fully-rendered HTML on the server for each request, delivering com
 
 ✅ **DO**:
 - Use SSR for SEO-critical and dynamic content pages
-- Fetch data in server-side functions (`getServerSideProps`)
-- Serialize state for hydration (avoid mismatches)
+- Create the store inside the request handler, one per request
+- Serialize state for hydration (avoid mismatches) and escape `<` in the JSON
+- Take ids from `useId()` or from the data
+- Decide 404 and redirects before the first Suspense fallback; the status is fixed once streaming starts
 - Consider streaming SSR for large pages
 - Cache SSR responses when possible
 
 ❌ **DON'T**:
 - Use SSR for highly personalized, non-SEO pages (use CSR)
 - Access browser APIs (window, document) during server render
-- Forget hydration mismatch issues
+- Branch markup on `typeof window`: it turns the crash into a mismatch
+- Expect `"use client"` to skip the server render
 - Over-use SSR when SSG would work (SSG is faster)
 - Ignore server CPU costs per request
 
@@ -43,7 +46,7 @@ SSR generates fully-rendered HTML on the server for each request, delivering com
 ### Next.js SSR Pattern
 
 ```jsx
-// pages/products/[id].js
+// pages/products/[id].js (Pages Router; in app/, the page is an async component)
 export default function ProductPage({ product }) {
   return (
     <ProductTemplate
@@ -79,7 +82,7 @@ import App from './App';
 
 const app = express();
 
-app.get('*', async (req, res) => {
+app.get('/{*splat}', async (req, res) => {  // Express 5; '*' in Express 4
   // Fetch data on server
   const data = await fetchData(req.url);
   
@@ -92,7 +95,7 @@ app.get('*', async (req, res) => {
       <body>
         <div id="root">${html}</div>
         <script>
-          window.__INITIAL_DATA__ = ${JSON.stringify(data)};
+          window.__INITIAL_DATA__ = ${JSON.stringify(data).replace(/</g, '\\u003c')};
         </script>
         <script src="/client.js"></script>
       </body>
@@ -124,7 +127,7 @@ hydrateRoot(
 | Data freshness | Real-time | Build-time |
 | Performance | Good (server render) | Best (static CDN) |
 | Server cost | Per request | Build only |
-| Use case | Dynamic/personalized | Static content |
+| Use case | HTML depends on the request and is needed before JS runs | Same HTML for everyone |
 
 ## Related Terminologies
 
@@ -136,9 +139,12 @@ hydrateRoot(
 ## Quality Gates
 
 - [ ] Data fetched in server-side function
-- [ ] No browser APIs in server code
-- [ ] State serialized for hydration
-- [ ] Hydration mismatch handled
+- [ ] No browser APIs, clock or random values in a component body or at module top level
+- [ ] A test in the `node` environment renders `<App />` twice and gets the same string
+- [ ] `curl` output contains the page's main text
+- [ ] State serialized for hydration, with `<` escaped
+- [ ] No store or per-user value in a module variable
+- [ ] No hydration warning in development
 - [ ] Appropriate use case (not over-using SSR)
 
 **Source**: `/docs/server/ssr.md`

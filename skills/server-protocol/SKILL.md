@@ -1,7 +1,7 @@
 ---
 name: server-protocol
-description: HTTPS/TLS protocol guidance — mandatory HTTPS, HSTS headers, cert management (Let's Encrypt, mkcert for dev), security headers (CSP, X-Frame-Options), and HTTP→HTTPS redirects. Use when hardening a deployment, fixing mixed-content warnings, or setting up trusted local-dev certificates.
-when_to_use: Setting up HTTPS in production or local dev (mkcert, Vite https); configuring HSTS and security headers; choosing a cert type (DV/OV/EV) or automating renewal; eliminating mixed-content warnings.
+description: Protocol guidance — choosing HTTP, Server-Sent Events or WebSocket, what methods and `Cache-Control` promise, mandatory HTTPS, HSTS, security headers (CSP, `frame-ancestors`), and certificates (Let's Encrypt, mkcert for dev). Use when adding live updates, fixing stale data after a reload, hardening a deployment, or setting up trusted local-dev certificates.
+when_to_use: Picking a transport for live data; setting cache headers for HTML, hashed files and user data; setting up HTTPS in production or local dev (mkcert, Vite https); configuring HSTS and security headers; choosing a cert type (DV/OV/EV) or automating renewal; eliminating mixed-content warnings.
 paths:
   - "**/server/**/*.{js,ts}"
   - "**/*ssl*.{js,ts}"
@@ -20,14 +20,18 @@ Protocols define communication rules between clients and servers. HTTPS (HTTP + 
 
 2. **TLS Encrypts Everything**: All data encrypted in transit. Man-in-the-middle attacks prevented. Server identity verified via certificate.
 
-3. **Certificate Management**: Use Let's Encrypt for free DV certificates. Auto-renew before 90-day expiration.
+3. **Certificate Management**: Use Let's Encrypt for free DV certificates. Automate renewal: the 90-day lifetime drops to 45 days by 2028.
+
+4. **Transport Follows the Data**: Request and answer: HTTP. Only the server speaks: `EventSource`. Both sides talk, often: WebSocket, with reconnect and catch-up.
+
+5. **Methods and Headers Are Behaviour**: GET never changes data. Hashed files get `max-age=31536000, immutable`, HTML `no-cache`, user data `private, no-cache`.
 
 ## Best Practices
 
 ✅ **DO**:
-- Use HTTPS everywhere (production AND development)
+- Use HTTPS in production, and in development when testing from another device (`localhost` already counts as secure)
 - Redirect HTTP to HTTPS (301 redirect)
-- Use HSTS headers to prevent downgrade attacks
+- Use HSTS headers to prevent downgrade attacks, raising `max-age` in steps
 - Set up auto-renewal for certificates
 - Use secure cipher suites (TLS 1.2+)
 
@@ -37,6 +41,7 @@ Protocols define communication rules between clients and servers. HTTPS (HTTP + 
 - Use self-signed certs in production
 - Mix HTTP and HTTPS content (mixed content)
 - Forget to update certificate on domain changes
+- Send HSTS `preload` or `'unsafe-inline'` in `script-src` by default
 
 ## Code Patterns
 
@@ -44,6 +49,7 @@ Protocols define communication rules between clients and servers. HTTPS (HTTP + 
 
 ```javascript
 // Force HTTPS in production
+app.set('trust proxy', 1); // behind one TLS-terminating proxy, or this redirects forever
 app.use((req, res, next) => {
   if (process.env.NODE_ENV === 'production' && !req.secure) {
     return res.redirect(301, `https://${req.headers.host}${req.url}`);
@@ -59,7 +65,7 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   res.setHeader(
     'Strict-Transport-Security',
-    'max-age=31536000; includeSubDomains; preload'
+    'max-age=31536000; includeSubDomains' // only if every subdomain serves HTTPS
   );
   next();
 });
@@ -68,8 +74,7 @@ app.use((req, res, next) => {
 const helmet = require('helmet');
 app.use(helmet.hsts({
   maxAge: 31536000,
-  includeSubDomains: true,
-  preload: true
+  includeSubDomains: true
 }));
 ```
 
@@ -81,7 +86,7 @@ brew install mkcert  # macOS
 mkcert -install
 
 # Create local certificate
-mkcert localhost 127.0.0.1
+mkcert -cert-file localhost.pem -key-file localhost-key.pem localhost 192.168.1.20  # your network address
 
 # Use in Node.js
 const https = require('https');
@@ -120,12 +125,9 @@ app.use((req, res, next) => {
   // Prevent MIME sniffing
   res.setHeader('X-Content-Type-Options', 'nosniff');
   
-  // XSS protection
-  res.setHeader('X-XSS-Protection', '1; mode=block');
-  
   // Content Security Policy
   res.setHeader('Content-Security-Policy', 
-    "default-src 'self'; script-src 'self' 'unsafe-inline'");
+    "default-src 'self'; frame-ancestors 'none'");
   
   next();
 });
@@ -136,8 +138,8 @@ app.use((req, res, next) => {
 | Type | Validation | Use Case | Cost |
 |------|------------|----------|------|
 | DV (Domain) | Domain ownership | Most sites | Free (Let's Encrypt) |
-| OV (Organization) | Business verification | E-commerce | $50-200/yr |
-| EV (Extended) | Legal entity check | Banks | $200-500/yr |
+| OV (Organization) | Business verification | When a contract asks for it | Paid |
+| EV (Extended) | Legal entity check | When a contract asks for it | Paid |
 
 ## Related Terminologies
 
@@ -153,6 +155,8 @@ app.use((req, res, next) => {
 - [ ] HSTS header set
 - [ ] Certificate auto-renewal
 - [ ] No mixed content
-- [ ] Security headers configured
+- [ ] Security headers configured, no `'unsafe-inline'` in `script-src`
+- [ ] `curl -sI` shows `no-cache` on the HTML and `immutable` on a hashed file
+- [ ] A dropped live connection reconnects and catches up without a reload
 
 **Source**: `/docs/server/protocol.md`

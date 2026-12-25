@@ -2,43 +2,80 @@
 title: Template
 layout: doc
 slug: template
+reviewed: 2026-12-24
 ---
 # Template
 
-> - Page-level layout shell that arranges atoms, molecules, and organisms into a recognisable page skeleton
-> - Defines structure and slot composition without baking in real content or page-specific data
-> - One template fans out into many pages by accepting children, props, or slots
-
-## Glossary
-
-> - **Template** — the layout shell (header slot, content slot, sidebar slot, footer slot) shared by a family of pages.
-> - **Page** — a template populated with concrete data and behaviour for a specific route.
-> - **Slot / children** — the named hole(s) in the template into which pages inject their organisms and content.
-
-## Detailed Description
-
-A template in the context of Atomic Design is a higher-level component that defines the overall structure of a page or section without being tied to specific content. Templates assemble organisms into page layouts, showing where each piece goes and how they relate spatially, but using placeholder content or props to demonstrate structure rather than final data.
-
-The key distinction between templates and pages is **content specificity**. A template says "put a hero section here, navigation here, product grid here" — it's the structural skeleton. A page fills that skeleton with actual data: "Hero shows iPhone 15, navigation has these 5 links, product grid shows electronics category." The same template can generate hundreds of pages by passing different content.
-
-In the Universal Frontend Architecture, templates bridge the gap between reusable organisms and specific pages. They define **layout patterns** that repeat across your application: product pages all share `ProductTemplate` structure, blog posts all share `BlogPostTemplate`, user profiles all share `ProfileTemplate`. This consistency creates familiar navigation patterns and reduces cognitive load for users.
-
-From a responsive design perspective, templates own **breakpoint-specific layouts**. A two-column desktop template might collapse to single-column on mobile, with organisms reordering based on priority. The template orchestrates this transformation while the organisms it composes remain unchanged — that separation of concerns is what makes Atomic Design powerful, and it's also what keeps Cumulative Layout Shift (CLS) under control: the template reserves the right amount of space at every viewport so content doesn't jump when it lands.
-
-Templates also establish **content hierarchies and relationships**. A `BlogPostTemplate` might define: header at top, article in main column, sidebar with related articles, comment section at bottom, footer at end. This structure guides users through content in intended order while remaining flexible across different articles.
+> - A page's regions and their order, with nothing in them yet
+> - The one component that knows which part of the page is `main`
+> - Describe it to an agent by its regions, never by its finished screen
 
 ## Key Insight
 
-Templates are the IKEA shelf; pages fill it with books. The shelf decides how many shelves there are, how wide each one is, and how the whole thing handles a small living room versus a big one. The books — your real data, your routes, your business state — slot in afterwards. Get the shelf right once and every page that uses it inherits a consistent layout for free.
+A template is a layout component that fixes a page's regions and their order, and leaves each region empty for the page to fill. It answers three questions once: which regions exist, how wide they are, and what happens to them on a narrow screen. A [page](../server/page.html) answers the fourth, which is what goes in them.
 
-## Basic Example
+A good template is almost empty, and that makes it awkward to delegate. You ask for a screen, so an agent gives you a screen, with the heading, the cards and the menu links typed into the layout. Ask for named regions instead and you get something the next page can use.
 
-The four `chota-*` templates ship the exact same `Layout` shell — a single container element that accepts a `children` / `<slot>` projection. It owns the page-level container width, padding, and any responsive layout decisions, and it knows nothing about what gets rendered inside it. Compare how each framework expresses the same idea.
+## Detailed Description
+
+### Where the boundary sits
+
+A template lives in `src/ui/templates/<Name>/`. Each project in the repository's own `templates/` folder has exactly one, called `Layout`. (This page calls those projects starters, to keep the two meanings apart.) In the React starters `Layout` is eleven lines long and imports a single file, its own stylesheet.
+
+A page imports a template, and nothing below it does. Three neighbours are easy to confuse with it:
+
+- The [page](../server/page.html) picks the template and puts a [container](../server/container.html) in each region.
+- The [app shell](../server/app-shell.html) goes around it: providers, error boundary, whatever must paint before data arrives.
+- A [skeleton](skeleton.html) stands in for the content of a region while it loads. The region itself does not move.
+
+### Regions, not data
+
+A template's props are places: `children`, `header`, `sidebar`. When a prop is called `product` or `user`, you are writing an [organism](organism.html).
+
+In Brad Frost's book, a homepage template already names the organisms it holds. The starters here stop one step earlier, for a practical reason. The header needs a brand name and a theme from the store. If `Layout` imported `SiteHeader`, it would have to accept `headerData` and `events` only to pass them on. With an open region, the page places `SiteHeaderContainer` there and `Layout` never learns that a theme exists.
+
+Region names are the contract, and a wrong one fails quietly. React ignores an unknown prop, Vue drops an unknown slot, and a custom element does not draw a child whose `slot` matches nothing. Type the regions where the framework lets you, so that a compiler objects.
+
+### Landmarks and reading order
+
+No other component can tell which part of the page is the main one, so `<main>` belongs in the template. `SiteHeader` brings its own `<header>`, and the template has to place that outside `<main>`. Inside it, the browser stops exposing the header as the page banner.
+
+The starters show how easily this is missed. `stencil-wc-saga` gets both landmarks from Ionic's `ion-header` and `ion-content`. `chota-wc-saga` puts `<main>` around the whole view, header included. The React, Vue and Angular starters draw a plain `div` and have no `<main>` at all. No test complains, because the `Layout` tests never check for landmarks.
+
+Write the regions in reading order. Tab follows the source, so a sidebar pulled to the front with CSS `order` is seen first and focused last.
+
+### How many templates
+
+One per page shape. A product page and an article with the same regions share a template, whatever they contain. A page that needs a region the others never have, or a different width, is a second shape and gets its own file.
+
+Name the file after the shape. `SidebarLayout` can serve any page. `HomePageTemplate` reads like a mistake the first time the about page renders it.
+
+Page width, gutters and page-level [breakpoints](rwd.html) belong to the shape too. In the Chota starters, the `370px` in `Layout` is the only `max-width` in their own stylesheets.
+
+### Rendered by the page or by the router
+
+In the starters, the page renders `Layout` itself (in Vue, `App.vue` plays that part). That is the simplest arrangement, and with one route it costs nothing. With several routes you have a choice:
+
+- **Each page renders its own.** Moving between pages mounts a new layout, so an open sidebar closes and its scroll position is lost.
+- **The router holds it**, as a layout route in React Router or `layout.tsx` in Next.js. It stays mounted and keeps its state. It also does not run again on navigation, which is why Next.js warns against [auth checks in layouts](https://nextjs.org/docs/app/guides/authentication#layouts-and-auth-checks).
+
+Next.js also has a `template.tsx` file, and it means something else: a wrapper that remounts when its route segment changes. In a Next.js repository, say which of the two you want.
+
+### Two requests that go wrong
+
+"Build the settings page with a sidebar" names a screen and no regions. An agent either writes the grid straight into `SettingsPage`, or creates a `SettingsTemplate` with the user's plan and five menu links inside. Both look finished. The cost appears when the billing page needs the same shape and there is nothing to reuse.
+
+"Make this page wider" is worse. The agent searches for the width, finds `370px` in `Layout`, and changes it. The page you asked about now looks right, so the change is easy to approve, and every other page has changed with it.
+
+## Code Examples
+
+### Basic Example: Layout across frameworks
+
+One region, one width. This is the whole component in each framework.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
-<p>React</p>
-{% raw %}
+React
 ```jsx
 // templates/chota-react-rtk/src/ui/templates/Layout/Layout.component.jsx
 import "./Layout.style.css";
@@ -51,12 +88,35 @@ export default function Layout({ children }) {
   );
 }
 ```
-{% endraw %}
 
-<p>Vue</p>
-{% raw %}
+Angular
+```ts
+// templates/chota-angular-ngrx/src/ui/templates/Layout/Layout.component.ts
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-layout',
+  standalone: true,
+  templateUrl: './Layout.component.html',
+  styleUrls: ['./Layout.style.css'],
+})
+export default class LayoutComponent {
+}
+```
+
+```html
+<!-- templates/chota-angular-ngrx/src/ui/templates/Layout/Layout.component.html -->
+<div
+  class="container layout"
+>
+  <ng-content></ng-content>
+</div>
+```
+
+Vue
 ```vue
 <!-- templates/chota-vue-pinia/src/ui/templates/Layout/Layout.component.vue -->
+<!-- istanbul ignore next -->
 <template>
   <div class="container layout">
     <slot />
@@ -65,14 +125,13 @@ export default function Layout({ children }) {
 
 <style scoped src="./Layout.style.css"></style>
 ```
-{% endraw %}
 
-<p>Web Components</p>
-{% raw %}
+Web Components
 ```js
 // templates/chota-wc-saga/src/ui/templates/Layout/Layout.component.js
 import { html } from "lit";
 import useComputedStyles from "../../../utils/theme/hooks/useComputedStyles";
+
 import style from "./Layout.style.js";
 
 export default function Layout() {
@@ -84,267 +143,296 @@ export default function Layout() {
   `;
 }
 ```
-{% endraw %}
 
 {::nomarkdown}</div>{:/}
 
-A few things worth comparing across the tabs:
+Look for what is absent: no store, no text, no organism. The stylesheet holds one rule, `.layout.container { max-width: 370px; }`. The doubled class matters, because Chota already sets a `max-width` on `.container` and two classes win whatever the load order.
 
-- **Slot projection.** React uses `{children}`, Vue uses `<slot />`, the Lit-based WC uses `<slot></slot>` — three spellings of the same idea.
-- **No data, no state.** None of the three imports a store, fetches anything, or knows about a specific route. The `Layout` template is purely structural; pages plug data in by composing it.
-- **Styling is layout-only.** Every template co-locates `Layout.style.css` next to the component and limits it to container width, padding, and page-level grid concerns — the things that have to be decided *once*, at the layout shell, to keep the whole app consistent.
+When you copy it, add a `header` region and a `<main>`. Mistake 3 below shows why it takes both.
 
-## Practical Example
+### Practical Example: a region with a name
 
-A larger template that defines a header / main / footer page skeleton, plus a `HomePage` composing it. The template stays prop-driven so the same shell powers a marketing page today and a dashboard tomorrow.
+The Stencil starter keeps its header still while the content scrolls, so one hole is not enough.
+
+```tsx
+// templates/stencil-wc-saga/src/ui/templates/Layout/Layout.component.tsx
+// ... imports
+@Component({
+  tag: 'app-layout',
+  styleUrl: 'Layout.style.css',
+  shadow: true,
+})
+export class AppLayout {
+  render() {
+    return (
+      <ion-app>
+        <div class="ion-page">
+          <slot name="header"></slot>
+          <ion-content>
+            <div class="container">
+              <slot></slot>
+            </div>
+          </ion-content>
+        </div>
+      </ion-app>
+    );
+  }
+}
+```
+
+```tsx
+// templates/stencil-wc-saga/src/pages/todo-page.tsx
+// ... imports
+@Component({ tag: 'todo-page' })
+export class TodoPage {
+  render() {
+    return (
+      <app-layout>
+        <config-container></config-container>
+        <site-header-container slot="header"></site-header-container>
+        <todo-list-container></todo-list-container>
+        <todo-filters-container></todo-filters-container>
+      </app-layout>
+    );
+  }
+}
+```
+
+`ion-content` carries `role="main"`, and the header region sits outside it. `slot="header"` works because the container is a direct child of `app-layout`. Wrap it in a `div` and the header lands in the scrolling content.
+
+### Advanced Example: a second page shape
+
+A board page needs its filters beside the list. That is a new region and a new width, so it is a new template. `Layout` is not touched.
 
 ```jsx
-// HomePageTemplate.jsx
+// SidebarLayout.component.jsx, a new template
+import "./SidebarLayout.style.css";
 
-import Header from "../../organisms/Header/Header.component";
-import Footer from "../../organisms/Footer/Footer.component";
-
-export default function HomePageTemplate({ children, sidebar }) {
+export default function SidebarLayout({ header, sidebar, children }) {
   return (
-    <div className="page">
-      <Header />
-      <div className="page__body">
-        <main className="page__main">{children}</main>
-        {sidebar ? <aside className="page__sidebar">{sidebar}</aside> : null}
+    <div className="sidebar-layout">
+      {header}
+      <div className="sidebar-layout__body">
+        <main>{children}</main>
+        <aside>{sidebar}</aside>
       </div>
-      <Footer />
     </div>
   );
 }
 ```
 
-Notice that `HomePageTemplate` accepts both a `children` slot and a named `sidebar` slot — pages decide what to inject without the template knowing anything about it. A page using it looks like this:
+```css
+/* SidebarLayout.style.css */
+.sidebar-layout {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 1.6rem;
+}
+
+@media (min-width: 48em) {
+  .sidebar-layout__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 2.4rem;
+  }
+}
+```
 
 ```jsx
-// HomePage.jsx
-
-import HomePageTemplate from "../ui/templates/HomePageTemplate/HomePageTemplate.component";
-import TodoList from "../ui/organisms/TodoList/TodoList.component";
-import RelatedLinks from "../ui/molecules/RelatedLinks/RelatedLinks.component";
-
-export default function HomePage({ todoData, events }) {
+// BoardPage.jsx: the page fills the regions
+export default function BoardPage() {
   return (
-    <HomePageTemplate sidebar={<RelatedLinks />}>
-      <h1>Welcome</h1>
-      <TodoList todoData={todoData} events={events} />
-    </HomePageTemplate>
+    <SidebarLayout
+      header={<SiteHeaderContainer />}
+      sidebar={<TodoFiltersContainer />}
+    >
+      <TodoListContainer />
+    </SidebarLayout>
   );
 }
 ```
 
-And the application root just mounts the page:
+On a phone the source order applies: header, list, filters. No rule is needed for it.
 
-```jsx
-// App.jsx
+## Context Engineering
 
-import HomePage from "./pages/HomePage";
+The missing context here is a list of regions. It is a few lines long, it is not in the repository, and a picture of the finished screen does not replace it.
 
-export default function App() {
-  return <HomePage />;
-}
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| The regions, written out: name, element, required or optional, place on a narrow screen | This is the specification. Everything else is typing |
+| `src/ui/templates/Layout/` | Shows how little a template contains |
+| `src/pages/index.jsx` | Shows that a page fills regions with containers |
+| Output of `grep -rn "templates/Layout" src` | The pages that change if `Layout` does |
+| [`ui-template`](/skills/ui-template/SKILL.md) skill | The boundary, loaded when a file under `ui/templates/` is open |
+
+**Leave out** the mock-up with real copy in it, the organisms' source and the API types. All three describe content, and content is what must stay out of the file. If you want to give it a picture, use a wireframe of labelled boxes.
+
+### A rule worth writing down
+
+```markdown
+## Templates (src/ui/templates)
+- "Template" means a component in this folder, not Next.js template.tsx.
+- Props are regions: children, header, sidebar. No data, no text, no flags.
+- Never import from state/, containers/, pages/ or organisms/.
+- Render the page's only <main>. The header region sits outside it.
+- Write regions in reading order. Never move them with CSS order.
+- Page width, gutters and page-level @media live here, not in pages.
+- New regions or a new width: add a template named after its shape.
+- Before editing a template, list the pages that import it.
 ```
 
-This is where the template/page split pays off — `HomePageTemplate` is reused unchanged on the about page, the settings page, and any future logged-in dashboard, because every routing-and-data concern lives in the page above it.
+### How to check the result
+
+- **Imports.** In `chota-react-rtk` this prints one line, `import "./Layout.style.css";`. A second line needs a reason:
+
+  ```bash
+  grep -rhE "^import" src/ui/templates --include='*.component.jsx'
+  ```
+
+- **One owner for width.** `grep -rnE "max-width|@media" src --include='*.css'` also prints one line there, from `Layout.style.css`. A page's stylesheet in that list means the page has started its own layout.
+- **Regions.** Put a plain `<p>` in each region and assert where it lands. `Layout.test.tsx` in `stencil-wc-saga` does this, and `npx vitest run src/ui/templates/Layout` passes there with 1 test.
+- **One main.** On the running page, Lighthouse must report "Document has a main landmark". Do not rely on Storybook for this one. Its accessibility panel runs axe inside the story's `<body>`, and axe skips the main-landmark rule unless it gets the whole document.
 
 ## Common Mistakes
 
-### 1. Putting Business State Inside the Template
-**Mistake:** Subscribing to a store or fetching data inside the layout shell.
+### 1. Passing data where a region belongs
+**Mistake:** The template accepts the page's data and draws the organisms itself.
 
 ```jsx
-// BAD: template owns the data
-import { useSelector } from "react-redux";
-import { fetchTodos } from "../state/todo.action";
-
-export default function HomePageTemplate() {
-  const todos = useSelector((s) => s.todo.todoItems);
-  useEffect(() => { fetchTodos(); }, []);
+// ❌ BAD: the layout knows what a user and a plan are
+export default function SettingsTemplate({ user, plan, onLogout }) {
   return (
-    <div className="page">
-      <Header />
-      <main>{todos.map(/* ... */)}</main>
-      <Footer />
-    </div>
-  );
-}
-```
-
-```jsx
-// GOOD: template is pure structure, page wires the data
-export default function HomePageTemplate({ children }) {
-  return (
-    <div className="page">
-      <Header />
-      <main>{children}</main>
-      <Footer />
-    </div>
-  );
-}
-```
-
-**Why it matters:** Once a template imports the store, every page that uses it inherits that store coupling — you can't reuse the layout in Storybook, in a marketing page, or in a different app. Templates that only accept slots stay framework-portable and trivially testable.
-
-### 2. Baking Specific Page Content Into the Template
-**Mistake:** Hardcoding the `<h1>`, hero text, or the exact list of organisms that the homepage needs into the layout itself.
-
-```jsx
-// BAD: shell knows about the homepage
-export default function HomePageTemplate() {
-  return (
-    <div className="page">
-      <Header />
+    <div className="settings">
+      <SiteHeader userName={user.name} onLogout={onLogout} />
       <main>
-        <h1>Welcome to Acme</h1>
-        <TodoList />
+        <h1>Settings</h1>
+        <PlanCard plan={plan} />
       </main>
-      <Footer />
     </div>
   );
 }
 ```
 
 ```jsx
-// GOOD: shell exposes slots, page decides what fills them
-export default function HomePageTemplate({ children, sidebar }) {
-  return (
-    <div className="page">
-      <Header />
-      <div className="page__body">
-        <main>{children}</main>
-        {sidebar ? <aside>{sidebar}</aside> : null}
-      </div>
-      <Footer />
-    </div>
-  );
-}
-```
-
-**Why it matters:** A shell that hardcodes the homepage's `<h1>` *is* the homepage — you've collapsed the template/page boundary. Slots keep the same template usable across routes that have nothing in common except their layout.
-
-### 3. Mixing Template-Level and Page-Level Responsive Concerns
-**Mistake:** Letting individual pages override container width, gutters, or breakpoint behaviour.
-
-```css
-/* BAD: each page redefines the shell's grid */
-.home-page main { max-width: 1200px; padding: 0 16px; }
-.about-page main { max-width: 960px;  padding: 0 24px; }
-.settings-page main { max-width: 1200px; padding: 0 8px;  }
-```
-
-```css
-/* GOOD: the template owns container, pages stay layout-agnostic */
-.layout {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--space-md);
-}
-@media (max-width: 768px) {
-  .layout { padding: 0 var(--space-sm); }
-}
-```
-
-**Why it matters:** Page-level layout overrides cause CLS at every navigation and let inconsistencies leak in. The template's job is to decide container width, gutters, and how the body collapses on small screens — *once* — so every page gets it for free.
-
-### 4. Duplicating the Layout Shell Across Pages
-**Mistake:** Each page repeats `<Header /> ... <Footer />` instead of composing them via the template.
-
-```jsx
-// BAD: shell duplicated in every page
-export default function AboutPage() {
-  return (
-    <div className="page">
-      <Header />
-      <main><AboutContent /></main>
-      <Footer />
-    </div>
-  );
-}
-
+// ✅ GOOD: the page decides, the template only places
 export default function SettingsPage() {
   return (
-    <div className="page">
-      <Header />
-      <main><SettingsForm /></main>
-      <Footer />
+    <SidebarLayout
+      header={<SiteHeaderContainer />}
+      sidebar={<SettingsMenuContainer />}
+    >
+      <PlanContainer />
+    </SidebarLayout>
+  );
+}
+```
+
+**Why it matters:** The first version can only ever be the settings page. Each new field on `user` or `plan` also becomes a reason to edit a layout, and its story needs fixtures where a few paragraphs would do.
+
+### 2. Changing the shared layout to fix one page
+**Mistake:** The task names one page, and the edit lands in the file every page uses.
+
+```css
+/* ❌ BAD: "make the board wider" */
+.layout.container {
+  max-width: 960px; /* was 370px */
+}
+```
+
+```jsx
+// ✅ GOOD: the board gets the shape it needs, Layout keeps its width
+<SidebarLayout header={<SiteHeaderContainer />} sidebar={<TodoFiltersContainer />}>
+  <TodoListContainer />
+</SidebarLayout>
+```
+
+**Why it matters:** One changed line in a small stylesheet looks harmless in review, and nobody opens the other pages. Overriding the width from the page's own CSS avoids that problem and creates another: the page's shape is now defined in two files.
+
+### 3. Wrapping everything in main
+**Mistake:** Adding the missing landmark in the quickest place, around the whole layout.
+
+```jsx
+// ❌ BAD: the site header is now part of the main content
+export default function Layout({ children }) {
+  return <main className="container layout">{children}</main>;
+}
+```
+
+```jsx
+// ✅ GOOD: two regions, and only one of them is main
+export default function Layout({ header, children }) {
+  return (
+    <div className="container layout">
+      {header}
+      <main>{children}</main>
     </div>
   );
 }
 ```
 
-```jsx
-// GOOD: pages compose the template
-export default function AboutPage() {
-  return (
-    <HomePageTemplate>
-      <AboutContent />
-    </HomePageTemplate>
-  );
-}
+**Why it matters:** An audit accepts the bad version, because the document does have a `<main>`. A screen reader user who jumps to it lands on the site header, which they were trying to skip. The opposite slip is a page that adds its own `<main>` inside the template's, which leaves two.
 
-export default function SettingsPage() {
-  return (
-    <HomePageTemplate>
-      <SettingsForm />
-    </HomePageTemplate>
-  );
-}
+### 4. One layout with a flag for every page
+**Mistake:** Each new page adds a switch to `Layout`.
+
+```jsx
+// ❌ BAD: which of these combinations has anyone looked at?
+<Layout wide hideHeader centred noPadding>
+  <CheckoutContainer />
+</Layout>
 ```
 
-**Why it matters:** Duplicated shell markup drifts. Adding a banner, swapping the header, or changing the container width then becomes a multi-file refactor instead of a one-line change in the template.
+```jsx
+// ✅ GOOD: a shape with a name
+<FocusLayout>
+  <CheckoutContainer />
+</FocusLayout>
+```
+
+**Why it matters:** Four flags describe sixteen layouts, and nobody designed most of them. Each new flag doubles the screens to look at, at every width. Two short templates are easier to check than one that branches.
 
 ## Quick Quiz
 
-{% include quiz.html
-  id="template-1"
-  question="What is the key distinction between a template and a page in Atomic Design?"
-  options="A: Templates are server-rendered and pages are client-rendered;;B: Templates define structure and slot composition without specific content; pages fill that structure with concrete data and behaviour;;C: Templates are written in TypeScript while pages are written in JavaScript;;D: There is no distinction — they're synonyms"
-  correct="B"
-  explanation="A template is the reusable layout shell (header / main / sidebar / footer slots). A page is a template populated with concrete data, organisms, and route-specific behaviour. The same template powers many pages."
-%}
+{% include quiz.html id="template-1"
+   question="A product page and a blog article both have a header, a wide main column and a right sidebar. Only the content differs. How many templates do you need?"
+   options="A|One;;B|Two, because a product and an article are different content types;;C|None, because each page can write its own grid"
+   correct="A"
+   explanation="Regions decide the number of templates, and these pages have the same ones. A second file with the same shape would drift from the first." %}
 
-{% include quiz.html
-  id="template-2"
-  question="Should a template subscribe to the store or fetch data on mount?"
-  options="A: Yes — that way pages don't have to;;B: Only if the data is small;;C: No — templates should accept children/slots/props and stay store-agnostic so a single shell works across many pages and in Storybook;;D: Only on the first render"
-  correct="C"
-  explanation="Once a template imports a store it can no longer be reused outside that app. Containers feed pages, pages feed templates via slots — the template itself stays purely structural."
-%}
+{% include quiz.html id="template-2"
+   question="You ask an agent to make the board page wider. The diff changes <code>max-width</code> in <code>Layout.style.css</code>. What do you do?"
+   options="A|Approve it, because the board now looks right;;B|Move the new width into the board page's stylesheet;;C|Ask for a second template with the wider shape;;D|Add a <code>wide</code> flag to <code>Layout</code>"
+   correct="C"
+   explanation="The edit resizes every page that uses Layout. A different width is a different shape, so it gets its own template. An override in the page would split the shape across two files, and a flag starts a pile." %}
 
-{% include quiz.html
-  id="template-3"
-  question="A homepage and an about page need exactly the same header / sidebar / footer layout. What's the right move?"
-  options="A: Copy the layout JSX into both pages and tweak as needed;;B: Build one Layout/HomePageTemplate that exposes slots, and have each page compose it with different children;;C: Put header and footer into the router;;D: Inline a layout component into each route file"
-  correct="B"
-  explanation="Composition via slots is the whole point of the template layer. One shell, many pages. Duplicating the shell turns every layout tweak into a multi-file refactor."
-%}
+{% include quiz.html id="template-3"
+   question="Which input helps an agent most when it writes a new template?"
+   options="A|A mock-up of the finished screen with real headings and cards;;B|A list of regions with their elements and their order on a narrow screen;;C|The source of every organism that the page will show;;D|The response type of the page's API"
+   correct="B"
+   explanation="A template is its regions, so the list is the specification. The other three all show content, which is what the agent would then write into the layout." %}
 
-{% include quiz.html
-  id="template-4"
-  question="Where should responsive layout decisions (container width, gutters, single-column collapse on mobile) live?"
-  options="A: In each page's CSS;;B: In the molecules — they're closest to the breakpoints;;C: In the template — it owns container width and breakpoint behaviour once, so every page that uses it inherits a consistent layout and avoids CLS at navigation;;D: In a global stylesheet only"
-  correct="C"
-  explanation="Page-level overrides cause inconsistency and layout shift. The template is the single source of truth for the layout shell at every viewport."
-%}
+{% include quiz.html id="template-4"
+   question="Storybook's accessibility panel is clean for <code>Layout</code>, yet the app has no main landmark. Why?"
+   options="A|The panel tests colour contrast and nothing else;;B|A <code>div</code> with a class of <code>layout</code> counts as a landmark;;C|The story passes no header, so there is nothing to mark;;D|The panel checks inside the story, and the rule needs a whole document"
+   correct="D"
+   explanation="axe skips that rule unless it is given the whole document, so a story never fails it. Check the running page with Lighthouse, or count its main elements." %}
 
-{% include quiz.html
-  id="template-5"
-  question="How does a template avoid being coupled to one specific page's content?"
-  options="A: It accepts children / named slots / props for the regions that vary, and renders only the structural shell itself;;B: It hardcodes the homepage and other pages copy it;;C: It uses dynamic imports;;D: It avoids JSX entirely"
-  correct="A"
-  explanation="React's children, Vue's <slot />, and Lit's <slot></slot> are three spellings of the same idea: the template defines holes, the page fills them. That decoupling is what lets the template be reused."
-%}
+{% include quiz.html id="template-5"
+   question="The site header shows a theme that lives in the store. How should <code>Layout</code> get it?"
+   options="A|It does not. The page places a header container in the header region;;B|It selects the theme from the store and passes it to the header it renders;;C|The page passes <code>headerData</code> to <code>Layout</code>, which hands it to the header"
+   correct="A"
+   explanation="Layout offers a place and never learns what is in it. Selecting the theme ties the layout to the store. Passing the data through makes the layout change whenever the header does." %}
 
 ## References
 
-- [Templates — Atomic Design (Brad Frost)](https://atomicdesign.bradfrost.com/chapter-2/#templates) — original definition of the template layer and how it relates to pages.
-- [Atomic Design overview](atomic-design.html) — where templates sit relative to atoms, molecules, organisms, and pages.
-- [Organism](organism.html) — the layer templates compose; organisms slot into the regions a template defines.
-- [Skeleton](skeleton.html) — the loading-state placeholder that mirrors the template's shape to prevent layout shift while data is in flight.
-- [Container](../server/container.html) — the wrapper that subscribes to state and feeds pages, keeping the template itself store-agnostic.
-- [Cumulative Layout Shift (web.dev)](https://web.dev/articles/cls) — why owning responsive layout at the template level matters for Core Web Vitals.
-- [Component-Driven User Interfaces](https://www.componentdriven.org/) — the bottom-up workflow that treats templates as the reuse boundary between organisms and pages.
+- [Atomic Design, chapter 2: Templates](https://atomicdesign.bradfrost.com/chapter-2/#templates), Brad Frost
+- [Landmark Regions](https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/), ARIA Authoring Practices Guide, W3C
+- [template.js](https://nextjs.org/docs/app/api-reference/file-conventions/template), Next.js documentation, updated March 2026: how it differs from `layout.js`, and when each one remounts
+- [PageLayout: a composable app layout](https://developer.dynatrace.com/blog/pagelayout-component/), Dynatrace, July 2026: a design system replaces its page component so that the layout frame and the routed content can fill different slots
+- [PageLayout accessibility](https://primer.style/product/components/page-layout/accessibility), Primer, GitHub's design system: the landmark and order tests they list for a layout
+- [Use CSS reading-flow for logical sequential focus navigation](https://developer.chrome.com/blog/reading-flow), Chrome for Developers, May 2025: what happens when visual order and source order differ
+- [Page](../server/page.html): what goes in the regions
+- [Atomic Design](atomic-design.html): how to decide a component's level

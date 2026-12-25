@@ -70,7 +70,7 @@ input's reference changes:
 import { createSelector } from "reselect";
 
 export const selectVisibleTodos = createSelector(
-  [selectItems, (state) => state.filter],     // inputs
+  [(state) => state.todos.items, (state) => state.filter],     // inputs: plain lookups
   (items, filter) => items.filter((t) => t.status === filter)  // recomputed only on change
 );
 ```

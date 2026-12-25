@@ -2,47 +2,104 @@
 title: Store
 layout: doc
 slug: store
+reviewed: 2026-12-24
 ---
 
 # Store
 
-> - Centralized state container as single source of truth
-> - Eliminates prop drilling with global access
-> - Predictable data flow that scales to enterprise systems
+> - One state tree, one way to read it, one way to change it
+> - The setup is written once: a feature adds a slice, never a second store
+> - The tree's keys and field names are the schema an agent codes against
 
 ## Key Insight
 
-A store is your application's single source of truth—a centralized state container that every component can access without prop drilling, ensuring consistent data across your entire application. By consolidating state in one predictable location with clear rules for updates, stores transform chaotic component communication into elegant, debuggable data flow that scales from small apps to enterprise systems.
+A store is the single place that holds an application's shared state, with one way to read it and one way to change it. Its setup is a few lines, written once. What grows afterwards is the state tree, with one key per domain. Each of those is called a slice.
+
+Every selector, reducer and container is written against that tree, so treat it as the schema of your application. With the tree in view, an agent adds a feature by adding a slice. Without it, the agent writes a second store that works on its own and that no other screen can read.
 
 ## Detailed Description
 
-A store in frontend state management is a centralized location where an application's state is stored and managed. It serves as a single source of truth for the application's data, typically implemented as a plain JavaScript object held behind an opinionated API. The store holds the properties that represent shared aspects of the application's state — the signed-in user, cart contents, feature flags, in-flight request status, data fetched from APIs.
+A store holds what several parts of the interface need at once. In the Elegant templates that is the todo list, the visibility filter and the configuration with the theme. Which state belongs there, and which stays in a component, is the subject of [State](state.html). This page is about the shape of the tree and how it is wired.
 
-The store pattern emerged from the complexity of managing shared state in large applications. Without a store, components pass data through props (prop drilling), creating tight coupling and making state changes difficult to track. With a store, any component can access or update state through a well-defined interface, regardless of its position in the component hierarchy. This architectural shift simplifies data flow and makes applications more maintainable.
+### More than a global object
 
-In the Universal Frontend Architecture, stores follow framework-agnostic patterns inspired by Flux and Redux. The core principles—unidirectional data flow, immutable updates, and pure reducer functions—transcend specific implementations. Whether using Redux, Vuex, Pinia, Zustand, or MobX, these patterns provide consistency and predictability across different tech stacks.
+Four properties separate a store from a variable that everyone imports:
 
-Four characteristics distinguish a store from an arbitrary global object:
+- **Central.** There is one tree, so there is one place to look.
+- **Predictable.** State changes only through dispatched actions or store actions. DevTools can list each change and the state it left behind.
+- **Reachable.** Any container can read it at any depth, without passing values through the parents in between.
+- **Observable.** Subscribers hear about changes, and a hook such as `useSelector` re-renders its component only when the selected part is different.
 
-1. **Centralization** — one well-known location every component reads from, rather than ad-hoc module-level singletons scattered across the codebase.
-2. **Predictability** — updates only happen through a defined surface (dispatched actions, store methods, or store actions in Pinia), so every state transition is traceable.
-3. **Accessibility** — any component, at any depth, can read or update state without prop-drilling through intermediate parents.
-4. **Observability** — subscribers re-render only when the slice they care about changes, enabling efficient reactive UI updates.
+### Where it sits
 
-Together these enable features that bare globals can't: time-travel debugging, action replay, undo/redo, hot-reloadable state, and crash-report payloads with the exact action sequence that triggered the bug. The next section shows how each `chota-*` template wires up its store in the smallest possible amount of code.
+- `src/state/index.js` creates the store. It is finished on the first day.
+- `src/state/rootReducer.js` names the domains.
+- `src/state/<domain>/` holds one domain each: initial state, actions, reducer and [selectors](selectors.html).
+
+Angular creates the store in `app.config.ts`, and Vue in `main.ts`. The domain folders are the same.
+
+In the three React templates built on Redux, one file imports the store: `App.jsx`, which hands it to `<Provider>`. The web component and Zustand templates have no store provider, so their [containers](../server/container.html) import `../state` directly. In none of them does a component under `src/ui` import the store. The typed templates import types from there, and nothing else.
+
+### The shape is the contract
+
+All eight templates have the same three keys at the top: `todo`, `filters` and `config`. Because the tree did not move, the library could. `todo.initial.js` and `filters.selectors.js` hold the same code in all six templates with JavaScript state, whether they run on Redux, Redux Toolkit, Zustand or Pinia.
+
+So the shape deserves the time that people spend on choosing a library:
+
+- **Name a key after its data.** The Redux style guide recommends `{auth, posts, users, ui}` over `{loginScreen, usersList, postsList}`. Screens change, and several of them need the same data.
+- **Repeat the field names.** `todo` has `isLoading` and `error`. A second slice with `loading` and `errorMessage` makes every reader look it up.
+- **Choose list or table.** `todoItems` is an array, which is enough for a list shown in one place. When two slices refer to the same entity, store it once as `{ ids, entities }` and keep only its id elsewhere. [`createEntityAdapter`](https://redux.js.org/toolkit/api/createEntityAdapter) produces that shape.
+- **Keep it plain.** Objects, arrays, strings, numbers, booleans and null. A function, a `Date` or a class instance breaks saving, restoring and time travel.
+
+### One definition, one or more instances
+
+"One store per app" is advice about the browser, where one person uses the page. The templates are browser-only, so the store in `src/state/index.js` can be a plain module variable.
+
+A server renders for many people from the same process, and a test wants a clean start. Both need a function that builds a new store from the same root reducer. The React templates already do this for tests in `TestProvider.jsx`. The definition stays single. Only the instances multiply.
+
+### Choosing the library
+
+- **Redux Toolkit** is the choice for new Redux code. Its `configureStore` also adds development checks: a mutated state throws, and a value that cannot be serialised is logged with its path.
+- **`createStore`** has been marked deprecated since Redux 4.2. It still works and will not be removed. Four of the templates use it, and moving one to `configureStore` is a change of its own.
+- **Zustand** keeps the single tree and drops the provider, action objects and reducers. It suits an app where nothing has to see every action, as [middleware](middleware.html) does.
+- **Pinia** has a `defineStore` per domain, but all of them hang from one `createPinia()`. Read a `defineStore` as a slice.
+- **NgRx** is the Redux pattern registered through Angular's dependency injection.
+- **React context** is not a store. Every component that reads a context re-renders when its value changes, so it fits a theme better than a list that changes often.
+
+### What an agent gets wrong here
+
+Ask for "a cart with Redux" and the answer often opens the way the library's guide opens, with a `configureStore` call. The guide has no store yet. Your repository does, and unless the task names it, the agent may not look for it.
+
+The other two failures are quieter. A slice gets the name of the screen in the task, and a new async slice gets field names that differ from its neighbours. Each file is correct by itself. Only the tree shows the mistake, and the tree was not in the prompt.
 
 ## Code Examples
 
-### Basic Example: Store bootstrap across state libraries
+### Basic Example: Creating the store across state libraries
 
-The React-Saga and WC-Saga templates share an identical saga-backed setup — the saga pattern is framework-agnostic — so only one tab is shown.
+The setup from five templates, shortened only for Angular and Vue. The two web component templates use the same saga setup as React.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
+Redux Toolkit
+```js
+// templates/chota-react-rtk/src/state/index.js
+import { configureStore } from '@reduxjs/toolkit';
+
+import rootReducer  from "./rootReducer";
+
+const store = configureStore({
+  reducer: rootReducer,
+  // window.__REDUX_DEVTOOLS_EXTENSION__ && window.__REDUX_DEVTOOLS_EXTENSION__()
+});
+
+export default store;
+```
+
 Classic Redux
-```javascript
+```js
 // templates/chota-react-redux/src/state/index.js
 import { createStore } from "redux";
+
 import reducer from "./rootReducer";
 
 const store = createStore(
@@ -53,442 +110,344 @@ const store = createStore(
 export default store;
 ```
 
-Redux Toolkit
-```javascript
-// templates/chota-react-rtk/src/state/index.js
-import { configureStore } from "@reduxjs/toolkit";
-import rootReducer from "./rootReducer";
-
-const store = configureStore({
-  reducer: rootReducer,
-  // DevTools and thunk middleware are wired automatically by configureStore.
-});
-
-export default store;
-```
-
 Redux Saga
-```javascript
+```js
 // templates/chota-react-saga/src/state/index.js
-// (Identical setup in templates/chota-wc-saga/src/state/index.js —
-// sagas don't care whether the UI is React or Web Components.)
-import { composeWithDevTools } from "@redux-devtools/extension";
-import { createStore, applyMiddleware } from "redux";
+import { composeWithDevTools } from '@redux-devtools/extension'
+import { createStore, applyMiddleware } from 'redux'
 import createSagaMiddleware from "redux-saga";
+
 import reducer from "./rootReducer";
 import sagas from "./rootSagas";
 
+// create the saga middleware
 const sagaMiddleware = createSagaMiddleware();
-const enhancer = applyMiddleware(sagaMiddleware);
-const composedEnhancers = composeWithDevTools(enhancer);
+// mount it on the Store
+const enhancer = applyMiddleware(sagaMiddleware)
+const enhancers = [enhancer];
+const composedEnhancers = composeWithDevTools(...enhancers)
 
 const store = createStore(reducer, composedEnhancers);
+
+// then run the saga
 sagaMiddleware.run(sagas);
 
 export default store;
 ```
 
 NgRx
-```typescript
+```ts
 // templates/chota-angular-ngrx/src/app/app.config.ts
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+// ...
 import { provideStore } from '@ngrx/store';
 import { provideEffects } from '@ngrx/effects';
 import { provideStoreDevtools } from '@ngrx/store-devtools';
+// ...
 import { reducers } from './state';
 import { TodoEffects } from './state/todo/todo.effects';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
+    // ...
     provideStore(reducers),
     provideEffects([TodoEffects]),
-    provideStoreDevtools({ maxAge: 25, logOnly: environment.production }),
+    provideStoreDevtools({
+      maxAge: 25,
+      logOnly: environment.production,
+    }),
+    // ...
   ],
 };
 ```
 
 Pinia
-```javascript
-// templates/chota-vue-pinia/src/state/todo/index.js
-// Pinia has no single root "store" — each defineStore() is its own
-// self-contained store with state / getters / actions, wired on the app
-// via app.use(createPinia()) in main.ts.
-import { defineStore, acceptHMRUpdate } from 'pinia';
-import { addTodos, deleteTodos, getTodos, updateTodos, updateToggleTodos } from './todo.operations';
-import intialTodoState from './todo.initial';
-import { getVisibleTodos } from './todo.selectors';
-import { editTodo } from './todo.actions';
-import { useFiltersStore } from '../filters';
-import { getSelectedFilter } from '../filters/filters.selectors';
+```ts
+// templates/chota-vue-pinia/src/main.ts
+import { createApp, reactive } from 'vue'
+import { createPinia } from 'pinia'
 
+import App from './App.vue'
+// ...
+const app = createApp(App)
+// ...
+app.use(createPinia()).mount('#app')
+```
+
+```js
+// templates/chota-vue-pinia/src/state/todo/index.js
+// ...
 export const useTodoStore = defineStore('todo', {
   state: () => ({ ...intialTodoState }),
-  getters: {
-    visibleTodos: (state) => {
-      const filtersData = useFiltersStore();
-      return getVisibleTodos(state, getSelectedFilter(filtersData).id);
-    },
+  // getters ...
+  actions: {
+    getTodos,
+    addTodos,
+    editTodo,
+    updateTodos,
+    updateToggleTodos,
+    deleteTodos,
   },
-  actions: { getTodos, addTodos, editTodo, updateTodos, updateToggleTodos, deleteTodos },
-});
-
-if (import.meta.hot) {
-  import.meta.hot.accept(acceptHMRUpdate(useTodoStore, import.meta.hot));
-}
+})
 ```
 
 {::nomarkdown}</div>{:/}
 
-Each tab is the full store bootstrap straight from the corresponding template — real imports, real enhancers, real devtools wiring. The Redux family shares the `createStore` primitive (or `configureStore` as its opinionated wrapper). NgRx provides the same store via Angular DI. Pinia throws out the notion of one central store entirely: every `defineStore` call is a store in its own right, and the store tree emerges from which stores a component happens to use.
+Look for what is missing: no tab mentions a todo's text or the current filter. The setup knows a root reducer and the tools around it, which is why a new feature has no reason to open this file. Pinia has no root reducer, so the list of domains is the set of folders in `src/state`. The commented line in the Redux Toolkit version is not needed, because `configureStore` connects the DevTools itself.
 
-### Practical Example: Store with Middleware and DevTools
+### Practical Example: The tree in two files
 
-Real-world store configuration with logging and debugging:
+The first file is the list of domains. The second is the shape of one of them.
 
-```javascript
-// store.js - Production-ready Redux store
+```js
+// templates/chota-react-saga/src/state/rootReducer.js
+// ...
+import { combineReducers } from "redux";
+import todo from "./todo/todo.reducer";
+import filters from "./filters/filters.reducer";
+import config from "./config/config.reducer";
 
-import { createStore, applyMiddleware, combineReducers, compose } from 'redux';
-import thunk from 'redux-thunk';
-import userReducer from './reducers/userReducer';
-import cartReducer from './reducers/cartReducer';
-import uiReducer from './reducers/uiReducer';
-
-// Combine multiple reducers
-const rootReducer = combineReducers({
-  user: userReducer,
-  cart: cartReducer,
-  ui: uiReducer
+export default combineReducers({
+  todo,
+  filters,
+  config,
 });
-
-// Logger middleware (custom)
-const loggerMiddleware = store => next => action => {
-  console.log('Dispatching:', action);
-  const result = next(action);
-  console.log('Next state:', store.getState());
-  return result;
-};
-
-// Setup Redux DevTools
-const composeEnhancers = 
-  (typeof window !== 'undefined' && window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__) || 
-  compose;
-
-// Create store with middleware
-const store = createStore(
-  rootReducer,
-  composeEnhancers(
-    applyMiddleware(
-      thunk,        // For async actions
-      loggerMiddleware  // For development logging
-    )
-  )
-);
-
-export default store;
 ```
 
-Example reducers:
-
-```javascript
-// reducers/cartReducer.js
-
-const initialState = {
-  items: [],
-  total: 0
-};
-
-const cartReducer = (state = initialState, action) => {
-  switch (action.type) {
-    case 'ADD_TO_CART':
-      const newItems = [...state.items, action.payload];
-      return {
-        items: newItems,
-        total: calculateTotal(newItems)
-      };
-
-    case 'REMOVE_FROM_CART':
-      const filtered = state.items.filter(item => item.id !== action.payload);
-      return {
-        items: filtered,
-        total: calculateTotal(filtered)
-      };
-
-    case 'CLEAR_CART':
-      return initialState;
-
-    default:
-      return state;
+```js
+// templates/chota-react-saga/src/state/todo/todo.initial.js
+const intialTodoState = {
+  isLoading: false,
+  isActionLoading: false,
+  isContentLoading: false,
+  error: '',
+  todoItems: [],
+  currentTodoItem: {
+    text: '',
+    id: ''
   }
 };
 
-const calculateTotal = (items) => 
-  items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-export default cartReducer;
+export default intialTodoState;
 ```
 
-### Advanced Example: Zustand Store (Modern Lightweight Alternative)
+The keys you pass to `combineReducers` become the keys of the tree. Every field a screen reads is present from the start, with an empty value of the right type, so a selector does not have to guard against a missing one. In Angular the same information is an interface, `AppState` in `src/app/state/index.ts`, and the compiler checks it.
 
-A simpler store implementation with modern patterns:
+### Advanced Example: One definition, many instances
 
-```javascript
-// store/useStore.js - Zustand store
+The Zustand template exports the function that builds the store, and then calls it once for the app.
 
-import create from 'zustand';
-import { devtools, persist } from 'zustand/middleware';
-
-const useStore = create(
-  devtools(
-    persist(
-      (set, get) => ({
-        // State
-        user: null,
-        cart: {
-          items: [],
-          total: 0
-        },
-        ui: {
-          theme: 'light',
-          sidebarOpen: false
-        },
-
-        // Actions
-        setUser: (user) => set({ user }),
-        
-        logout: () => set({ user: null, cart: { items: [], total: 0 } }),
-
-        addToCart: (product) => set((state) => {
-          const newItems = [...state.cart.items, product];
-          return {
-            cart: {
-              items: newItems,
-              total: calculateTotal(newItems)
-            }
-          };
-        }),
-
-        removeFromCart: (productId) => set((state) => {
-          const newItems = state.cart.items.filter(item => item.id !== productId);
-          return {
-            cart: {
-              items: newItems,
-              total: calculateTotal(newItems)
-            }
-          };
-        }),
-
-        toggleTheme: () => set((state) => ({
-          ui: {
-            ...state.ui,
-            theme: state.ui.theme === 'light' ? 'dark' : 'light'
-          }
-        })),
-
-        toggleSidebar: () => set((state) => ({
-          ui: {
-            ...state.ui,
-            sidebarOpen: !state.ui.sidebarOpen
-          }
-        })),
-
-        // Computed values
-        getCartItemCount: () => get().cart.items.length,
-        
-        isAuthenticated: () => get().user !== null
-      }),
-      {
-        name: 'app-storage', // LocalStorage key
-        partialize: (state) => ({ 
-          user: state.user,
-          ui: { theme: state.ui.theme }
-        })
-      }
-    ),
-    { name: 'AppStore' }
-  )
-);
-
-const calculateTotal = (items) => 
-  items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-export default useStore;
-```
-
-Usage (simpler than Redux):
-
-```jsx
-// Components using Zustand
-
-import useStore from './store/useStore';
-
-const Cart = () => {
-  const { cart, removeFromCart, getCartItemCount } = useStore();
-
-  return (
-    <div>
-      <h2>Cart ({getCartItemCount()})</h2>
-      <p>Total: ${cart.total.toFixed(2)}</p>
-      {cart.items.map(item => (
-        <div key={item.id}>
-          {item.name} - ${item.price}
-          <button onClick={() => removeFromCart(item.id)}>Remove</button>
-        </div>
-      ))}
-    </div>
+```js
+// templates/chota-react-zustand/src/state/index.js
+// ...
+export const createAppStore = (preloadedState = {}) =>
+  create(
+    devtools(
+      (set, get, api) => {
+        const base = createRootSlice(set, get, api);
+        return {
+          ...base,
+          todo: { ...base.todo, ...(preloadedState.todo || {}) },
+          filters: preloadedState.filters || base.filters,
+          config: { ...base.config, ...(preloadedState.config || {}) },
+        };
+      },
+      { name: "elegant-zustand" }
+    )
   );
-};
 
-const ThemeToggle = () => {
-  const { ui, toggleTheme } = useStore();
-  
-  return (
-    <button onClick={toggleTheme}>
-      Theme: {ui.theme}
-    </button>
-  );
-};
+// The app-wide singleton store. Components read it via the `useStore` hook.
+const useStore = createAppStore();
 ```
+
+A test calls `createAppStore({ config: { theme: "dark" } })` and gets a store nobody else has touched.
+
+## Context Engineering
+
+The store is large in use and small to describe. In `chota-react-saga` the root reducer and the three `*.initial.js` files are 53 of the 511 lines in `src/state`, tests aside. Those 53 lines are the context.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `src/state/rootReducer.js` | Every domain that exists, in 11 lines |
+| `src/state/todo/todo.initial.js` | The field names an async slice uses, so the next one matches |
+| `src/state/config/` | The smallest finished slice: a folder to copy |
+| `src/state/index.js` | Shows that a store exists. To read, not to edit |
+| [`state-store`](/skills/state-store/SKILL.md) skill | Shape and naming rules, loaded when a file under `state/` is open |
+
+**Leave out** the library's getting-started guide, the other domains' reducers and the screen that will use the data. The guide starts by creating a store, and the screen invites a slice named after it. If the repository still holds an abandoned store, delete it first. A search for `createStore` finds both, and nothing marks the dead one.
+
+### A rule worth writing down
+
+```markdown
+## Store (src/state)
+- One store. Only src/state/index.js creates it. TestProvider builds its own from the same rootReducer.
+- A feature adds src/state/<domain>/ and one key in rootReducer.js. It does not edit index.js.
+- Name a key after its data (todo, filters, config), never after a screen or component.
+- Async slices use isLoading, isActionLoading, isContentLoading and error. No synonyms.
+- State survives JSON.stringify: no functions, Dates, Maps or class instances.
+- Do not store a value that a selector can compute.
+- Files in src/ui never import the store. Importing a type is fine.
+```
+
+### How to check the result
+
+- **Count the stores.** This should print one line:
+
+  ```bash
+  grep -rnE "\b(createStore|configureStore|createPinia|provideStore|create)\(" src \
+    --exclude='*.test.*' --exclude='*.spec.*' --exclude='*.stories.*' --exclude='TestProvider*'
+  ```
+
+  It does in seven of the eight templates. `chota-wc-saga` prints two: `src/redux/store.js` is a leftover with a different tree, and `todo-view.js` still subscribes to it while the containers use `src/state`.
+- **Compare the keys exactly.** `npx vitest run src/state/rootReducer.test.ts` in `stencil-wc-saga` reports 2 passed, but it only asks whether the three keys exist, so a fourth would pass unseen. Make the list strict, and every new slice becomes a line you approve:
+
+  ```js
+  const state = rootReducer(undefined, { type: "@@INIT" });
+  expect(Object.keys(state)).toEqual(["todo", "filters", "config"]);
+  ```
+- **Read two diffs first.** For a feature in a Redux template, `git diff src/state/index.js` is empty and `rootReducer.js` gains two lines: an import and a key.
+- **Round-trip it.** `expect(JSON.parse(JSON.stringify(state))).toEqual(state)` passes. If it does not, something in the tree is not plain data.
 
 ## Common Mistakes
 
-### 1. Putting All State in the Store
-**Mistake:** Moving every piece of state to the global store, including component-local UI state.
+### 1. A second store for a new feature
+**Mistake:** The feature arrives with its own setup because the task never mentioned the existing store.
 
-```javascript
-// ❌ BAD: Global store with component-specific UI state
+```js
+// ❌ BAD: cartStore.js, a second tree with one key
+import { configureStore } from "@reduxjs/toolkit";
+import cart from "./cart.reducer";
+
+export const cartStore = configureStore({ reducer: { cart } });
+```
+
+```js
+// ✅ GOOD: rootReducer.js gains an import and a key
+import cart from "./cart/cart.reducer";
+
+export default combineReducers({
+  todo,
+  filters,
+  config,
+  cart,
+});
+```
+
+**Why it matters:** The cart passes its demo. Then checkout needs the language from `config`, and that value lives in a tree the cart cannot read. The next step is code that copies state between the two stores, and now neither is the source of truth.
+
+### 2. One slice per screen
+**Mistake:** The tree mirrors the navigation, because the task was described screen by screen.
+
+```js
+// ❌ BAD: the same todos twice, and two names for "loading"
 const state = {
-  modalOpen: false,           // Should be local
-  dropdownExpanded: false,    // Should be local
-  inputValue: '',             // Should be local
-  searchResults: [],          // Should be in store (shared)
-  currentUser: {}             // Should be in store (shared)
+  homePage: { todos: [], isLoading: false, userName: "" },
+  archivePage: { todos: [], loading: false, userName: "" },
 };
 ```
 
-```javascript
-// ✅ GOOD: Only shared state in store
+```js
+// ✅ GOOD: grouped by data, each fact stored once
 const state = {
-  searchResults: [],
-  currentUser: {}
-};
-
-// Component-local state
-const Modal = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  // ...
+  todo: { todoItems: [], isLoading: false, error: "" },
+  user: { name: "" },
 };
 ```
 
-**Why it matters:** Over-using the store increases complexity, causes unnecessary re-renders, and couples components to global state unnecessarily. See [State Basics](state.html) for guidance on state types.
+**Why it matters:** An edit on the home page leaves the archive out of date, because it holds its own copy. With one `todo` slice, the archive is a [selector](selectors.html) over the same list and no code has to keep them in step. A flat tree of `userName`, `cartTotal` and `productsLoading` fails in another way: no reducer can own a domain that has no key.
 
-### 2. Mutating Store State Directly
-**Mistake:** Modifying state objects instead of returning new ones.
+### 3. A module-level store on a server
+**Mistake:** Copying the browser setup into Next.js, where the module outlives the request.
 
-```javascript
-// ❌ BAD: Direct mutation
-const reducer = (state, action) => {
-  switch (action.type) {
-    case 'ADD_ITEM':
-      state.items.push(action.payload); // Mutation!
-      return state; // Same reference, changes not detected
-  }
-};
+```js
+// ❌ BAD: every request in this process shares one store
+export const store = configureStore({ reducer: rootReducer });
 ```
 
-```javascript
-// ✅ GOOD: Immutable updates
-const reducer = (state, action) => {
-  switch (action.type) {
-    case 'ADD_ITEM':
-      return {
-        ...state,
-        items: [...state.items, action.payload] // New array
-      };
-  }
-};
+```jsx
+// ✅ GOOD: lib/store.js exports a function
+export const makeStore = () => configureStore({ reducer: rootReducer });
+
+// app/StoreProvider.jsx, a "use client" file, calls it once per mount
+export default function StoreProvider({ children }) {
+  const [store] = useState(makeStore);
+  return <Provider store={store}>{children}</Provider>;
+}
 ```
 
-**Why it matters:** Most state libraries rely on reference equality for change detection. Mutations break this mechanism, causing bugs and preventing optimization.
+**Why it matters:** What one request writes, the next one can read, and the next one may belong to somebody else. You will not see it on your own machine, where there is one user. The pattern comes from the [Redux guide for Next.js](https://redux.js.org/usage/nextjs). See [SSR](../server/ssr.html) for the rest of that boundary.
 
-### 3. Not Structuring Store by Domain
-**Mistake:** Creating a flat store structure that's hard to navigate.
+### 4. Initial state that is not fresh
+**Mistake:** Returning one shared object from a store that mutates its state, as Pinia does.
 
-```javascript
-// ❌ BAD: Flat structure
-const state = {
-  userName: '',
-  userEmail: '',
-  userAvatar: '',
-  cartItems: [],
-  cartTotal: 0,
-  productsLoading: false,
-  productsData: [],
-  productsError: null
-  // ... becomes unmanageable
-};
-```
+```js
+// ❌ BAD: updateConfig writes into the shared constant
+const initialConfig = { config: { theme: "light" } };
 
-```javascript
-// ✅ GOOD: Domain-organized structure
-const state = {
-  user: {
-    name: '',
-    email: '',
-    avatar: ''
+export const useConfigStore = defineStore("config", {
+  state: () => initialConfig,
+  actions: {
+    updateConfig(payload) { this.config.theme = payload.theme; },
   },
-  cart: {
-    items: [],
-    total: 0
-  },
-  products: {
-    loading: false,
-    data: [],
-    error: null
-  }
-};
+});
 ```
 
-**Why it matters:** Domain-organized stores are easier to understand, enable code splitting by feature, and allow using `combineReducers` effectively.
+```js
+// ✅ GOOD: a new object, with new nested objects, on every call
+const createConfig = () => ({ config: { theme: "light" } });
+
+export const useConfigStore = defineStore("config", {
+  state: createConfig,
+  actions: {
+    updateConfig(payload) { this.config.theme = payload.theme; },
+  },
+});
+```
+
+**Why it matters:** In Pinia 3, after one change to dark, `$reset()` returns dark, and so does a new `createPinia()` in the next test. A spread is not enough either: `{ ...intialTodoState }` in the Pinia example above still shares its `todoItems` array. Redux avoids this because a [reducer](reducer.html) never writes to the state it was given.
 
 ## Quick Quiz
 
 {% include quiz.html id="store-1"
-   question="What's the main benefit of a centralised store over passing props?"
-   options="A|Props were removed in React 19, so a centralised store is now the only way to pass data between components — that's the main benefit;;B|The store is strictly faster because Redux uses an internal Map that looks up values in O(1), while prop drilling is O(depth);;C|Single source of truth: any component can subscribe to exactly the slice it needs without prop-drilling through intermediate components. Data flow becomes predictable (dispatch -> reducer -> new state -> selective subscriber re-renders), devtools can replay action history, and senders are decoupled from receivers. For cross-cutting state (auth, theme, cart, feature flags) a store beats threading props through 6 unrelated layers; for purely local state, props are still the right tool;;D|It bypasses React's rendering cycle and mutates the DOM imperatively, which is how Redux became popular for animation-heavy apps"
-   correct="C"
-   explanation="For cross-cutting concerns (auth, theme, cart, feature flags) a store beats threading props through 6 layers. For local-only data, props are still the right tool." %}
+   question="An agent adds a cart to a Redux template that already has a store. Which diff do you expect in <code>src/state</code>?"
+   options="A|A new <code>cartStore.js</code> and a second <code>&lt;Provider&gt;</code> around the cart page;;B|A <code>cart/</code> folder, plus an import and a key in <code>rootReducer.js</code>;;C|Cart fields added to <code>todo.initial.js</code>, since that slice already handles requests;;D|A new <code>index.js</code> that calls <code>configureStore</code> with all the reducers"
+   correct="B"
+   explanation="A feature is a slice. The setup file does not change, and the root reducer shows the new domain in two lines. A second store cannot read the first one's state." %}
 
 {% include quiz.html id="store-2"
-   question="What is a reducer and why is it called that?"
-   options="A|It's unrelated to Array.reduce;;B|It's a marketing term;;C|It reduces code size;;D|It's the same shape as a function you'd pass to Array.prototype.reduce — (accumulator, next) => newAccumulator. A Redux reducer is (state, action) => newState: you can conceptually .reduce the entire action history into the current state. That's the provenance of the name"
-   correct="D"
-   explanation="The naming isn't arbitrary — Redux's state at any moment equals all past actions reduced over the initial state via the reducer. That's also what enables time-travel debugging." %}
+   question="Which set of top-level keys suits a blog application best?"
+   options="A|<code>homePage</code>, <code>postPage</code>, <code>profilePage</code>;;B|<code>data</code>, <code>loading</code>, <code>errors</code>;;C|<code>posts</code>, <code>users</code>, <code>auth</code>;;D|<code>postsReducer</code>, <code>usersReducer</code>, <code>authReducer</code>"
+   correct="C"
+   explanation="Keys name the data. Screens share data and change more often than it does. Grouping by loading and errors splits one domain over three places, and the word reducer describes the code, not the state." %}
 
 {% include quiz.html id="store-3"
-   question="When should you reach for Redux vs lighter options like Context or Zustand?"
-   options="A|Use Context for small, low-churn shared values (theme, auth user). Use Zustand/Jotai/Valtio for lightweight client state without middleware machinery. Use Redux (especially RTK) when you want opinionated structure, powerful devtools, middleware ecosystem, or cross-cutting async orchestration via sagas/listeners — particularly in larger apps and teams;;B|Only Context works with server state;;C|Always use Redux;;D|Zustand is deprecated"
+   question="You move a client-only Redux app to Next.js with server rendering. What has to change in the store setup?"
+   options="A|It exports a function that builds a store, called for each request;;B|Nothing, because each visitor's browser creates its own store anyway;;C|It must be split into one store for the server components and one for the client components"
    correct="A"
-   explanation="Match the tool to the app's scale and team needs. RTK has dramatically narrowed the &quot;Redux is heavy&quot; gap; Zustand is ideal when you want less ceremony." %}
+   explanation="Evaluated once is the problem: every request would share that instance and could read another user's state. The root reducer stays the same. Server components should not read or write the store at all." %}
 
 {% include quiz.html id="store-4"
-   question="What's the difference between calling dispatch(action) and calling a function that updates state directly?"
-   options="A|Direct function calls are faster and preferred;;B|They are functionally identical;;C|dispatch routes the action through all middleware (logging, thunks, analytics, crash reporting) and produces a serialized, time-travel-able event; a direct function call is opaque to devtools, un-replayable, and doesn't get middleware cross-cutting concerns. dispatch is the unified event bus;;D|dispatch is a UI-only API"
-   correct="C"
-   explanation="Actions + dispatch are an event log. Direct state mutation is off-the-books. Devtools, replayability, and middleware ALL rely on going through dispatch." %}
+   question="An agent will write a new <code>orders</code> slice that loads from an API. Which file does most to make it consistent with the rest?"
+   options="A|The Redux Toolkit getting-started page, because it shows the current syntax;;B|<code>TodoList.component.jsx</code>, because it shows how the list is drawn;;C|<code>src/state/index.js</code>, because everything passes through it;;D|<code>todo.initial.js</code>, because it shows the fields of an async slice"
+   correct="D"
+   explanation="Consistency here means the same names for loading and error. Those are in the initial state of an existing slice. The setup file has no domain fields, and a getting-started page brings its own names." %}
 
 {% include quiz.html id="store-5"
-   question="Can you have multiple stores in a single application?"
-   options="A|Technically yes (Redux allows multiple stores and NgRx supports feature stores), but the standard advice is a SINGLE app-wide store with slices. Multiple independent stores fragment devtools, complicate cross-slice logic, and usually indicate a design that would be cleaner as slices of one store. Exceptions: micro-frontends with isolated domains;;B|No — Redux forbids multiple stores entirely;;C|Multiple stores only work in Vue;;D|Yes, and you should — one per component"
-   correct="A"
-   explanation="Pinia naturally has multiple stores by design. Redux philosophy is one store with slices. Either way, needing many independent stores usually means something should be a slice." %}
+   question="A pull request titled &quot;Add due dates&quot; also replaces <code>createStore</code> with <code>configureStore</code>. All tests pass. What do you do?"
+   options="A|Merge it, because <code>createStore</code> is deprecated and the tests pass;;B|Ask for the migration as a separate change;;C|Reject the migration, because the two functions create different kinds of store"
+   correct="B"
+   explanation="The migration is a good idea and a different review. It adds thunk and development checks to the whole store. createStore is deprecated, but the Redux team says it will not be removed, so there is no hurry." %}
 
 ## References
-- Redux docs — [Store](https://redux.js.org/api/store) and [Redux Toolkit `configureStore`](https://redux-toolkit.js.org/api/configureStore)
-- Pinia docs — [Defining a Store](https://pinia.vuejs.org/core-concepts/) (option-store and setup-store forms)
-- NgRx docs — [Store architecture](https://ngrx.io/guide/store) and [`provideStore`](https://ngrx.io/api/store/provideStore)
-- Zustand — [Recipes & comparison with Redux](https://github.com/pmndrs/zustand)
-- Dan Abramov — ["You Might Not Need Redux"](https://medium.com/@dan_abramov/you-might-not-need-redux-be46360cf367) (still the canonical "do I even need a store?" piece)
-- Mark Erikson — ["When (and when not) to reach for Redux"](https://blog.isquaredsoftware.com/2021/01/context-redux-differences/) on Context vs. a store
+
+- [Redux Style Guide](https://redux.js.org/style-guide/), Redux documentation, updated September 2026: one store per app, and slices named after data
+- [Redux Toolkit Setup with Next.js](https://redux.js.org/usage/nextjs), Redux documentation, updated November 2026: a store per request
+- [`configureStore`](https://redux.js.org/toolkit/api/configureStore), Redux Toolkit API: what the setup does for you
+- [State](https://pinia.vuejs.org/core-concepts/state.html), Pinia documentation: why state is a function
+- [Setup with Next.js](https://zustand.docs.pmnd.rs/learn/guides/nextjs), Zustand documentation, updated December 2026: when a global store is safe
+- [Store](https://ngrx.io/guide/store), NgRx documentation
+- [Reducer](reducer.html): the function that computes each slice
+- [Selectors](selectors.html): how the rest of the application reads the tree

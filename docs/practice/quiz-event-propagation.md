@@ -24,10 +24,10 @@ summary: Identify the correct order of event propagation phases and related beha
    explanation="stopPropagation halts further propagation (capturing or bubbling) of the event through the DOM. preventDefault cancels the browser’s default behavior associated with the event (e.g., form submission) but does not affect propagation. Options A, C, and D swap or conflate the two." %}
 
 {% include quiz.html id="quiz-event-propagation-3"
-   question="You have a <ul> with many <li> items. You attach a single click listener to the <ul> to handle clicks on any <li>. This pattern is known as:"
+   question="You have a &lt;ul&gt; with many &lt;li&gt; items. You attach a single click listener to the &lt;ul&gt; to handle clicks on any &lt;li&gt;. This pattern is known as:"
    options="A|Event capturing;;B|Event bubbling;;C|Event delegation;;D|Event isolation"
    correct="C"
-   explanation="By listening on a common ancestor and using the event.target to determine which <li> was clicked, you are employing event delegation. This leverages bubbling so the ancestor receives the event. Options A and D are not standard terms, and B describes the mechanism but not the pattern." %}
+   explanation="By listening on a common ancestor and using event.target.closest('li') to determine which &lt;li&gt; was clicked, you are employing event delegation. This relies on bubbling, so the ancestor receives the event. A names the phase on the way down, B describes the mechanism but not the pattern, and D is not a standard term." %}
 
 ## Related
 

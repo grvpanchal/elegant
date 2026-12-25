@@ -4,7 +4,7 @@
 
 > `server-container` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Container/presentational component split — "smart" containers connect to the store, fetch data, and orchestrate loading/error/empty states; "dumb" children just render props. Use when extracting data logic from views, introducing custom hooks, or reviewing `*Container` components.
+Container/presentational component split — "smart" containers select from the store, turn events into actions, and trigger the first load; "dumb" organisms render the props, including loading/error/empty states. Use when extracting data logic from views, introducing custom hooks, or reviewing `*Container` components.
 
 ## When to use
 
@@ -24,8 +24,8 @@ Or copy the [`server-container/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
-- `**/containers/**/*.{jsx,tsx,vue}`
-- `**/*Container*.{jsx,tsx,vue}`
+- `**/containers/**/*.{js,jsx,ts,tsx,vue}`
+- `**/*Container*.{js,jsx,ts,tsx,vue}`
 
 ## Full guidance
 

@@ -13,14 +13,14 @@ List of all terminology used by the Elegant package to build the Front End Archi
 | Component | UI | an interactive unit of element comprising of HTML, CSS and JS | JS framework element to delivery reactivity with html tags, JS and CSS | https://medium.com/@adityaa803/components-in-javascript-1f5c66042fa5 https://react.dev/learn/your-first-component https://developer.mozilla.org/en-US/docs/Web/API/Web_components |
 | Attributes | UI | information entity of HTML elements | HTML attributes provide additional information about HTML elements adjust their behavior | https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes |
 | Props | UI | Props are arguments passed into JS components | deliver structural information that unlike attributes, can be used by JS within components | https://www.freecodecamp.org/news/how-to-use-props-in-reactjs/<br/> https://javascript.works-hub.com/learn/web-components-api-definition-attributes-and-props-886c0 |
-| Events | UI | a single purpose component | deliver display or interactiveness with single action | https://developer.mozilla.org/en-US/docs/Web/Events |
+| Events | UI | a message that something happened, sent upward by an element or a component | let a parent decide what a user's action means | https://developer.mozilla.org/en-US/docs/Web/Events |
 | Atom | UI | a single purpose component | deliver display or interactiveness with single action | https://atomicdesign.bradfrost.com/chapter-2/#atoms |
 | Molecule | UI | comprised of multiple atoms or molecules | populates a grouped or assembled sections of UI | https://atomicdesign.bradfrost.com/chapter-2/#molecules |
 | Skeleton | UI | Loading state | Provide place holder while API or component is lazy loading | https://www.nngroup.com/articles/skeleton-screens/ |
-| Organism | UI | UI connector to state | deliver UX scaffolding to UI | https://atomicdesign.bradfrost.com/chapter-2/#organisms |
+| Organism | UI | a complete section of the screen, such as a header or a list, drawn from props | draws every state of the section: loading, failed, empty and ready | https://atomicdesign.bradfrost.com/chapter-2/#organisms |
 | Widget | UI | Framework agnostic entity with built-in API capabilities | Serve a common entity between various framework | TBD |
 | Layout / Template | UI | Structural compartment of a page | serves structural responsiveness to page | TBD |
-| Story | UI | A description of interactiveness of a component | a guide to the existing feature of a component | https://storybook.js.org/docs/react/writing-stories/introduction |
+| Story | UI | one component rendered in one state, from fixed inputs | shows which states a component supports | https://storybook.js.org/docs/react/writing-stories/introduction |
 | Theme | UI | A Styling conduct of site | provides unique identity and branding | https://binyamin.medium.com/styled-components-vs-css-sass-css-in-jsx-c3c9268e8945 |
 | Atomic Design | UI | details all that goes into creating and maintaining robust design systems | It allowing you to roll out higher quality, more consistent UIs faster than ever before | https://atomicdesign.bradfrost.com/ |
 | RWD | UI | The layout changes based on the size and capabilities of the device | allow reusability of UI on all platforms | https://web.dev/articles/responsive-web-design-basics |

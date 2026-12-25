@@ -4,7 +4,7 @@
 
 > `server-pwa` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Progressive Web Apps — web app manifest fields and icon sizes, service-worker lifecycle (register/install/activate/fetch) with `skipWaiting`/`clients.claim`, cache strategies (cache-first, network-first, stale-while-revalidate), offline fallbacks and cache trimming, Background Sync via IndexedDB, Push + Notifications with VAPID, `beforeinstallprompt`, and the PRPL pattern. Use when making a site installable, adding or debugging a service worker, choosing a cache strategy, or shipping offline/push behaviour.
+Progressive Web Apps — web app manifest fields and icon sizes, service-worker lifecycle (register/install/wait/activate/fetch) with `skipWaiting` and an update prompt, cache strategies (cache-first, network-first, stale-while-revalidate), offline fallbacks and cache trimming, Background Sync via IndexedDB, Push + Notifications with VAPID, `beforeinstallprompt`, and the PRPL pattern. Use when making a site installable, adding or debugging a service worker, choosing a cache strategy, or shipping offline/push behaviour.
 
 ## When to use
 

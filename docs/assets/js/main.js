@@ -83,27 +83,91 @@ if (window.location.pathname === '/') {
   buildselectBoilerplate();
 }
 
-const loop = (nodes, callback) => {
-  for (let i = 0; i < nodes.length; ++i) {
-    callback(nodes[i], i);
-  }
-};
-
-const onTabSelect = (parentNode, node, i) => {
-  node.addEventListener("click", (e) => {
-    e.target.classList.add("selected");
-    loop(parentNode, (node, j) => i !== j ? node.classList.remove('selected') : null);
+// Code tabs: one tab per label paragraph in a .code-tabs block, holding every
+// code block up to the next label (Angular often needs two). kramdown leaves an
+// empty <p> at each end of the block, so only paragraphs with text are labels.
+// Without JavaScript the block stays a plain list of labelled examples.
+document.querySelectorAll('.code-tabs').forEach((block, blockIndex) => {
+  const groups = [];
+  [...block.children].forEach((node) => {
+    const label = node.textContent.trim();
+    if (node.localName !== 'p') {
+      if (groups.length) groups[groups.length - 1].nodes.push(node);
+    } else if (label) {
+      groups.push({ label, nodes: [] });
+    }
   });
-};
+  if (groups.length < 2) return;
 
-tabsNodes = document.querySelectorAll(".code-tabs");
+  const list = document.createElement('div');
+  list.className = 'code-tabs__list';
+  list.setAttribute('role', 'tablist');
+  list.setAttribute('aria-label', 'Framework');
 
-loop(tabsNodes, (tabsNode) => {
-  nodes = tabsNode.querySelectorAll("p");
-  if (nodes.length) {
-    nodes[0].classList.add("selected");
-  }
-  loop(nodes, (node, i) => onTabSelect(nodes, node, i));
+  const tabs = groups.map(({ label }, i) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'code-tabs__tab';
+    tab.id = `code-tab-${blockIndex}-${i}`;
+    tab.textContent = label;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', `code-panel-${blockIndex}-${i}`);
+    list.appendChild(tab);
+    return tab;
+  });
+  const panels = groups.map(({ nodes }, i) => {
+    const panel = document.createElement('div');
+    panel.className = 'code-tabs__panel';
+    panel.id = `code-panel-${blockIndex}-${i}`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tabs[i].id);
+    panel.append(...nodes);
+    return panel;
+  });
+
+  const select = (index) => {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      panels[i].hidden = i !== index;
+    });
+  };
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+  list.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length;
+    select(next);
+    tabs[next].focus();
+  });
+
+  block.replaceChildren(list, ...panels);
+  select(0);
+});
+
+// A long path in the text breaks after a slash, and a very long file name before
+// its first dot, never in the middle of a word.
+document.querySelectorAll('p code, li code, td code').forEach((code) => {
+  if (code.children.length || code.textContent.length < 16 || code.closest('pre')) return;
+  const parts = code.textContent.match(/[^/]*\/|[^/]+$/g).flatMap((part) => {
+    const dot = part.indexOf('.');
+    return part.length > 20 && dot > 0 && /^[\w.-]+$/.test(part) ? [part.slice(0, dot), part.slice(dot)] : [part];
+  });
+  code.replaceChildren(...parts.flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])));
+});
+
+// A short name in a sentence stays in one piece. Browsers break at a hyphen,
+// which turns `var(--color-primary)` into two chips.
+document.querySelectorAll('p code, li code').forEach((code) => {
+  // On the narrowest phones a quiz option has room for fewer characters.
+  const room = window.innerWidth < 360 ? 18 : 24;
+  if (code.textContent.length <= room && !code.closest('pre')) code.style.whiteSpace = 'nowrap';
+});
+
+// The same in a table, where a cell is narrower. `?show=...` broke after the `?`.
+document.querySelectorAll('td code').forEach((code) => {
+  if (/^\S{1,20}$/.test(code.textContent) && !code.textContent.includes('/')) code.style.whiteSpace = 'nowrap';
 });
 
 // Mobile menu: the hamburger opens and closes the nav column on phones.

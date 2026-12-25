@@ -52,26 +52,29 @@ as a decision table):
 
 The DON'T list is the part an agent most needs, because each line is a
 boundary of the [Atom]({{ '/ui/atom.html' | relative_url }}) term: "Fetch data
-inside atoms", "Hardcode colors/spacing — use theme tokens", "Create atoms that
-render other atoms (that's a molecule)". The term doc's common mistakes — atoms
-that are too complex, inconsistent prop interfaces, ignored accessibility — are
-the same boundaries seen from the other side.
+inside atoms", "Hardcode colors/spacing — use theme tokens", "Import from
+`state/`, `containers/`, `molecules/` or `organisms/`". The term doc's common
+mistakes — an atom that does the work it reports, a new spelling for the same
+prop, a div that looks like a button — are the same boundaries seen from the
+other side.
 
 The `Source:` line matters more than it looks. When the skill and the doc
 disagree, you know which one the skill was distilled from, and which to fix.
 
 ## Read it like a reviewer
 
-The Quality Gates are five questions you can put to any diff:
+The Quality Gates are six questions you can put to any diff:
 
 - Single responsibility maintained
 - Props are simple primitives or callbacks
 - No data fetching or business logic
+- No import from `state/`, `containers/`, `molecules/` or `organisms/`
 - Accessibility attributes included
 - Uses design tokens from theme
 
 Sort them. "No data fetching" is a script: search the component for `fetch`,
-`axios` or `http`. "Accessibility attributes included" is partly a script.
+`axios` or `http`. "No import" is one too: search the import lines.
+"Accessibility attributes included" is partly a script.
 "Single responsibility" is judgement. The scriptable gates become your
 guardrail later in this course; the rest stay with you in review.
 

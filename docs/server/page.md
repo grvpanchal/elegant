@@ -2,830 +2,416 @@
 title: Page
 layout: doc
 slug: page
+reviewed: 2026-12-24
 ---
 
 # Page
 
-> - Templates filled with real content and data
-> - Where abstract layouts meet actual user-facing content
-> - Enables massive scale through template reuse
+> - One file per URL pattern: a template, its containers and a title
+> - The only component that reads the path parameters
+> - Says what happens when the address points at nothing
 
 ## Key Insight
 
-Pages are the concrete instances of templates filled with real content—they're where abstract layout patterns meet actual data to create what users see and interact with. A ProductTemplate defines "hero image slot + specs section + reviews area"; a specific iPhone 15 page fills those slots with iPhone photos, A17 chip specs, and real customer reviews. This template-to-page relationship enables massive scale: Amazon serves millions of product pages from a single ProductTemplate by injecting different data, while maintaining consistent UX.
+A page is the component behind one URL: it picks a template, puts a container in each region and gives the document its title. It holds no state and no rules of its own. The home page in the React templates is four imports and four elements.
 
-The critical insight is that pages don't redefine layout—they provide props and data to templates. That separation enables parallel workflows (designers refine templates, content teams create data), automated page generation (10,000 product pages from a CMS), and A/B testing (same template, different content variations). In server-side rendering, pages are where data fetching meets rendering: `getServerSideProps` or `getStaticProps` fetch data, pass it to a template as props, and generate HTML.
+What a page does own is everything that is true of the address: which parameter it carries, what the browser tab says, and what the visitor gets when that address points at nothing. A request for "a page that shows one todo" mentions none of the three. Leave them out and an agent hands you a page that works for the first todo you open.
 
 ## Detailed Description
 
-### 1. Pages in Atomic Design Hierarchy
+### Where the boundary sits
 
-In Brad Frost's Atomic Design methodology, **pages** sit at the top of the composition hierarchy:
+Pages live in `src/pages/` in the React, Angular and Stencil templates, and in `src/views/` in `chota-wc-saga`. The Vue template has one URL and no pages folder, so `App.vue` is the page and the shell at once.
 
-**Atoms** → **Molecules** → **Organisms** → **Templates** → **Pages**
+- **A page may import** one [template](../ui/template.html), any number of [containers](container.html), and the router's hooks.
+- **It may not import** organisms, actions, selectors or the API client. Those stay behind a container.
 
-Pages are the final, fully-realized instances of templates populated with real, representative content. While templates show *structure* (wireframes with placeholder content), pages show *actual output* (production-ready UI with real data). This distinction is crucial for design systems and component libraries because it separates concerns: templates define reusable layout patterns, pages demonstrate how those patterns look with actual content variations.
+The [router](router.html) decides which page an address gets. The [app shell](app-shell.html) holds what every address needs, and the templates show how easily that line blurs. `ConfigContainer` applies the theme and draws nothing. React and Angular mount it in the shell. Vue, Lit and Stencil place it in the page, which is fine for one URL. Move it up before you add a second, or every new page has to remember it.
 
-Think of templates as cookie cutters and pages as the actual cookies—same shape (template), but each cookie can have different decorations, flavors, or fillings (page content). A BlogPostTemplate might be used by thousands of article pages, each with unique titles, authors, publish dates, and body content, but all sharing the same layout structure.
+In Atomic Design a page means something slightly different: a template filled with [real content](https://atomicdesign.bradfrost.com/chapter-2/#pages), to see whether the design holds with one item in the cart and with ten. Keep that idea for tests and stories. In this repository a page is the file behind a URL.
 
-### 2. Pages vs Templates: The Critical Distinction
+### One file, many addresses
 
-The template/page distinction often confuses developers because both render similar UI. The key difference is **content specificity**.
+`/todos/:todoId` is one page and a thousand addresses. The page reads the id and hands it to a container as a plain prop. A container that calls `useParams` itself works only on routes that happen to use the same parameter name. The query string is different: a filter container may read its own `?show=`, because that works at any address.
 
-**Templates**:
-- Abstract layout patterns
-- Use placeholder or sample content
-- Props define *types* of data expected: `<ProductTemplate product={Product} />`
-- Reusable across many instances
-- Designer-facing (shows structure)
-- Example: "Product page layout with hero, specs, reviews"
+Two facts about that id are easy to miss:
 
-**Pages**:
-- Concrete content instances
-- Use real production data
-- Props pass *actual values*: `<ProductTemplate product={iPhone15Data} />`
-- Specific to one route/URL
-- User-facing (what visitors see)
-- Example: "/products/iphone-15" route with iPhone 15 data
+- **It is a string.** The Redux, RTK and Angular templates number their todos, so a strict comparison with the parameter finds nothing. Convert it in the page.
+- **It changes under a page that stays mounted.** Follow a link from `/todos/1` to `/todos/2` and React Router, [Vue Router](https://router.vuejs.org/guide/essentials/dynamic-matching.html#Reacting-to-Params-Changes) and Angular all keep the same component instance. Code that ran on mount does not run again.
 
-This separation enables **content-agnostic design**: templates work regardless of content variations (short vs long titles, 3 vs 30 product images), while pages test templates with real-world edge cases (product name is 100 characters, review section empty, video embeds fail).
+### Who starts the loading
 
-### 3. Pages in Server-Side Rendering (SSR)
+| Data | Who asks for it |
+| --- | --- |
+| Decides whether the page exists, or what it is called | The server page or the route's loader. Without either, the main container |
+| Fills one region | The container in that region |
+| Needed at every address | The app shell |
 
-In SSR frameworks like Next.js, Nuxt, or SvelteKit, pages are where **data fetching meets rendering**:
+The templates never meet the first row, because a todo list always exists. In five of them `TodoListContainer` asks for the todos as it starts. Redux and RTK keep theirs in memory. Angular is the exception to the import rule above: `HomePage` dispatches `loadTodosRequest` itself, so `TodoListContainer` stays empty on any other page that forgets to.
 
-```javascript
-// Page component (Next.js)
-export default function ProductPage({ product }) {
-  return <ProductTemplate product={product} />;
-}
+On a server the page can wait for data before it answers. Let it wait for that first record only. Every further `await` at the top of a page holds back all the regions for the sake of one.
 
-// Server-side data fetching
-export async function getServerSideProps(context) {
-  const { id } = context.params;
-  const product = await fetch(`/api/products/${id}`).then(r => r.json());
-  
-  return { props: { product } };
-}
-```
+### The title
 
-The **page file** (`pages/products/[id].js`) defines:
-1. **Route pattern**: `/products/:id` maps to this file
-2. **Data dependencies**: `getServerSideProps` specifies what data is needed
-3. **Template selection**: Chooses ProductTemplate (or CheckoutTemplate, ProfileTemplate, etc.)
-4. **Props passing**: Injects fetched data into template
+Every template sets one static `<title>` in its [index file](index-file.html). With a second page that stops being enough, because history, bookmarks and tabs all show the same words. A title that describes the page is a [WCAG Level A](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) requirement.
 
-The **template** (`ProductTemplate.jsx`) remains pure presentation logic—it doesn't know where data comes from (API, database, static file), only that it receives a product object with expected shape.
+In React 19 you render `<title>` anywhere and React moves it to the head, in front of the static one. Angular takes a `title` on the route, and Next.js a `metadata` export. If the title needs loaded data, a client-rendered page does not have it. Place a small container that renders the title and nothing else.
 
-### 4. Static Site Generation (SSG) and Pages
+### When nothing is there
 
-For SSG, pages become **build-time artifacts**. The framework pre-renders every page to static HTML:
+"Not found" is an answer the page gives, and it is easy to confuse with two others: not loaded yet, and failed to load. On a server it is also a status code. Next.js can send a 404 only until the response starts. A `loading.js` beside the page starts it early, so a missing record then gets a 200 with a `noindex` tag.
 
-```javascript
-// Generate static pages at build time
-export async function getStaticPaths() {
-  const products = await fetchAllProducts();
-  
-  return {
-    paths: products.map(p => ({ params: { id: p.id } })),
-    fallback: false
-  };
-}
+The Angular template sends every unknown path to the home page. That suits a demo. In a product it hides broken links from you and from the visitor.
 
-export async function getStaticProps({ params }) {
-  const product = await fetchProduct(params.id);
-  return { props: { product } };
-}
-```
+### What an agent gets wrong here
 
-At build time, this generates:
-- `/products/iphone-15.html`
-- `/products/macbook-pro.html`
-- `/products/airpods-max.html`
-- ... (thousands more)
+"Add a page that shows one todo" puts a route, a request and a screen in one sentence, so all three tend to land in one file. The page works. It also ignores the store, the header container and the row that already exist.
 
-All from a single template. The **page file defines the pattern**, `getStaticPaths` defines **which pages to generate**, `getStaticProps` fetches **data for each page**.
-
-### 5. Pages and Dynamic Routing
-
-Pages often map to URL patterns using dynamic routing:
-
-**Next.js**:
-- `pages/products/[id].js` → `/products/123`, `/products/456`
-- `pages/blog/[year]/[month]/[slug].js` → `/blog/2024/01/my-post`
-- `pages/[...catch-all].js` → Matches any route
-
-**File-based routing** treats the filesystem as the router—adding a page file automatically creates a route. This makes pages the **entry point** for URL patterns, responsible for loading the correct template and data.
-
-### 6. Pages in Content Management Systems (CMS)
-
-When using a headless CMS (Contentful, Sanity, Strapi), pages become the **bridge between CMS and frontend**:
-
-```javascript
-// CMS-driven page
-export default function CMSPage({ pageData }) {
-  // Choose template based on CMS content type
-  switch (pageData.contentType) {
-    case 'product':
-      return <ProductTemplate {...pageData} />;
-    case 'article':
-      return <ArticleTemplate {...pageData} />;
-    case 'landing-page':
-      return <LandingTemplate {...pageData} />;
-    default:
-      return <GenericTemplate {...pageData} />;
-  }
-}
-
-export async function getStaticProps({ params }) {
-  const pageData = await cms.getEntry(params.slug);
-  return { props: { pageData } };
-}
-```
-
-Content editors create pages in the CMS (no code), developers build templates (code), and the page component orchestrates the connection. This enables **marketing autonomy**—content teams create landing pages without developer involvement, as long as they use existing templates.
-
-### 7. Page-Level Concerns
-
-Pages handle concerns that don't belong in templates:
-
-**SEO Metadata**:
-```javascript
-import Head from 'next/head';
-
-export default function ProductPage({ product }) {
-  return (
-    <>
-      <Head>
-        <title>{product.name} - Buy Now</title>
-        <meta name="description" content={product.description} />
-        <meta property="og:image" content={product.image} />
-      </Head>
-      <ProductTemplate product={product} />
-    </>
-  );
-}
-```
-
-**Analytics & Tracking**:
-```javascript
-useEffect(() => {
-  analytics.page('Product Viewed', { productId: product.id });
-}, [product.id]);
-```
-
-**Authentication Guards**:
-```javascript
-export default function AccountPage({ user }) {
-  if (!user) {
-    return <Redirect to="/login" />;
-  }
-  return <AccountTemplate user={user} />;
-}
-```
-
-**Error Boundaries**:
-```javascript
-export default function ProductPage({ product, error }) {
-  if (error) {
-    return <ErrorTemplate error={error} />;
-  }
-  return <ProductTemplate product={product} />;
-}
-```
-
-### 8. Multi-Template Pages
-
-Complex pages may compose multiple templates:
-
-```javascript
-export default function CheckoutPage({ cart, user, shippingOptions }) {
-  return (
-    <MainLayout>
-      <CartSummaryTemplate items={cart.items} />
-      <ShippingFormTemplate 
-        user={user} 
-        options={shippingOptions} 
-      />
-      <PaymentTemplate />
-    </MainLayout>
-  );
-}
-```
-
-The page orchestrates which templates render and how they interact, while templates remain isolated and reusable.
-
-### 9. Page Performance Optimization
-
-Pages are the **performance bottleneck**—they coordinate data fetching, template rendering, and client-side hydration:
-
-**Code Splitting**: Import templates dynamically:
-```javascript
-const ProductTemplate = lazy(() => import('./ProductTemplate'));
-```
-
-**Preloading**: Prefetch data for likely next pages:
-```javascript
-<Link href="/products/123" prefetch>View Product</Link>
-```
-
-**Streaming SSR**: Send page shell first, stream data as it loads:
-```javascript
-export async function getServerSideProps() {
-  return {
-    props: {
-      fallback: { '/api/product': productDataPromise }
-    }
-  };
-}
-```
+The same sentence hides a decision. Only the Angular template has a router. In the React ones `App.jsx` renders `HomePage` directly, so the second page brings a dependency with it. Choose that yourself, before you ask for the page.
 
 ## Code Examples
 
-### Example 1: Basic Next.js Page with Template
+### Basic Example: the home page across frameworks
 
-```javascript
-// pages/products/[id].js (Page component)
-import { useRouter } from 'next/router';
-import ProductTemplate from '../../components/templates/ProductTemplate';
-import ErrorTemplate from '../../components/templates/ErrorTemplate';
-import LoadingTemplate from '../../components/templates/LoadingTemplate';
-import Head from 'next/head';
+{::nomarkdown}<div class="code-tabs">{:/}
 
-export default function ProductPage({ product, error }) {
-  const router = useRouter();
-  
-  // Show loading state during client-side navigation
-  if (router.isFallback) {
-    return <LoadingTemplate />;
+React
+```jsx
+// templates/chota-react-saga/src/pages/index.jsx
+import SiteHeaderContainer from "../containers/SiteHeaderContainer";
+import TodoFiltersContainer from "../containers/TodoFiltersContainer";
+import TodoListContainer from "../containers/TodoListContainer";
+import Layout from "../ui/templates/Layout/Layout.component";
+export default function HomePage() {
+  return (
+    <Layout>
+      <SiteHeaderContainer />
+      <TodoListContainer />
+      <TodoFiltersContainer />
+    </Layout>
+  );
+}
+```
+
+Angular
+```html
+<!-- templates/chota-angular-ngrx/src/pages/HomePage.component.html -->
+<app-layout>
+  <app-site-header-container></app-site-header-container>
+  <app-todo-list-container></app-todo-list-container>
+  <app-todo-filters-container></app-todo-filters-container>
+</app-layout>
+```
+
+```ts
+// templates/chota-angular-ngrx/src/pages/HomePage.component.ts
+// ... imports and @Component
+export default class HomePageComponent implements OnInit {
+  constructor(private store: Store<AppState>) {}
+
+  ngOnInit() {
+    this.store.dispatch(loadTodosRequest());
   }
-  
-  // Handle errors
-  if (error) {
+}
+```
+
+Vue
+```vue
+<!-- templates/chota-vue-pinia/src/App.vue -->
+<template>
+  <Layout>
+    <config-container />
+    <site-header-container />
+    <todo-list-container />
+    <todo-filters-container />
+  </Layout>
+</template>
+```
+
+Web Components
+```tsx
+// templates/stencil-wc-saga/src/pages/todo-page.tsx
+import { Component, h } from '@stencil/core';
+
+@Component({ tag: 'todo-page' })
+export class TodoPage {
+  render() {
     return (
-      <>
-        <Head>
-          <title>Product Not Found</title>
-        </Head>
-        <ErrorTemplate 
-          title="Product Not Found"
-          message={error.message}
-          statusCode={404}
-        />
-      </>
+      <app-layout>
+        <config-container></config-container>
+        <site-header-container slot="header"></site-header-container>
+        <todo-list-container></todo-list-container>
+        <todo-filters-container></todo-filters-container>
+      </app-layout>
     );
   }
-  
-  // Success: render product template with data
-  return (
-    <>
-      <Head>
-        <title>{product.name} | Buy Online</title>
-        <meta name="description" content={product.description} />
-        <meta property="og:title" content={product.name} />
-        <meta property="og:image" content={product.images[0]} />
-        <meta property="og:price:amount" content={product.price} />
-        <link rel="canonical" href={`https://example.com/products/${product.id}`} />
-      </Head>
-      
-      <ProductTemplate 
-        product={product}
-        onAddToCart={(id) => {
-          // Page-level business logic
-          fetch('/api/cart', {
-            method: 'POST',
-            body: JSON.stringify({ productId: id })
-          });
-        }}
-      />
-    </>
-  );
 }
+```
 
-// Server-side data fetching
-export async function getServerSideProps(context) {
-  const { id } = context.params;
-  
-  try {
-    const response = await fetch(`https://api.example.com/products/${id}`);
-    
-    if (!response.ok) {
-      return {
-        props: {
-          error: {
-            message: 'Product not found',
-            statusCode: 404
-          }
-        }
-      };
-    }
-    
-    const product = await response.json();
-    
-    return {
-      props: { product }
-    };
-  } catch (error) {
-    return {
-      props: {
-        error: {
-          message: 'Failed to load product',
-          statusCode: 500
-        }
-      }
-    };
-  }
-}
+{::nomarkdown}</div>{:/}
 
-// components/templates/ProductTemplate.jsx (Template component)
-import React from 'react';
-import ProductHero from '../organisms/ProductHero';
-import ProductSpecs from '../organisms/ProductSpecs';
-import ProductReviews from '../organisms/ProductReviews';
-import RelatedProducts from '../organisms/RelatedProducts';
+Each one reads as a table of contents. No page passes data to a container, because nothing in this address says which data. The next example is the first page where the address does.
 
-export default function ProductTemplate({ product, onAddToCart }) {
+### Practical Example: a second page, for one todo
+
+The route is `/todos/:todoId`, with React Router 8. The page reads the address once and places three containers.
+
+```jsx
+// TodoPage.jsx, a new page
+import { useParams } from "react-router";
+import Layout from "../ui/templates/Layout/Layout.component";
+import SiteHeaderContainer from "../containers/SiteHeaderContainer";
+import TodoDetailContainer from "../containers/TodoDetailContainer";
+import TodoTitleContainer from "../containers/TodoTitleContainer";
+
+export default function TodoPage() {
+  const { todoId } = useParams();
   return (
-    <div className="product-template">
-      <ProductHero 
-        name={product.name}
-        images={product.images}
-        price={product.price}
-        onAddToCart={() => onAddToCart(product.id)}
-      />
-      
-      <ProductSpecs specs={product.specs} />
-      
-      <ProductReviews 
-        reviews={product.reviews}
-        rating={product.averageRating}
-      />
-      
-      <RelatedProducts 
-        category={product.category}
-        excludeId={product.id}
-      />
-    </div>
+    <Layout>
+      <TodoTitleContainer todoId={todoId} />
+      <SiteHeaderContainer />
+      <TodoDetailContainer key={todoId} todoId={todoId} />
+    </Layout>
   );
 }
 ```
 
-### Example 2: Static Site Generation with Multiple Pages
-
-```javascript
-// pages/blog/[year]/[month]/[slug].js
-import BlogPostTemplate from '../../../../components/templates/BlogPostTemplate';
-import Head from 'next/head';
-import { format } from 'date-fns';
-
-export default function BlogPostPage({ post, relatedPosts }) {
-  const publishDate = format(new Date(post.publishedAt), 'MMMM d, yyyy');
-  
-  return (
-    <>
-      <Head>
-        <title>{post.title} | Tech Blog</title>
-        <meta name="description" content={post.excerpt} />
-        <meta name="author" content={post.author.name} />
-        <meta property="og:type" content="article" />
-        <meta property="og:title" content={post.title} />
-        <meta property="og:image" content={post.featuredImage} />
-        <meta property="article:published_time" content={post.publishedAt} />
-        <meta property="article:author" content={post.author.name} />
-        {post.tags.map(tag => (
-          <meta key={tag} property="article:tag" content={tag} />
-        ))}
-      </Head>
-      
-      <BlogPostTemplate 
-        title={post.title}
-        author={post.author}
-        publishDate={publishDate}
-        content={post.content}
-        featuredImage={post.featuredImage}
-        tags={post.tags}
-        relatedPosts={relatedPosts}
-      />
-    </>
-  );
-}
-
-// Generate all blog post pages at build time
-export async function getStaticPaths() {
-  // Fetch all blog posts from CMS/database
-  const posts = await fetch('https://api.example.com/posts').then(r => r.json());
-  
-  // Generate path for each post
-  const paths = posts.map(post => {
-    const date = new Date(post.publishedAt);
-    return {
-      params: {
-        year: date.getFullYear().toString(),
-        month: (date.getMonth() + 1).toString().padStart(2, '0'),
-        slug: post.slug
-      }
-    };
-  });
-  
-  return {
-    paths,
-    fallback: 'blocking' // Generate new pages on-demand
-  };
-}
-
-// Fetch data for each page at build time
-export async function getStaticProps({ params }) {
-  const { year, month, slug } = params;
-  
-  // Fetch post data
-  const post = await fetch(
-    `https://api.example.com/posts/${year}/${month}/${slug}`
-  ).then(r => r.json());
-  
-  // Fetch related posts
-  const relatedPosts = await fetch(
-    `https://api.example.com/posts/related?tags=${post.tags.join(',')}&limit=3`
-  ).then(r => r.json());
-  
-  return {
-    props: {
-      post,
-      relatedPosts
-    },
-    revalidate: 3600 // Regenerate page every hour
-  };
+```jsx
+// TodoTitleContainer.jsx: selects the todo, renders only a title
+// ... imports
+export default function TodoTitleContainer({ todoId }) {
+  const todo = useSelector((state) => getTodoById(state.todo, todoId));
+  return <title>{todo ? `${todo.text} | Todo App` : "Todo App"}</title>;
 }
 ```
 
-### Example 3: CMS-Driven Dynamic Page Selection
+The `key` makes the second todo a new container, with a fresh mount and empty local state. In a test for this page, text typed into a field on `/todos/1` was still there on `/todos/2` without it.
 
-```javascript
-// pages/[[...slug]].js (Catch-all route for CMS pages)
-import { getPageBySlug } from '../lib/cms';
-import ProductTemplate from '../components/templates/ProductTemplate';
-import ArticleTemplate from '../components/templates/ArticleTemplate';
-import LandingTemplate from '../components/templates/LandingTemplate';
-import TeamTemplate from '../components/templates/TeamTemplate';
-import Head from 'next/head';
+`getTodoById` is a new selector, not one the templates ship. The id stays a string here, which suits the string ids in `chota-react-saga`. In Redux and RTK, convert it with `Number(todoId)` in the page before you pass it down.
 
-// Template registry
-const templates = {
-  product: ProductTemplate,
-  article: ArticleTemplate,
-  landing: LandingTemplate,
-  team: TeamTemplate
-};
+### Advanced Example: the same page on a server
 
-export default function DynamicPage({ pageData, preview }) {
-  // Select template based on CMS content type
-  const Template = templates[pageData.contentType];
-  
-  if (!Template) {
-    return <div>Unknown content type: {pageData.contentType}</div>;
-  }
-  
+In Next.js 16 the page can load the record before it answers, so the title and the 404 move into it. It calls `fetchTodo` itself, which a client-rendered page would leave to a container.
+
+```tsx
+// app/todos/[id]/page.tsx
+import { cache } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+// ... Layout, containers and fetchTodo
+
+const getTodo = cache(fetchTodo); // one request for both functions below
+
+export async function generateMetadata(
+  { params }: PageProps<"/todos/[id]">
+): Promise<Metadata> {
+  const todo = await getTodo((await params).id);
+  return { title: todo?.text ?? "Todo not found" };
+}
+
+export default async function TodoPage({ params }: PageProps<"/todos/[id]">) {
+  const todo = await getTodo((await params).id);
+  if (!todo) notFound();
   return (
-    <>
-      <Head>
-        <title>{pageData.meta.title}</title>
-        <meta name="description" content={pageData.meta.description} />
-        {pageData.meta.keywords && (
-          <meta name="keywords" content={pageData.meta.keywords} />
-        )}
-        {preview && <meta name="robots" content="noindex" />}
-      </Head>
-      
-      {preview && (
-        <div className="preview-banner">
-          Preview Mode - <a href="/api/exit-preview">Exit</a>
-        </div>
-      )}
-      
-      <Template {...pageData.content} />
-    </>
+    <Layout>
+      <SiteHeaderContainer />
+      <TodoDetailContainer initialTodo={todo} />
+    </Layout>
   );
 }
-
-export async function getStaticPaths() {
-  const pages = await fetch('https://cms.example.com/api/pages').then(r => r.json());
-  
-  const paths = pages.map(page => ({
-    params: { slug: page.slug.split('/').filter(Boolean) }
-  }));
-  
-  return {
-    paths: [
-      { params: { slug: [] } }, // Homepage
-      ...paths
-    ],
-    fallback: 'blocking'
-  };
-}
-
-export async function getStaticProps({ params, preview = false }) {
-  const slug = params.slug ? params.slug.join('/') : '';
-  
-  try {
-    const pageData = await getPageBySlug(slug, preview);
-    
-    if (!pageData) {
-      return { notFound: true };
-    }
-    
-    return {
-      props: {
-        pageData,
-        preview
-      },
-      revalidate: preview ? 1 : 60
-    };
-  } catch (error) {
-    console.error('Failed to fetch page:', error);
-    return { notFound: true };
-  }
-}
-
-// lib/cms.js
-export async function getPageBySlug(slug, preview = false) {
-  const endpoint = preview 
-    ? 'https://cms.example.com/api/preview'
-    : 'https://cms.example.com/api/pages';
-  
-  const response = await fetch(`${endpoint}/${slug}`);
-  
-  if (!response.ok) {
-    return null;
-  }
-  
-  const data = await response.json();
-  
-  return {
-    contentType: data.type, // 'product', 'article', etc.
-    meta: {
-      title: data.seo.title,
-      description: data.seo.description,
-      keywords: data.seo.keywords
-    },
-    content: data.fields // Template-specific data
-  };
-}
 ```
+
+`params` is a promise. `PageProps` is a global type that Next.js generates from your routes, so a wrong parameter name fails the build. When that work runs, per request or at build time, is the subject of [SSR](ssr.html) and [SSG](ssg.html).
+
+## Context Engineering
+
+A page is quick to write and quick to specify. The specification is the part that is missing, because an agent can read what a page looks like from its sibling and cannot read what your address means.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| A brief: path, title, template, containers, what a missing record shows | None of it is in the repository |
+| `src/pages/index.jsx` | Shows how little a page contains |
+| The route table, `src/app/app.routes.ts` in Angular | A page without a route is dead code |
+| Output of `ls src/containers` | Names to place, so that nothing is written twice |
+| [`server-page`](/skills/server-page/SKILL.md) skill | The boundary, loaded when a file under `pages/` is open |
+
+**Leave out** the organisms, the reducers and the API client. A page places containers by name, and showing it their insides invites the work to move up into the page. If the request comes with a mock-up of the whole screen, translate it into a list of containers first.
+
+### A rule worth writing down
+
+```markdown
+## Pages (src/pages)
+- One file per URL pattern. Add its route in the same change.
+- Import one template, containers and router hooks. Nothing else.
+- No useState, useEffect, useSelector, useDispatch or fetch in a page.
+- Only the page reads path parameters. It passes them down as props.
+- A container that receives an id also gets key={id}.
+- Every page sets its own title, as one string.
+- A server page awaits only the record that decides its title or its 404.
+- What every page needs goes in App.jsx, not in a page.
+```
+
+### How to check the result
+
+- **No logic.** This prints nothing in all four React templates:
+
+  ```bash
+  grep -rnE "use(State|Effect|Selector|Dispatch)|fetch\(" src/pages
+  ```
+
+- **Journeys.** `npx vitest run src/pages` in `stencil-wc-saga` passes with 3 tests: edit a todo, filter the list, switch the theme. Ask for tests like these. Four of the six in Angular's `HomePage` spec only assert that a child element is present, which repeats the page file.
+- **The second address.** Start at `/todos/1` and follow a link to `/todos/2`. The title, the content and the request must all change. Reloading does not test this.
+- **The missing address.** On a server-rendered page, `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/todos/nope` must print 404.
 
 ## Common Mistakes
 
-### 1. Putting Business Logic in Templates Instead of Pages
+### 1. The page that does everything
+**Mistake:** Request, loading state and markup are written where the address is read.
 
-❌ **Wrong**: Template fetches its own data, contains authentication logic.
+```jsx
+// ❌ BAD: a second copy of a todo the store already has
+export default function TodoPage() {
+  const { todoId } = useParams();
+  const [todo, setTodo] = useState(null);
 
-```javascript
-// components/templates/ProductTemplate.jsx (BAD)
-import { useEffect, useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
-
-export default function ProductTemplate({ productId }) {
-  const [product, setProduct] = useState(null);
-  const { user, isAuthenticated } = useAuth();
-  
-  // ❌ Template shouldn't fetch data
   useEffect(() => {
-    fetch(`/api/products/${productId}`)
-      .then(r => r.json())
-      .then(setProduct);
-  }, [productId]);
-  
-  // ❌ Template shouldn't handle auth logic
-  if (!isAuthenticated) {
-    return <div>Please log in</div>;
+    fetch(`/api/todos/${todoId}`)
+      .then((res) => res.json())
+      .then(setTodo);
+  }, [todoId]);
+
+  if (!todo) return <p>Loading</p>;
+  return <h1>{todo.text}</h1>;
+}
+```
+
+```jsx
+// ✅ GOOD: the page translates an address into props
+export default function TodoPage() {
+  const { todoId } = useParams();
+  return (
+    <Layout>
+      <TodoTitleContainer todoId={todoId} />
+      <SiteHeaderContainer />
+      <TodoDetailContainer key={todoId} todoId={todoId} />
+    </Layout>
+  );
+}
+```
+
+**Why it matters:** Add a rename to this page and the list still shows the old text. Logic in a page also outlives its reason. In `chota-wc-saga`, `todo-view.js` renders five elements and still carries a store subscription and six handlers from an earlier version. Nothing on the screen uses them, and they talk to a second store that no container knows. Do not offer that file as an example.
+
+### 2. Loading once for an address that changes
+**Mistake:** The home page's load-on-init is copied to a page with a parameter.
+
+```ts
+// ❌ BAD: runs for the first id only
+export default class TodoPageComponent implements OnInit {
+  private route = inject(ActivatedRoute);
+  private store = inject(Store);
+
+  ngOnInit() {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.store.dispatch(loadTodoRequest({ id }));
   }
-  
-  if (!product) return <div>Loading...</div>;
-  
-  return <div>{product.name}</div>;
-}
-
-// pages/products/[id].js (BAD)
-export default function ProductPage({ productId }) {
-  // ❌ Page just passes ID, template does everything
-  return <ProductTemplate productId={productId} />;
 }
 ```
 
-✅ **Correct**: Page handles data fetching and auth, template remains pure presentation.
+```ts
+// ✅ GOOD: the page passes the id on, and the container's action follows it
+@Component({
+  // ...
+  template: `<app-todo-detail-container [todoId]="id()" />`,
+})
+export default class TodoPageComponent {
+  // Filled from the route by withComponentInputBinding()
+  readonly id = input.required({ transform: numberAttribute });
+}
 
-```javascript
-// pages/products/[id].js (GOOD)
-export default function ProductPage({ product, user }) {
-  // ✅ Page handles authentication
-  if (!user) {
-    return <Redirect to="/login" />;
+export default class TodoDetailContainerComponent {
+  readonly todoId = input.required<number>();
+
+  constructor(store: Store) {
+    store.dispatch(() => loadTodoRequest({ id: this.todoId() }));
   }
-  
-  // ✅ Page passes fetched data to template
-  return <ProductTemplate product={product} />;
-}
-
-export async function getServerSideProps(context) {
-  // ✅ Page handles data fetching
-  const product = await fetchProduct(context.params.id);
-  const user = await getUser(context.req);
-  
-  return { props: { product, user } };
-}
-
-// components/templates/ProductTemplate.jsx (GOOD)
-export default function ProductTemplate({ product }) {
-  // ✅ Template is pure presentation - receives data via props
-  return (
-    <div>
-      <h1>{product.name}</h1>
-      <p>{product.description}</p>
-      <p>${product.price}</p>
-    </div>
-  );
 }
 ```
 
-**Why it matters**: Mixing data fetching and presentation in templates makes them impossible to reuse. A ProductTemplate that fetches its own data can't be dropped into a CartPreview or SearchResults component. Pages should orchestrate (fetch data, check auth); templates should present (receive props, render UI).
+**Why it matters:** The address bar says 2 and the screen shows 1. A reviewer who pastes each URL into the browser sees two correct pages, because a fresh load always reads the current id. Given a function, NgRx dispatches again each time a signal inside it changes.
 
-### 2. Not Using SEO Metadata Per Page
+### 3. A title written like any other text
+**Mistake:** Mixing words and braces inside `<title>`, as you would in a heading.
 
-❌ **Wrong**: Generic SEO metadata in layout, same for all pages.
-
-```javascript
-// _app.js (BAD)
-export default function App({ Component, pageProps }) {
-  return (
-    <>
-      <Head>
-        {/* ❌ Same title/description for all pages */}
-        <title>My E-commerce Store</title>
-        <meta name="description" content="Buy products online" />
-      </Head>
-      <Component {...pageProps} />
-    </>
-  );
-}
-
-// Result: Google shows "My E-commerce Store" for all pages
-// iPhone page: "My E-commerce Store"
-// Laptop page: "My E-commerce Store"
-// Cart page: "My E-commerce Store"
+```jsx
+// ❌ BAD: two children, so the tab has no title at all
+<title>{todo.text} | Todo App</title>
 ```
 
-✅ **Correct**: Page-specific SEO metadata.
-
-```javascript
-// pages/products/[id].js (GOOD)
-export default function ProductPage({ product }) {
-  return (
-    <>
-      <Head>
-        {/* ✅ Unique title per product */}
-        <title>{product.name} - Buy Online | My Store</title>
-        
-        {/* ✅ Product-specific description */}
-        <meta name="description" content={product.description} />
-        
-        {/* ✅ Product-specific Open Graph tags */}
-        <meta property="og:title" content={product.name} />
-        <meta property="og:image" content={product.images[0]} />
-        <meta property="og:price:amount" content={product.price} />
-        
-        {/* ✅ Canonical URL */}
-        <link rel="canonical" href={`https://example.com/products/${product.slug}`} />
-      </Head>
-      
-      <ProductTemplate product={product} />
-    </>
-  );
-}
-
-// Result: Google shows unique title/description for each product
-// iPhone page: "iPhone 15 Pro - Buy Online | My Store"
-// Laptop page: "MacBook Pro M3 - Buy Online | My Store"
+```jsx
+// ✅ GOOD: one string
+<title>{`${todo.text} | Todo App`}</title>
 ```
 
-**Why it matters**: SEO is a page-level concern. Google indexes pages, not templates. Without unique metadata, all product pages compete for the same keywords and hurt each other's search rankings. Each page should have a unique title, description, and Open Graph tags based on its content.
+**Why it matters:** In a test for this page with React 19.3, the first version left `document.title` empty and the browser console stayed silent. React's documentation asks for a single string, and for a single `<title>` at a time. If a page and a container both render one, the head gets both.
 
-### 3. Duplicating Layout Code Across Pages
+### 4. Showing "not found" while still loading
+**Mistake:** Treating an absent record as a missing one.
 
-❌ **Wrong**: Every page duplicates header/footer/navigation.
-
-```javascript
-// pages/products/[id].js (BAD)
-export default function ProductPage({ product }) {
-  return (
-    <div>
-      {/* ❌ Duplicated in every page */}
-      <Header />
-      <Navigation />
-      
-      <ProductTemplate product={product} />
-      
-      {/* ❌ Duplicated in every page */}
-      <Footer />
-    </div>
-  );
-}
-
-// pages/blog/[slug].js (BAD)
-export default function BlogPage({ post }) {
-  return (
-    <div>
-      {/* ❌ Same header/footer duplicated */}
-      <Header />
-      <Navigation />
-      
-      <BlogTemplate post={post} />
-      
-      <Footer />
-    </div>
-  );
-}
+```jsx
+// ❌ BAD: in the container, shown to everybody until the data arrives
+if (!todo) return <NotFound />;
 ```
 
-✅ **Correct**: Use layout component to wrap pages.
-
-```javascript
-// components/layouts/MainLayout.jsx (GOOD)
-export default function MainLayout({ children }) {
-  return (
-    <div className="main-layout">
-      <Header />
-      <Navigation />
-      <main>{children}</main>
-      <Footer />
-    </div>
-  );
-}
-
-// pages/products/[id].js (GOOD)
-import MainLayout from '../../components/layouts/MainLayout';
-
-export default function ProductPage({ product }) {
-  return <ProductTemplate product={product} />;
-}
-
-ProductPage.getLayout = function getLayout(page) {
-  return <MainLayout>{page}</MainLayout>;
-};
-
-// _app.js
-export default function App({ Component, pageProps }) {
-  const getLayout = Component.getLayout || ((page) => page);
-  
-  return getLayout(<Component {...pageProps} />);
-}
+```jsx
+// ✅ GOOD: say "not found" only after an answer
+if (todo) return <TodoDetail todo={todo} events={events} />;
+if (error) return <Alert variant="error" show message={error} />;
+return hasLoaded ? <NotFound /> : <Skeleton height="24px" />;
 ```
 
-**Why it matters**: Duplicating layout across pages violates the DRY principle. When you need to update the header, you must change 50 page files. Layout components centralize common structure while still allowing per-page customization (different layouts for admin vs public pages).
+**Why it matters:** The flash is short on a fast machine, so it gets past a demo. The templates cannot tell the cases apart yet. Their initial state is `isContentLoading: false` with an empty list, and "loaded, nothing there" looks the same. Add a flag such as `hasLoaded`, set by the success action, before you build a page on an id.
 
-## Quiz
+## Quick Quiz
 
-{% include quiz.html
-  id="page-1"
-  question="What's the fundamental difference between a page and a template?"
-  options="A: Pages are styled while templates are unstyled wireframes;;B: Templates handle routing while pages handle layout;;C: A page binds a template to specific data and a route, while a template is an abstract, reusable layout pattern;;D: Pages and templates are interchangeable terms for the same concept"
-  correct="C"
-  explanation="A template defines an abstract, reusable layout (e.g. ProductTemplate's hero/specs/reviews structure). A page is the concrete instance: it owns a route, fetches the data, and feeds that data into the template. The same template can back thousands of pages."
-%}
+{% include quiz.html id="page-1"
+   question="A server-rendered page for <code>/todos/:id</code> shows the todo and its comments. What should the page itself wait for?"
+   options="A|Both, so that the content does not arrive in pieces;;B|Neither, because pages never load data;;C|The todo, because it decides the title and the 404;;D|The comments, because they take the longest"
+   correct="C"
+   explanation="The page has to know whether the address is valid before it answers. The comments fill one region, so they can load in that region and not hold back the rest." %}
 
-{% include quiz.html
-  id="page-2"
-  question="Where should data fetching live in a page/template architecture?"
-  options="A: Inside the template, so each template owns its own data;;B: Inside leaf atoms and molecules so they fetch what they render;;C: At the page level via loaders such as getServerSideProps, getStaticProps, or a route loader, which then pass data into the template as props;;D: In a global singleton store that templates read from directly"
-  correct="C"
-  explanation="Data fetching is a page-level concern. The page (route) runs the loader (getServerSideProps / getStaticProps / loadPage / route loader), and passes the resulting data into a pure presentational template. This keeps templates reusable across different data sources."
-%}
+{% include quiz.html id="page-2"
+   question="You paste <code>/todos/1</code> and then <code>/todos/2</code> into the address bar. Both pages are right. Which bug can still be there?"
+   options="A|The id is compared as a string;;B|The page keeps showing todo 1 when you follow a link to todo 2;;C|The page is missing from the route table"
+   correct="B"
+   explanation="Each paste is a fresh load, so code that runs on mount reads the right id. A link inside the app keeps the page mounted. The other two bugs would show at once." %}
 
-{% include quiz.html
-  id="page-3"
-  question="Who should own SEO metadata (title, description, Open Graph tags) in an SSR app?"
-  options="A: A single global _app/layout component, so every route shares one title and description;;B: The template, since templates know what content they render;;C: Each page sets its own title, description, and Open Graph tags because metadata is route-specific;;D: The CDN, via response headers"
-  correct="C"
-  explanation="SEO metadata is route-specific: Google indexes pages, not templates. Each page should set its own <title>, meta description, and Open Graph tags based on the data it loaded. A single global title across every route causes pages to compete for the same keywords."
-%}
+{% include quiz.html id="page-3"
+   question="An agent is about to add the page for one todo. Which file helps it least?"
+   options="A|<code>TodoList.component.jsx</code>, the organism;;B|<code>src/pages/index.jsx</code>;;C|The route table;;D|A listing of <code>src/containers</code>"
+   correct="A"
+   explanation="A page never imports an organism, and its source suggests that it should. The sibling page, the routes and the names of the containers are what the new file is made of." %}
 
-{% include quiz.html
-  id="page-4"
-  question="A product page can't find the requested product. Which response is the soft-404 antipattern?"
-  options="A: Return HTTP 404 with a helpful 'Not Found' template;;B: Return HTTP 200 with a 'Product not found' UI rendered in the normal layout;;C: Use Next.js's notFound: true from getServerSideProps;;D: Redirect to a category page with HTTP 301"
-  correct="B"
-  explanation="Returning HTTP 200 with 'not found' content is the classic soft-404: search engines see a successful response and index the empty page. The correct behavior is to return a real 404 status (e.g. notFound: true in Next.js) so crawlers, caches, and analytics treat it as missing."
-%}
+{% include quiz.html id="page-4"
+   question="A page renders <code>&lt;title&gt;Todo {id}&lt;/title&gt;</code> in React 19 and the tab has no title. Why?"
+   options="A|The title in <code>index.html</code> takes precedence over it;;B|Only the app shell may render a title;;C|The id is undefined during the first render;;D|The element gets two children, and it takes one string"
+   correct="D"
+   explanation="The word and the expression reach React as an array. A template literal makes them one string. The static title is not the cause: React puts its own in front of it." %}
 
-{% include quiz.html
-  id="page-5"
-  question="In a file-based router like Next.js, how do you declare a dynamic route that matches /products/iphone-15, /products/macbook, etc.?"
-  options="A: Create products.jsx and parse the URL manually inside the component;;B: Register the route in a central routes.config.js file;;C: Use a bracketed filename such as pages/[slug].jsx, pages/products/[slug].jsx, or app/products/[slug]/page.jsx;;D: Add a regex to next.config.js under rewrites"
-  correct="C"
-  explanation="File-based routers treat the filesystem as the route table. A bracketed segment in the filename (pages/[slug].jsx, pages/products/[slug].jsx, or app/products/[slug]/page.jsx) declares a dynamic parameter. The framework parses the URL and exposes the value via params/router."
-%}
+{% include quiz.html id="page-5"
+   question="In the Vue template, <code>ConfigContainer</code> sits in <code>App.vue</code> next to the header and the list. You split that file to add a second page. Where does it go?"
+   options="A|In both pages, because each one needs the theme;;B|In the shell, above the pages;;C|In <code>Layout</code>, so that every page gets it"
+   correct="B"
+   explanation="It draws nothing and every address needs it, so it belongs to the shell. A copy in each page is one more thing to forget, and a layout must not know about the store." %}
 
 ## References
 
-- [Atomic Design Pages - Brad Frost](https://atomicdesign.bradfrost.com/chapter-2/#pages)
-- [Next.js Pages and Routing](https://nextjs.org/docs/basic-features/pages)
-- [Next.js Data Fetching](https://nextjs.org/docs/basic-features/data-fetching/overview)
-- [Nuxt Pages Directory](https://nuxt.com/docs/guide/directory-structure/pages)
-- [SvelteKit Routing](https://kit.svelte.dev/docs/routing)
+- [page.js](https://nextjs.org/docs/app/api-reference/file-conventions/page), Next.js documentation, updated December 2026: what a page receives, and the `PageProps` type
+- [loading.js: status codes](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes), Next.js documentation, updated October 2026: when a missing page can still answer 404
+- [`title` component](https://react.dev/reference/react-dom/components/title), React documentation: where React puts it, and why it needs one string
+- [JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics), Google Search Central, updated March 2026: titles and "not found" in a client-rendered app
+- [Define routes: page titles](https://angular.dev/guide/routing/define-routes#page-titles), Angular documentation
+- [Atomic Design, chapter 2: Pages](https://atomicdesign.bradfrost.com/chapter-2/#pages), Brad Frost
+- [Container](container.html): what the page places, and where the data work goes
+- [Template](../ui/template.html): the regions a page fills

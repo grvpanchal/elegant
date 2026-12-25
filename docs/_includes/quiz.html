@@ -20,7 +20,7 @@ Required params:
 {%- endcomment -%}
 {%- assign _opts = include.options | split: ';;' -%}
 <form class="quiz-mcq" data-correct="{{ include.correct }}" novalidate>
-  <p class="quiz-mcq__question"><strong>{{ include.question }}</strong></p>
+  <p class="quiz-mcq__question" id="quiz-{{ include.id }}-q"><strong>{{ include.question }}</strong></p>
   <ul class="quiz-mcq__options" role="radiogroup" aria-labelledby="quiz-{{ include.id }}-q">
     {%- for opt in _opts -%}
       {%- assign parts = opt | split: '|' -%}

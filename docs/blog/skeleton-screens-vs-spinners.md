@@ -89,8 +89,8 @@ fine, and simpler, for short indeterminate waits where a skeleton would be
 overkill: a button's own "saving…" state, a full-page route transition, an action
 whose result has no predictable layout. The rule of thumb: if you can draw the
 shape of what is loading, draw it; if you genuinely cannot, or the wait is a brief
-in-place action, a spinner is honest. Avoid the worst of both — a spinner that
-flashes for 80ms (show nothing under ~200ms) or a skeleton that lingers long after
+in-place action, a spinner is honest. Avoid the worst of both — a placeholder that
+flashes for 80ms (hold the space at once, show the shape after ~200ms) or a skeleton that lingers long after
 the data arrived. The skeleton-list exercise builds a skeleton that matches its
 real list layout, which is the detail that turns "loading placeholder" into "the
 page is already here, just greyed out."

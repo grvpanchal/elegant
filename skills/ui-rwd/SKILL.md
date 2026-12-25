@@ -12,15 +12,15 @@ paths:
 
 ## What is Responsive Web Design?
 
-RWD is building *one* flexible site that adapts to any viewport rather than separate mobile and desktop builds. Its three classic pillars are fluid grids (percentage/fraction widths, not fixed pixels), flexible media (`max-width: 100%`), and media queries that layer on styles at chosen widths. Mobile-first inverts the old order: the smallest layout is the default, and `min-width` queries add complexity as space appears — which ships less baseline CSS and forces a real content hierarchy.
+RWD is building *one* flexible site that adapts to any viewport rather than separate mobile and desktop builds. Its three classic pillars are fluid grids (percentage/fraction widths, not fixed pixels), flexible media (`max-width: 100%`), and media queries that layer on styles at chosen widths. Mobile-first inverts the old order: the smallest layout is the default, and `min-width` queries add complexity as space appears — which means nothing has to be undone and forces a real content hierarchy. It does not reduce the download: the browser fetches the whole stylesheet either way.
 
 ## Key Principles
 
-1. **Mobile-First, `min-width` Only**: Write the single-column, small-screen layout as unqualified CSS, then enhance upward. Desktop-first `max-width` chains mean mobile devices parse and override styles they will never use.
+1. **Mobile-First, `min-width` Only**: Write the single-column, small-screen layout as unqualified CSS, then enhance upward. Desktop-first `max-width` chains write the wide layout first and then cancel it, property by property.
 
 2. **Content-Driven Breakpoints**: Add a breakpoint at the width where *this* layout starts to break, not at an iPhone or iPad dimension. Device widths churn every year; "the headline wraps badly below 640px" stays true.
 
-3. **Think in Relative Units**: `rem`/`em` for type and spacing, `%`/`fr`/`minmax()` for tracks, `vw`/`vh` sparingly, `clamp()` when you want smooth interpolation with accessible bounds. Fixed pixel widths are the single most common cause of horizontal scroll.
+3. **Think in Relative Units**: `rem`/`em` for type and spacing, `%`/`fr`/`minmax()` for tracks, `vw`/`vh` sparingly, `clamp()` when you want smooth interpolation with accessible bounds. In the chota templates `1rem` is 10px, because chota sets `html` to 62.5%. `@media` ignores that (`40rem` is 640px); `@container` follows it (`40rem` is 400px).
 
 ## Best Practices
 
@@ -29,7 +29,8 @@ RWD is building *one* flexible site that adapts to any viewport rather than sepa
 - Prefer `max-width` + `width: 100%` over a hard `width`
 - Give images `max-width: 100%; height: auto` (plus intrinsic `width`/`height`)
 - Use `clamp()` for fluid type and spacing instead of per-breakpoint overrides
-- Drive breakpoint values from design tokens/custom properties
+- Keep the set of breakpoint values small and literal: `var()` does not work in a `@media` condition
+- Give rows `flex-wrap: wrap` and shrinking flex items `min-width: 0` before reaching for a query
 - Reach for container queries when a component must adapt to its slot, not the viewport
 
 ❌ **DON'T**:
@@ -37,7 +38,8 @@ RWD is building *one* flexible site that adapts to any viewport rather than sepa
 - Start desktop-first and strip back with `max-width`
 - Set fixed pixel widths on layout containers
 - Hide content on mobile that mobile users still need
-- Let atoms or molecules own breakpoint logic (that belongs to organisms/templates)
+- Put `@media` width queries in atoms or molecules (they belong to templates and full-width organisms)
+- Choose the markup with `window.innerWidth` or `matchMedia`, or hide sideways scroll with `overflow: hidden`
 - Use `100vh` for full-height mobile layouts without a `dvh` fallback
 
 ## Code Patterns
@@ -63,6 +65,8 @@ Using `em` in the query makes breakpoints respect the user's font size. Note the
 
 ### Fluid Containers and Typography
 
+These values assume a 16px root. In a chota template multiply each `rem` by 1.6.
+
 ```css
 .container {
   width: 100%;
@@ -82,7 +86,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
 ```css
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: var(--grid-gutter);
 }
 ```
@@ -101,7 +105,7 @@ h1 { font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem); }
 }
 ```
 
-A media query knows only the viewport, so the same card can't be narrow in a sidebar and wide in a hero. Container queries give atomic-design components genuine component-level responsiveness.
+The slot is a separate element because a container cannot match its own query. A media query knows only the viewport, so the same card can't be narrow in a sidebar and wide in a hero. Container queries give atomic-design components genuine component-level responsiveness.
 
 ### In the elegant templates
 
@@ -112,7 +116,7 @@ The templates are fluid rather than breakpoint-driven, and it is worth knowing e
 - `src/ui/theme.css` defines the design tokens on `:root` in relative units — `--grid-maxWidth: 120rem`, `--grid-gutter: 2rem`, `--font-size: 1.6rem` — plus colour tokens overridden under `body.dark` and an `.sr-only` utility.
 - Per-component `*.style.css` files are tiny and use flexbox, e.g. `ui/organisms/SiteHeader/SiteHeader.style.css` is just `.header { padding: 5rem 0 1rem 0; }` and `.header-block { display: flex; justify-content: space-between; }`.
 
-There are **no `@media` or `@container` rules anywhere in the template `src/`** — the todo app is a single narrow column (`ui/templates/Layout/Layout.style.css` caps it with `.layout.container { max-width: 370px; }`), so it never needs a breakpoint. Treat the breakpoint guidance above as the pattern to follow when you add a layout that does. Two rules to keep: put the media/container query in the **organism or template** stylesheet that owns the layout (atoms and molecules stay layout-agnostic per the Organism skill), and express new sizes as tokens in `theme.css` rather than hard-coded pixels.
+There are **no `@media` or `@container` rules anywhere under the templates' `src/ui`** — the todo app is a single narrow column (`ui/templates/Layout/Layout.style.css` caps it with `.layout.container { max-width: 370px; }`), so it has not needed a breakpoint. It is not finished at 320px, though: the filter row (`FilterGroup`, chota's `.grouped`) does not wrap and needs 357px, so the page scrolls sideways. Treat the breakpoint guidance above as the pattern to follow when you add a layout that does. Two rules to keep: put the media/container query in the **organism or template** stylesheet that owns the layout (atoms and molecules wrap, stretch and shrink in the space they get), and express new spacing and font sizes as tokens in `theme.css`. Query widths stay literal.
 
 ## Related Terminologies
 
@@ -127,9 +131,10 @@ There are **no `@media` or `@container` rules anywhere in the template `src/`** 
 
 - [ ] Viewport meta tag present
 - [ ] All media queries are mobile-first (`min-width`)
-- [ ] No fixed pixel widths on layout containers; no horizontal scroll at 320px
+- [ ] No fixed pixel widths on layout containers
+- [ ] With real data, `document.documentElement.scrollWidth` is no larger than the viewport at 320, 768 and 1280px, and no `overflow: hidden` was added to get there
 - [ ] Images constrained with `max-width: 100%`
-- [ ] Breakpoints justified by content, and their values come from tokens
-- [ ] Breakpoint logic lives in organism/template styles, not atoms or molecules
+- [ ] Breakpoints justified by content, with the reason in a comment
+- [ ] `@media` width queries live in template or full-width organism styles; a component used in slots of different widths uses `@container`
 
 **Source**: `/docs/ui/rwd.md`

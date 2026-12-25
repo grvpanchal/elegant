@@ -2,1179 +2,405 @@
 title: Proxy
 layout: doc
 slug: proxy
+reviewed: 2026-12-24
 ---
 
 # Proxy
 
-> - Intermediary between frontend and backend servers
-> - Solves CORS issues in development environments
-> - Provides SSL termination, load balancing, and security
+> - One origin for the browser, any number of services behind it
+> - Configured twice: in the dev server and on the production host
+> - The closest point to the browser where a key can stay secret
 
 ## Key Insight
 
-A proxy server acts as an intermediary between your frontend and backend, solving the fundamental CORS (Cross-Origin Resource Sharing) problem in development: when your React app runs on `localhost:3000` and API runs on `localhost:5000`, browsers block requests due to different origins (ports differ). The proxy makes the browser think API requests come from the same origin by forwarding `/api/*` requests to the backend server while serving frontend assets from the same domain. This isn't just a dev convenience—it's production architecture: reverse proxies (Nginx, Cloudflare) sit in front of applications to provide SSL termination, load balancing, caching, DDoS protection, and origin hiding. The critical distinction: **development proxy** (Webpack Dev Server, Vite) simplifies local CORS issues, **reverse proxy** (Nginx, HAProxy) handles production traffic routing, security, and performance at scale.
+A proxy is a server on your own origin that takes a request from the browser and forwards it to the service that can answer it. The browser talks to one address only. So CORS never comes up, cookies stay first-party, and the API's location and keys stay out of the bundle.
+
+You need it twice. One proxy runs inside the dev server and is gone after the build, because a build is a folder of files. The other is a rule on the production host. They live in different files, often in different repositories, and nothing compares them. The bugs to expect here are differences between the two, so treat both as one contract.
 
 ## Detailed Description
 
-### 1. Understanding Proxy vs Reverse Proxy
+The proxy on this page stands in front of servers, so it is a reverse proxy. A forward proxy stands in front of clients, like the one in an office network.
 
-**Forward Proxy** (client-side):
-- Client knows it's using a proxy
-- Hides client identity from server
-- Common use: Corporate network proxy, VPN
-- Client → Proxy → Internet → Server
+### What the browser sees
 
-**Reverse Proxy** (server-side):
-- Client doesn't know proxy exists
-- Hides server identity/infrastructure from client
-- Common use: Nginx, Cloudflare, load balancers
-- Client → Internet → Proxy → Backend Server(s)
+An origin is scheme, host and port. A page on `localhost:3000` that calls `localhost:8080` is cross-origin, so the browser looks for CORS headers from the API before it hands over the answer. Two details matter when you read such an error:
 
-**Frontend development uses reverse proxy pattern**: Browser thinks it's talking to one server (`localhost:3000`), but proxy routes API requests to backend (`localhost:5000`) while serving frontend assets directly.
+- **The request may have run.** A plain `GET` reaches the API, and the browser only withholds the response from your code. With a JSON body or an `Authorization` header the browser asks first, in an `OPTIONS` preflight, and stops when the answer is no.
+- **Only the API can grant access.** Nothing you add to the request changes that.
 
-### 2. The CORS Problem and Proxy Solution
+With a proxy the page calls `/api/todos` on its own origin. The second leg runs between two servers, and CORS is a rule that only browsers apply.
 
-**CORS Restriction**:
-Browsers enforce Same-Origin Policy: JavaScript can only make requests to the same origin (protocol + domain + port). Different origins require CORS headers from server.
+### Proxy or CORS headers
 
-**Without Proxy**:
-```javascript
-// Frontend: http://localhost:3000
-fetch('http://localhost:5000/api/users')
-  .then(r => r.json())
-  .catch(err => console.error(err));
+| Situation | Choice |
+| --- | --- |
+| Your app and your API, with a session cookie | Proxy |
+| Your API, called from many sites | CORS headers on the API |
+| Another company's API that needs your key | Proxy that adds the key |
+| A static host that cannot forward | CORS headers, or another host |
 
-// Browser console:
-// ❌ CORS error: No 'Access-Control-Allow-Origin' header
-// Request blocked by browser before reaching server
-```
+The Angular template shows the direct way. Its service calls `jsonplaceholder.typicode.com` from the browser, and that API sends the headers that allow it.
 
-**With Proxy**:
-```javascript
-// Frontend: http://localhost:3000
-fetch('/api/users')  // Same origin! (localhost:3000)
-  .then(r => r.json());
+The extra hop has a price. Every request travels one more leg, and the service behind it may see all your users as one IP address. If it limits requests per address, they share one limit.
 
-// Proxy configuration:
-// localhost:3000/api/* → localhost:5000/api/*
+### Where it sits
 
-// Browser sees: http://localhost:3000/api/users (same origin ✓)
-// Proxy forwards to: http://localhost:5000/api/users
-// Response comes back through proxy
-// No CORS error!
-```
+A proxy has no folder under `src/`. The development half is `server.proxy` in `vite.config.js`. The production half is a rule on the host: a `location` block in Nginx, `rewrites` in `next.config.js` or `vercel.json`, a line in `_redirects` on Netlify. The app itself knows only a relative prefix such as `/api`, and only in its [API layer](api.html). Code that renders [on the server](ssr.html) needs no hop. It calls the service directly, and a relative URL would fail there.
 
-The proxy acts as a middleman, making cross-origin requests on behalf of the browser (servers aren't subject to CORS), then returning results as same-origin responses.
+The production host often does more: it ends HTTPS, spreads requests over several servers, caches, and limits rates. An API gateway is the same idea as a product, with keys and quotas per client.
 
-### 3. Development Proxy Configurations
+No Elegant template ships a proxy, because none ships a back end. In the saga, Zustand, Pinia and web component templates, `fetchApi` answers from `localStorage`. So the proxy is new on the day a real service arrives, and there is no sibling in the repository to copy.
 
-**Create React App (package.json)**:
-Simplest setup—all unrecognized requests forwarded to backend:
+### Two configurations, one contract
 
-```json
-{
-  "proxy": "http://localhost:5000"
-}
-```
+Two rules that look the same do not behave the same, because the defaults differ:
 
-- `/api/users` → `http://localhost:5000/api/users`
-- `/static/logo.png` → Served from React build (if exists locally)
-- Automatic fallback to proxy for 404s
+| Decision | Vite | Nginx |
+| --- | --- | --- |
+| Path prefix | Kept, unless you add `rewrite` | Kept, unless `proxy_pass` ends in a path, even `/` |
+| `Host` sent on | The browser's, or the target's with `changeOrigin` | The upstream's name |
+| Slow answer | Waits | 504 after 60 seconds of silence |
+| WebSocket | `ws: true` | `Upgrade` and `Connection` headers, plus `proxy_http_version 1.1` before 1.29.7 |
 
-**Vite (vite.config.js)**:
-```javascript
-export default {
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
-      }
-    }
-  }
-};
-```
+The table describes Vite's object form. The short form, `"/api/": "http://localhost:8080"`, switches `changeOrigin` on.
 
-- `changeOrigin: true` - Changes `Host` header to match target
-- `rewrite` - Removes `/api` prefix before forwarding
+Decide each row once and write it down for both sides. For the prefix, the simplest contract is to keep it. Then the path in DevTools, in the proxy's log and in the API's routes is the same string.
 
-**Webpack Dev Server (webpack.config.js)**:
-```javascript
-module.exports = {
-  devServer: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
-        pathRewrite: { '^/api': '' },
-        changeOrigin: true,
-        secure: false  // Allow self-signed certs
-      }
-    }
-  }
-};
-```
+`vite preview` does not test the production half. Its `preview.proxy` setting takes its default from `server.proxy`, so a build can work on your machine through a rule that the host does not have.
 
-**http-proxy-middleware (setupProxy.js)**:
-Most flexible—programmatic control:
+### The hop can hold a key
 
-```javascript
-const { createProxyMiddleware } = require('http-proxy-middleware');
+Everything in the bundle is public. Vite copies a variable with the `VITE_` prefix into the JavaScript wherever your code reads it, so `VITE_WEATHER_KEY` becomes a string anybody can search for. A proxy can read the key on the server and add the header there.
 
-module.exports = function(app) {
-  app.use(
-    '/api',
-    createProxyMiddleware({
-      target: 'http://localhost:5000',
-      changeOrigin: true,
-      pathRewrite: { '^/api': '/v1' },  // /api/users → /v1/users
-      
-      // WebSocket support
-      ws: true,
-      
-      // Add custom headers
-      onProxyReq: (proxyReq, req, res) => {
-        proxyReq.setHeader('X-Forwarded-For', req.ip);
-      },
-      
-      // Modify response
-      onProxyRes: (proxyRes, req, res) => {
-        proxyRes.headers['X-Proxy-By'] = 'Dev Server';
-      },
-      
-      // Error handling
-      onError: (err, req, res) => {
-        console.error('Proxy error:', err);
-        res.status(502).send('Bad Gateway');
-      }
-    })
-  );
-};
-```
+That hides the key, not the access. Whoever can call `/api/weather` can spend your quota. So the hop also checks the [session](session.html), accepts only the input it expects, and calls fixed addresses. A plain forwarding rule passes the visitor's cookies on as well. That is right for your own API and a leak for another company's.
 
-### 4. Reverse Proxy in Production (Nginx)
+When the hop holds a user's access token in place of a shared key, the pattern is called Backend for Frontend: the browser keeps a cookie and never sees the token.
 
-Production apps typically run behind Nginx reverse proxy:
+### What an agent gets wrong here
 
-```nginx
-# nginx.conf
-server {
-  listen 80;
-  server_name example.com;
-  
-  # Frontend static files
-  location / {
-    root /var/www/frontend/build;
-    try_files $uri $uri/ /index.html;  # SPA fallback
-  }
-  
-  # Proxy API requests to backend
-  location /api/ {
-    proxy_pass http://localhost:5000/;
-    proxy_http_version 1.1;
-    
-    # Forward headers
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    
-    # WebSocket support
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    
-    # Timeouts
-    proxy_connect_timeout 60s;
-    proxy_send_timeout 60s;
-    proxy_read_timeout 60s;
-  }
-  
-  # Cache static assets
-  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff2)$ {
-    root /var/www/frontend/build;
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-  }
-}
-```
+Paste a CORS error and ask for a fix, and the edit lands in `src/`, because nothing in `src/` says that a hop exists. You get one of these:
 
-**Benefits**:
-1. **SSL Termination**: Nginx handles HTTPS, backends use HTTP internally
-2. **Load Balancing**: Distribute requests across multiple backend servers
-3. **Caching**: Cache API responses, reduce backend load
-4. **Security**: Hide backend server details, filter malicious requests
-5. **Compression**: gzip/brotli compression before sending to client
+- `Access-Control-Allow-Origin` added to the request. That is a response header. On a request it only adds a preflight.
+- `mode: "no-cors"`. The error is gone, and so is the response: your code can read neither its status nor its body.
+- An absolute API address for production. This moves the CORS error from your machine to your users.
 
-### 5. Advanced Proxy Features
-
-**Load Balancing** (Nginx):
-```nginx
-upstream backend {
-  least_conn;  # Route to server with fewest connections
-  server backend1.example.com:5000;
-  server backend2.example.com:5000;
-  server backend3.example.com:5000;
-}
-
-location /api/ {
-  proxy_pass http://backend/;
-}
-```
-
-**Caching** (Nginx):
-```nginx
-proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=api_cache:10m max_size=1g inactive=60m;
-
-location /api/ {
-  proxy_cache api_cache;
-  proxy_cache_valid 200 10m;  # Cache 200 responses for 10 minutes
-  proxy_cache_key "$scheme$request_method$host$request_uri";
-  add_header X-Cache-Status $upstream_cache_status;
-  
-  proxy_pass http://localhost:5000/;
-}
-```
-
-**Rate Limiting** (Nginx):
-```nginx
-limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
-
-location /api/ {
-  limit_req zone=api_limit burst=20 nodelay;
-  proxy_pass http://localhost:5000/;
-}
-```
-
-**Circuit Breaker Pattern**:
-```javascript
-// http-proxy-middleware with retry logic
-const proxy = createProxyMiddleware({
-  target: 'http://localhost:5000',
-  
-  // Retry failed requests
-  retry: {
-    limit: 3,
-    delay: 1000,
-    shouldRetry: (err, req) => {
-      // Retry on network errors, not on 4xx errors
-      return err.code === 'ECONNREFUSED' || err.code === 'ETIMEDOUT';
-    }
-  }
-});
-```
-
-### 6. API Gateway vs Reverse Proxy
-
-**Reverse Proxy** (Nginx, HAProxy):
-- Routes requests to backend servers
-- SSL termination, load balancing, caching
-- Infrastructure-level concerns
-- Simple request forwarding
-
-**API Gateway** (Kong, AWS API Gateway, Apigee):
-- All reverse proxy features +
-- Authentication/authorization
-- Rate limiting per API key
-- Request/response transformation
-- API versioning
-- Analytics and monitoring
-- Microservices orchestration
-
-API Gateway is "smart proxy" with business logic. Reverse proxy is "dumb pipe" focused on performance and routing.
-
-### 7. Proxy Authentication Patterns
-
-**Cookie Forwarding**:
-```javascript
-// setupProxy.js
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  changeOrigin: true,
-  
-  // Forward cookies from browser to backend
-  onProxyReq: (proxyReq, req) => {
-    if (req.headers.cookie) {
-      proxyReq.setHeader('Cookie', req.headers.cookie);
-    }
-  },
-  
-  // Forward Set-Cookie from backend to browser
-  onProxyRes: (proxyRes, req, res) => {
-    const setCookie = proxyRes.headers['set-cookie'];
-    if (setCookie) {
-      res.setHeader('Set-Cookie', setCookie);
-    }
-  }
-}));
-```
-
-**Token Injection**:
-```javascript
-// Add auth token to proxied requests
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  onProxyReq: (proxyReq, req) => {
-    const token = process.env.API_TOKEN;
-    proxyReq.setHeader('Authorization', `Bearer ${token}`);
-  }
-}));
-```
-
-### 8. Debugging Proxied Requests
-
-**Enable Logging**:
-```javascript
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  logLevel: 'debug',
-  
-  onProxyReq: (proxyReq, req) => {
-    console.log('→ Proxy Request:', req.method, req.url);
-    console.log('  Target:', 'http://localhost:5000' + req.url);
-  },
-  
-  onProxyRes: (proxyRes, req) => {
-    console.log('← Proxy Response:', proxyRes.statusCode, req.url);
-  },
-  
-  onError: (err, req, res) => {
-    console.error('✗ Proxy Error:', err.code, err.message);
-  }
-}));
-```
-
-**Browser DevTools**:
-- Network tab shows request to `/api/users` (same origin)
-- Check "Initiator" column to see which code made request
-- Response headers show if proxy added headers (`X-Proxy-By`)
-
-**Nginx Access Logs**:
-```nginx
-log_format proxy '$remote_addr - $remote_user [$time_local] '
-                 '"$request" $status $body_bytes_sent '
-                 '"$http_referer" "$http_user_agent" '
-                 'upstream: $upstream_addr';
-
-access_log /var/log/nginx/proxy.log proxy;
-```
-
-### 9. Security Considerations
-
-**Header Sanitization**:
-```nginx
-# Remove internal headers before sending to client
-proxy_hide_header X-Powered-By;
-proxy_hide_header Server;
-
-# Add security headers
-add_header X-Frame-Options "SAMEORIGIN" always;
-add_header X-Content-Type-Options "nosniff" always;
-add_header X-XSS-Protection "1; mode=block" always;
-```
-
-**IP Whitelisting**:
-```nginx
-location /admin/ {
-  allow 192.168.1.0/24;  # Office network
-  deny all;
-  proxy_pass http://localhost:5000/admin/;
-}
-```
-
-**SSL/TLS Best Practices**:
-```nginx
-ssl_protocols TLSv1.2 TLSv1.3;
-ssl_ciphers HIGH:!aNULL:!MD5;
-ssl_prefer_server_ciphers on;
-ssl_session_cache shared:SSL:10m;
-```
+The word is a trap too. Next.js 16 renamed `middleware.ts` to `proxy.ts`, a function that runs before a route to redirect, rewrite or set headers. Its documentation says it is not meant for slow data fetching or as a full authorisation solution. In a Next.js repository, ask for "a rewrite" or "a route handler" when you mean the hop on this page.
 
 ## Code Examples
 
-### Example 1: Development Proxy with Multiple Backends
+### Basic Example: the one place that knows the address
 
-```javascript
-// src/setupProxy.js (Create React App)
-const { createProxyMiddleware } = require('http-proxy-middleware');
+Both files are the seam where a real service goes in. Everything else in the app asks for `/todos`.
 
-module.exports = function(app) {
-  // API v1 (legacy backend)
-  app.use(
-    '/api/v1',
-    createProxyMiddleware({
-      target: 'http://localhost:5000',
-      changeOrigin: true,
-      pathRewrite: { '^/api/v1': '' },
-      
-      // Add API version header
-      onProxyReq: (proxyReq) => {
-        proxyReq.setHeader('X-API-Version', '1');
-      }
-    })
-  );
-  
-  // API v2 (new backend)
-  app.use(
-    '/api/v2',
-    createProxyMiddleware({
-      target: 'http://localhost:6000',
-      changeOrigin: true,
-      pathRewrite: { '^/api/v2': '' },
-      
-      onProxyReq: (proxyReq) => {
-        proxyReq.setHeader('X-API-Version', '2');
-      }
-    })
-  );
-  
-  // GraphQL endpoint
-  app.use(
-    '/graphql',
-    createProxyMiddleware({
-      target: 'http://localhost:4000',
-      changeOrigin: true,
-      ws: true,  // WebSocket support for subscriptions
-      
-      // Add auth token from environment
-      onProxyReq: (proxyReq) => {
-        const token = process.env.REACT_APP_GRAPHQL_TOKEN;
-        if (token) {
-          proxyReq.setHeader('Authorization', `Bearer ${token}`);
-        }
-      }
-    })
-  );
-  
-  // External API (with API key)
-  app.use(
-    '/external',
-    createProxyMiddleware({
-      target: 'https://api.external-service.com',
-      changeOrigin: true,
-      pathRewrite: { '^/external': '' },
-      
-      // Add API key
-      onProxyReq: (proxyReq) => {
-        proxyReq.setHeader('X-API-Key', process.env.EXTERNAL_API_KEY);
-      },
-      
-      // Handle rate limiting
-      onProxyRes: (proxyRes, req, res) => {
-        if (proxyRes.statusCode === 429) {
-          console.warn('Rate limited by external API');
-          res.status(429).json({
-            error: 'Too many requests. Please try again later.'
-          });
-        }
-      }
-    })
-  );
-  
-  // Mock API (local JSON server)
-  app.use(
-    '/mock',
-    createProxyMiddleware({
-      target: 'http://localhost:3001',
-      changeOrigin: true,
-      pathRewrite: { '^/mock': '' }
-    })
-  );
-};
+{::nomarkdown}<div class="code-tabs">{:/}
 
-// Usage in React:
-// fetch('/api/v1/users')      → http://localhost:5000/users
-// fetch('/api/v2/posts')      → http://localhost:6000/posts
-// fetch('/graphql')           → http://localhost:4000/graphql
-// fetch('/external/weather')  → https://api.external-service.com/weather
-// fetch('/mock/todos')        → http://localhost:3001/todos
+React
+```js
+// templates/chota-react-saga/src/utils/api.js
+// const config = {
+//   apiEndpoint: "http://localhost:3000/api",
+// };
+// ...
+export default function fetchApi(
+  path = "",
+  options = { method: "GET", body: {} }
+) {
+  // return fetch(config.apiEndpoint + path, options);
+  if (path === "/todos" && options.method === "GET") {
+    return getTodo();
+    // ...
 ```
 
-### Example 2: Production Nginx Configuration with SSL and Load Balancing
+Angular
+```ts
+// templates/chota-angular-ngrx/src/environments/environment.ts
+// ...
+export const environment = {
+  production: false,
+  api: 'https://jsonplaceholder.typicode.com'
+};
+```
+
+{::nomarkdown}</div>{:/}
+
+The commented address is worth a second look, because an agent asked to "connect the API" will bring it back. Port 3000 is also where this template's own dev server runs. In development the address is therefore same-origin and works through a proxy. In the build it sends every visitor to their own machine.
+
+What belongs there is a path. In Angular that is `api: '/api'`, in both environment files. The React file also needs new default options, because `fetch` throws on a `GET` with a body:
+
+```js
+// src/utils/api.js, once there is a service
+export default function fetchApi(path = "", { method = "GET", body } = {}) {
+  return fetch(`/api${path}`, {
+    method,
+    headers: body && { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+}
+```
+
+### Practical Example: the same rule, twice
+
+The development half goes into the dev server's configuration:
+
+{::nomarkdown}<div class="code-tabs">{:/}
+
+Vite
+```js
+// vite.config.js: path and Host are passed on unchanged
+export default defineConfig({
+  // ...
+  server: {
+    port: 3000,
+    proxy: {
+      "/api/": { target: "http://localhost:8080" },
+    },
+  },
+});
+```
+
+Angular
+```json
+{
+  "/api/**": { "target": "http://localhost:8080" }
+}
+```
+
+{::nomarkdown}</div>{:/}
+
+Angular reads this from a file that `proxyConfig` in `angular.json` points to. Stencil's dev server has no proxy option, so there the API has to allow `http://localhost:3000`, or a `requestListenerPath` module does the forwarding.
+
+The production half repeats each decision:
 
 ```nginx
-# /etc/nginx/nginx.conf
-
-# Backend server pool
-upstream api_backend {
-  least_conn;  # Route to server with fewest active connections
-  
-  server api1.internal:5000 max_fails=3 fail_timeout=30s;
-  server api2.internal:5000 max_fails=3 fail_timeout=30s;
-  server api3.internal:5000 max_fails=3 fail_timeout=30s;
-  
-  # Health check
-  keepalive 32;
+# nginx.conf
+upstream todo-api {
+  server 10.0.0.5:8080;
 }
 
-# Cache configuration
-proxy_cache_path /var/cache/nginx/api 
-  levels=1:2 
-  keys_zone=api_cache:10m 
-  max_size=500m 
-  inactive=60m 
-  use_temp_path=off;
-
-# Rate limiting zones
-limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;
-limit_req_zone $binary_remote_addr zone=auth_limit:10m rate=5r/m;
-
-# HTTP → HTTPS redirect
 server {
-  listen 80;
-  server_name example.com www.example.com;
-  
-  location /.well-known/acme-challenge/ {
-    root /var/www/certbot;
-  }
-  
-  location / {
-    return 301 https://$server_name$request_uri;
-  }
-}
+  # ... listen, server_name, certificate, root
 
-# HTTPS server
-server {
-  listen 443 ssl http2;
-  server_name example.com www.example.com;
-  
-  # SSL configuration
-  ssl_certificate /etc/letsencrypt/live/example.com/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
-  ssl_protocols TLSv1.2 TLSv1.3;
-  ssl_ciphers HIGH:!aNULL:!MD5;
-  ssl_prefer_server_ciphers on;
-  ssl_session_cache shared:SSL:10m;
-  ssl_session_timeout 10m;
-  
-  # Security headers
-  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-  add_header X-Frame-Options "SAMEORIGIN" always;
-  add_header X-Content-Type-Options "nosniff" always;
-  add_header X-XSS-Protection "1; mode=block" always;
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';" always;
-  
-  # Frontend static files
-  root /var/www/frontend/build;
-  index index.html;
-  
-  # SPA routing
   location / {
     try_files $uri $uri/ /index.html;
-    
-    # Cache control for HTML
-    add_header Cache-Control "no-cache, no-store, must-revalidate";
   }
-  
-  # Static assets (aggressive caching)
-  location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-    access_log off;
-  }
-  
-  # API proxy (no caching for dynamic content)
+
   location /api/ {
-    limit_req zone=api_limit burst=20 nodelay;
-    
-    proxy_pass http://api_backend/;
-    proxy_http_version 1.1;
-    
-    # Headers
+    proxy_pass http://todo-api;   # no slash at the end, so /api/ is kept
     proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Request-ID $request_id;
-    
-    # WebSocket support
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
-    
-    # Timeouts
-    proxy_connect_timeout 60s;
-    proxy_send_timeout 60s;
-    proxy_read_timeout 60s;
-    
-    # Buffering
-    proxy_buffering on;
-    proxy_buffer_size 4k;
-    proxy_buffers 8 4k;
-    proxy_busy_buffers_size 8k;
-    
-    # Error handling
-    proxy_intercept_errors on;
-    error_page 502 503 504 /50x.html;
-  }
-  
-  # Auth endpoints (stricter rate limiting)
-  location ~ ^/api/(login|register|reset-password) {
-    limit_req zone=auth_limit burst=5 nodelay;
-    
-    proxy_pass http://api_backend;
-    proxy_http_version 1.1;
-    
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-  }
-  
-  # Public API (cached)
-  location /api/public/ {
-    proxy_cache api_cache;
-    proxy_cache_valid 200 10m;
-    proxy_cache_key "$scheme$request_method$host$request_uri";
-    proxy_cache_bypass $http_cache_control;
-    add_header X-Cache-Status $upstream_cache_status;
-    
-    proxy_pass http://api_backend/public/;
-    proxy_http_version 1.1;
-    
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-  }
-  
-  # Admin panel (IP whitelisting)
-  location /admin/ {
-    allow 192.168.1.0/24;  # Office network
-    allow 10.0.0.0/8;       # VPN
-    deny all;
-    
-    proxy_pass http://api_backend/admin/;
-    proxy_http_version 1.1;
-    
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  }
-  
-  # Error pages
-  location = /50x.html {
-    root /var/www/errors;
-    internal;
-  }
-  
-  # Health check endpoint
-  location /health {
-    access_log off;
-    return 200 "OK\n";
-    add_header Content-Type text/plain;
   }
 }
-
-# Logging
-log_format main '$remote_addr - $remote_user [$time_local] '
-                '"$request" $status $body_bytes_sent '
-                '"$http_referer" "$http_user_agent" '
-                'rt=$request_time uct="$upstream_connect_time" '
-                'uht="$upstream_header_time" urt="$upstream_response_time"';
-
-access_log /var/log/nginx/access.log main;
-error_log /var/log/nginx/error.log warn;
 ```
 
-### Example 3: Vite Proxy with WebSocket and Environment-Specific Backends
+HTTPS ends at this server, so the API learns the original scheme and the visitor's address from the two `X-Forwarded` headers. The address is overwritten, not appended, because a visitor can send that header as well.
 
-```javascript
-// vite.config.js
-import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react';
+Now remove the `location /api/` block. Nginx reports no error. `GET /api/todos` falls through to `try_files` and returns `index.html` with status 200, and the app fails later with `Unexpected token '<'`.
 
-export default defineConfig(({ mode }) => {
-  // Load environment variables
-  const env = loadEnv(mode, process.cwd(), '');
-  
-  return {
-    plugins: [react()],
-    
-    server: {
-      port: 3000,
-      
-      proxy: {
-        // REST API
-        '/api': {
-          target: env.VITE_API_URL || 'http://localhost:5000',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
-          
-          configure: (proxy, options) => {
-            // Add custom headers
-            proxy.on('proxyReq', (proxyReq, req, res) => {
-              proxyReq.setHeader('X-Frontend-Version', env.VITE_APP_VERSION);
-              
-              // Forward cookies
-              if (req.headers.cookie) {
-                proxyReq.setHeader('Cookie', req.headers.cookie);
-              }
-              
-              console.log('[Proxy]', req.method, req.url, '→', options.target + proxyReq.path);
-            });
-            
-            // Handle errors
-            proxy.on('error', (err, req, res) => {
-              console.error('[Proxy Error]', err.message);
-              res.writeHead(502, { 'Content-Type': 'application/json' });
-              res.end(JSON.stringify({
-                error: 'Bad Gateway',
-                message: 'Unable to reach backend server'
-              }));
-            });
-            
-            // Log responses
-            proxy.on('proxyRes', (proxyRes, req, res) => {
-              console.log('[Proxy]', proxyRes.statusCode, req.url);
-            });
-          }
-        },
-        
-        // WebSocket (Socket.io)
-        '/socket.io': {
-          target: env.VITE_WS_URL || 'ws://localhost:5000',
-          changeOrigin: true,
-          ws: true,
-          
-          configure: (proxy) => {
-            proxy.on('upgrade', (req, socket, head) => {
-              console.log('[WebSocket] Upgrade:', req.url);
-            });
-            
-            proxy.on('error', (err) => {
-              console.error('[WebSocket Error]', err.message);
-            });
-          }
-        },
-        
-        // GraphQL
-        '/graphql': {
-          target: env.VITE_GRAPHQL_URL || 'http://localhost:4000',
-          changeOrigin: true,
-          
-          configure: (proxy) => {
-            proxy.on('proxyReq', (proxyReq, req) => {
-              // Add auth token
-              const token = env.VITE_GRAPHQL_TOKEN;
-              if (token) {
-                proxyReq.setHeader('Authorization', `Bearer ${token}`);
-              }
-            });
-          }
-        },
-        
-        // External service (with retry logic)
-        '/external': {
-          target: 'https://api.external-service.com',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/external/, ''),
-          
-          configure: (proxy) => {
-            let retryCount = 0;
-            const maxRetries = 3;
-            
-            proxy.on('error', (err, req, res) => {
-              if (retryCount < maxRetries) {
-                retryCount++;
-                console.log(`[Retry] Attempt ${retryCount}/${maxRetries}`);
-                // Retry logic would go here
-              } else {
-                console.error('[External API] Max retries exceeded');
-                res.writeHead(503, { 'Content-Type': 'application/json' });
-                res.end(JSON.stringify({
-                  error: 'Service Unavailable',
-                  message: 'External service is temporarily unavailable'
-                }));
-              }
-            });
-          }
-        }
-      }
-    },
-    
-    // Environment-specific builds
-    define: {
-      __APP_VERSION__: JSON.stringify(env.VITE_APP_VERSION),
-      __API_URL__: JSON.stringify(env.VITE_API_URL)
-    }
-  };
-});
+### Advanced Example: a hop that holds a key
 
-// .env.development
-/*
-VITE_API_URL=http://localhost:5000
-VITE_WS_URL=ws://localhost:5000
-VITE_GRAPHQL_URL=http://localhost:4000
-VITE_GRAPHQL_TOKEN=dev_token_123
-VITE_APP_VERSION=1.0.0-dev
-*/
+Plain forwarding is configuration. Checking a session and limiting what goes in and out takes code. This is a Next.js route handler:
 
-// .env.production
-/*
-VITE_API_URL=https://api.example.com
-VITE_WS_URL=wss://api.example.com
-VITE_GRAPHQL_URL=https://graphql.example.com
-VITE_GRAPHQL_TOKEN=prod_token_xyz
-VITE_APP_VERSION=1.0.0
-*/
+```js
+// app/api/weather/route.js
+import { getSession } from "@/lib/session";
 
-// Usage in React:
-// fetch('/api/users')      → http://localhost:5000/users (dev)
-//                          → https://api.example.com/users (prod)
-// 
-// io('/socket.io')         → ws://localhost:5000 (dev)
-//                          → wss://api.example.com (prod)
+const UPSTREAM = "https://api.weather.example/v1/current";
+
+export async function GET(request) {
+  if (!(await getSession())) {
+    return Response.json({ error: "signed_out" }, { status: 401 });
+  }
+  const city = new URL(request.url).searchParams.get("city")?.trim();
+  if (!city || city.length > 60) {
+    return Response.json({ error: "invalid_city" }, { status: 400 });
+  }
+  try {
+    const answer = await fetch(`${UPSTREAM}?${new URLSearchParams({ city })}`, {
+      headers: { Authorization: `Bearer ${process.env.WEATHER_KEY}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!answer.ok) throw new Error(`weather answered ${answer.status}`);
+    const { temperature, conditions } = await answer.json();
+    return Response.json({ temperature, conditions });
+  } catch (error) {
+    console.error(error);
+    return Response.json({ error: "weather_unavailable" }, { status: 502 });
+  }
+}
 ```
+
+The visitor chooses a city and nothing else. The host is a constant, the city is encoded as one query value, and the upstream's own error text stays in the server log.
+
+## Context Engineering
+
+The production rule is often outside the repository the agent works in, and then the agent sees only half of the contract. Paste in the other half.
+
+### What the agent needs to see
+
+| Context | Why it earns its place |
+| --- | --- |
+| `vite.config.js` | The development half, and the port the app runs on |
+| The `/api` rule from the host | The production half. Paste it when it lives in another repository |
+| `src/utils/api.js` | The only file in `src/` that may know the prefix |
+| One real route of the API, such as `GET /api/todos` | Settles whether the prefix is kept or stripped |
+| [`server-proxy`](/skills/server-proxy/SKILL.md) skill | Both halves in one place, with matching paths |
+
+**Leave out** the values in `.env`. The name `WEATHER_KEY` tells an agent what to read, and the value can only end up in a test, a log or a commit. Do not paste a CORS error on its own either. Put the two rules next to it, or you will get a change to the request.
+
+### A rule worth writing down
+
+```markdown
+## Proxy (/api)
+- Browser code calls relative paths. No API host in src/, not even localhost.
+- Only src/utils/api.js knows the /api prefix.
+- The prefix is passed on unchanged, in vite.config.js and in nginx.conf.
+- A change to one of those two files changes the other in the same pull request.
+- A secret never gets a VITE_ or NEXT_PUBLIC_ name. The server adds it to the request.
+- A hop calls hosts written in its own code or config, never one taken from the request.
+- A CORS error is fixed in the proxy or on the API. Never with mode: "no-cors".
+```
+
+### How to check the result
+
+- **Addresses.** Search for hosts in the browser code:
+
+  ```bash
+  grep -rnE "https?://" src --exclude='*.stories.*' --exclude='*.test.*' --exclude='*.spec.*' \
+    | grep -vE "w3\.org|feathericons"
+  ```
+
+  In `chota-react-saga` this prints one line, the commented `apiEndpoint` in `src/utils/api.js`. In `chota-angular-ngrx` it prints both `environment` files. After you connect a service it must print nothing that a request uses.
+- **Production half.** Ask the deployed site, and read the type too:
+
+  ```bash
+  curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://your-site.example/api/todos
+  ```
+
+  `200 text/html` means that the rule is missing and you received the app's own page.
+- **Secrets.** Build, then run `grep -rF "${WEATHER_KEY:?}" build` with the real key in the variable. It must find nothing.
+- **One origin.** In the DevTools Network panel every API call goes to the page's own host, and there is no `OPTIONS` request.
 
 ## Common Mistakes
 
-### 1. Not Configuring changeOrigin
+### 1. A proxy in development, another origin in production
+**Mistake:** Switching to the API's address in the build because the dev proxy is not there.
 
-❌ **Wrong**: Missing `changeOrigin: true` causes backend to reject requests.
-
-```javascript
-// setupProxy.js (BAD)
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000'
-  // Missing: changeOrigin: true
-}));
-
-// Backend receives request with Host: localhost:3000
-// If backend validates Host header, request fails
-// Error: Invalid Host header
+```js
+// ❌ BAD: same-origin for you, cross-origin for every user
+const API = import.meta.env.PROD ? "https://api.example.com" : "/api";
 ```
 
-✅ **Correct**: Set `changeOrigin: true` to rewrite Host header.
-
-```javascript
-// setupProxy.js (GOOD)
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  changeOrigin: true  // Changes Host header to localhost:5000
-}));
-
-// Backend receives request with Host: localhost:5000
-// Backend accepts request ✓
+```js
+// ✅ GOOD: one path, and the host forwards it as the dev server does
+const API = "/api";
 ```
 
-**Why it matters**: Some backends (especially those behind load balancers or virtual hosts) validate the `Host` header. Without `changeOrigin`, proxy sends `Host: localhost:3000` but backend expects `Host: localhost:5000`, causing 400 Bad Request or 403 Forbidden.
+**Why it matters:** The first real preflight, and the first request that needs `credentials: "include"`, happen after the deploy. An agent proposes this version because it can finish it without touching the host. If the browser should call the API directly, do that in development too, so that the CORS setup is used every day.
 
-### 2. Proxy in Production Build
-
-❌ **Wrong**: Development proxy config shipped to production.
-
-```json
-{
-  "proxy": "http://localhost:5000"
-}
-```
-
-```bash
-npm run build
-# Build creates static files
-# Deployed to Nginx/Apache
-
-# Production:
-# Frontend: https://example.com
-# fetch('/api/users') → https://example.com/api/users
-# No proxy! Static files can't proxy requests
-# 404 Not Found (no /api/users file exists)
-```
-
-✅ **Correct**: Use environment variables for API URLs in production.
-
-```javascript
-// config.js
-const API_URL = process.env.REACT_APP_API_URL || 
-  (process.env.NODE_ENV === 'production' 
-    ? 'https://api.example.com'
-    : '/api');  // Use proxy in development
-
-export { API_URL };
-
-// App.js
-import { API_URL } from './config';
-
-fetch(`${API_URL}/users`)
-  .then(r => r.json());
-
-// Development: /api/users (proxied to localhost:5000)
-// Production: https://api.example.com/users (direct request)
-```
-
-Or configure Nginx as reverse proxy in production (see Example 2).
-
-**Why it matters**: Development proxy only works with dev server (Webpack Dev Server, Vite). Production static files can't proxy—they're just HTML/CSS/JS served by Nginx/Apache. Need either client-side API URL configuration or server-side reverse proxy.
-
-### 3. Not Handling Proxy Errors
-
-❌ **Wrong**: No error handling for backend downtime.
-
-```javascript
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  changeOrigin: true
-  // No onError handler
-}));
-
-// Backend crashes:
-// fetch('/api/users') → Proxy error ECONNREFUSED
-// Browser sees: ERR_EMPTY_RESPONSE
-// No useful error message for debugging
-```
-
-✅ **Correct**: Handle proxy errors gracefully.
-
-```javascript
-app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:5000',
-  changeOrigin: true,
-  
-  onError: (err, req, res) => {
-    console.error('Proxy error:', err.code, err.message);
-    
-    // Send meaningful error response
-    res.status(502).json({
-      error: 'Bad Gateway',
-      message: 'Unable to reach backend server',
-      code: err.code,
-      target: 'http://localhost:5000'
-    });
-  },
-  
-  // Log successful proxies too
-  onProxyReq: (proxyReq, req) => {
-    console.log('[Proxy]', req.method, req.url);
-  },
-  
-  onProxyRes: (proxyRes, req) => {
-    if (proxyRes.statusCode >= 400) {
-      console.error('[Proxy Error]', proxyRes.statusCode, req.url);
-    }
-  }
-}));
-
-// Backend crashes:
-// fetch('/api/users')
-// → Browser receives 502 with JSON error
-// → Console shows: "Proxy error: ECONNREFUSED Connection refused"
-// → Easier debugging ✓
-```
-
-**Why it matters**: Default proxy errors are cryptic (`ERR_EMPTY_RESPONSE`, `ERR_CONNECTION_REFUSED`). Without error handlers, developers waste time debugging. Proper error handling provides context (which backend failed, why) and graceful fallbacks (show cached data, retry button).
-
-## Quiz
-
-### Question 1: Development Proxy vs Production Reverse Proxy
-
-**Q**: What's the difference between a development proxy (Webpack Dev Server, Vite) and a production reverse proxy (Nginx)? Why can't you use development proxy in production?
-
-**A**:
-
-**Development Proxy**:
-- **Runtime**: Runs as part of dev server (Node.js process)
-- **Purpose**: Solve CORS during local development
-- **Lifetime**: Only active while `npm start` running
-- **Configuration**: package.json or setupProxy.js
-- **Example**: `fetch('/api/users')` → Dev server proxies to `localhost:5000`
-
-**Production Reverse Proxy**:
-- **Runtime**: Separate server (Nginx, Apache, HAProxy)
-- **Purpose**: Security, load balancing, caching, SSL termination
-- **Lifetime**: Always running (systemd/service)
-- **Configuration**: nginx.conf or httpd.conf
-- **Example**: `fetch('/api/users')` → Nginx proxies to `backend1.internal:5000`
-
-**Why dev proxy doesn't work in production**:
-
-When you run `npm run build`, React/Vite creates **static files** (HTML, JS, CSS):
-```
-build/
-├── index.html
-├── static/
-│   ├── js/
-│   │   └── main.abc123.js
-│   └── css/
-│       └── main.def456.css
-```
-
-These files are served by Nginx/Apache as-is. There's **no Node.js process** running to handle proxy logic. When browser requests `/api/users`:
-- Dev server: Node.js intercepts, proxies to backend ✓
-- Nginx (no proxy config): Looks for `build/api/users` file → 404 ✗
-
-**Solution**: Configure Nginx as reverse proxy:
-```nginx
-location /api/ {
-  proxy_pass http://backend:5000/;
-}
-```
-
-Now Nginx intercepts `/api/*` requests and forwards to backend, similar to dev proxy.
-
-**Why it matters**: Common mistake: Developers test with `npm start` (proxy works), deploy to production (proxy config ignored), API requests return 404. Need explicit reverse proxy configuration in production.
-
-### Question 2: CORS and Proxy
-
-**Q**: Why does a proxy solve CORS errors? What happens behind the scenes?
-
-**A**:
-
-**CORS Problem**:
-
-Browsers enforce **Same-Origin Policy**—JavaScript can only fetch from same origin (protocol + domain + port):
-```
-Frontend: http://localhost:3000
-Backend:  http://localhost:5000
-
-Different ports = different origins!
-```
-
-Without CORS headers from backend:
-```javascript
-// Frontend code
-fetch('http://localhost:5000/api/users')
-
-// Browser blocks request BEFORE sending:
-// ❌ CORS error: No 'Access-Control-Allow-Origin' header
-```
-
-**Why Proxy Solves This**:
-
-Proxy makes browser think request is **same-origin**:
-
-```javascript
-// Frontend code
-fetch('/api/users')  // Relative URL = same origin
-
-// Browser sees:
-// Request: http://localhost:3000/api/users
-// Origin: http://localhost:3000
-// Same origin! ✓ Request allowed
-```
-
-**Behind the Scenes**:
-1. Browser sends request to `http://localhost:3000/api/users` (dev server)
-2. Dev server's proxy middleware intercepts `/api/*` requests
-3. Proxy makes **server-to-server** request to `http://localhost:5000/api/users`
-   - Servers aren't subject to CORS!
-4. Backend responds to proxy (no CORS headers needed)
-5. Proxy forwards response to browser
-6. Browser receives response from `http://localhost:3000` (same origin)
-
-**Diagram**:
-```
-Without Proxy:
-Browser → [CORS block] → Backend
-(localhost:3000)       (localhost:5000)
-
-With Proxy:
-Browser → Dev Server → Backend
-(localhost:3000)  ↓   (localhost:5000)
-                Proxy
-                
-All browser requests go to localhost:3000 (same origin)
-Proxy handles cross-origin communication server-side
-```
-
-**Why it matters**: CORS is a **browser security feature**, not a server limitation. Servers can make cross-origin requests freely. Proxy leverages this by acting as middleman—browser makes same-origin request to proxy, proxy makes cross-origin request to backend.
-
-### Question 3: Nginx Proxy Headers
-
-**Q**: Why are `proxy_set_header` directives important in Nginx? What happens if you omit them?
-
-**A**:
-
-**Problem Without Headers**:
-
-When Nginx proxies request to backend, it **rewrites request headers**:
+### 2. The two halves disagree about the prefix
+**Mistake:** Copying each half from a different example.
 
 ```nginx
-# Minimal proxy config (BAD)
+# ❌ BAD: Vite sends /api/todos, this sends /todos
 location /api/ {
-  proxy_pass http://backend:5000/;
+  proxy_pass http://todo-api/;
 }
-
-# Client request:
-# GET /api/users HTTP/1.1
-# Host: example.com
-# X-Forwarded-For: (not set)
-# X-Real-IP: (not set)
-
-# Backend receives:
-# GET /users HTTP/1.1
-# Host: backend:5000  ← Changed!
-# X-Forwarded-For: (empty)
-# X-Real-IP: (empty)
 ```
-
-**Consequences**:
-1. **Host header wrong**: Backend receives `Host: backend:5000` instead of `example.com`
-   - Virtual hosting breaks (backend serves wrong site)
-   - Absolute URL generation wrong (`http://backend:5000/images/logo.png`)
-
-2. **Client IP lost**: Backend sees Nginx's IP, not real client IP
-   - Rate limiting broken (all requests from 1 IP)
-   - Geolocation wrong
-   - Access logs show Nginx IP, not user IP
-   - Security logs useless for attack tracking
-
-3. **HTTPS detection lost**: Backend can't tell if original request was HTTPS
-   - Redirects break (backend redirects to HTTP instead of HTTPS)
-   - Mixed content warnings
-   - Cookie `Secure` flag mishandled
-
-**Solution: Proper Headers**:
 
 ```nginx
+# ✅ GOOD: both send /api/todos
 location /api/ {
-  proxy_pass http://backend:5000/;
-  
-  # Original Host header
-  proxy_set_header Host $host;
-  # Host: example.com ✓
-  
-  # Client's real IP
-  proxy_set_header X-Real-IP $remote_addr;
-  # X-Real-IP: 203.0.113.45 ✓
-  
-  # Chain of proxies (if multiple)
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  # X-Forwarded-For: 203.0.113.45, 198.51.100.10 ✓
-  
-  # Original protocol (http or https)
-  proxy_set_header X-Forwarded-Proto $scheme;
-  # X-Forwarded-Proto: https ✓
-  
-  # Original port
-  proxy_set_header X-Forwarded-Port $server_port;
-  # X-Forwarded-Port: 443 ✓
+  proxy_pass http://todo-api;
 }
 ```
 
-**Backend Usage**:
-```javascript
-// Express.js
-app.set('trust proxy', true);  // Trust X-Forwarded-* headers
+**Why it matters:** One slash decides whether the API sees the prefix. The API then answers 404 in production for a route that works on every laptop, and a review of `vite.config.js` alone shows nothing wrong.
 
-app.get('/api/test', (req, res) => {
-  console.log('Client IP:', req.ip);  // 203.0.113.45 (real client)
-  console.log('Protocol:', req.protocol);  // https (original)
-  console.log('Host:', req.hostname);  // example.com (original)
-  
-  res.json({
-    yourIP: req.ip,
-    secure: req.secure  // true if X-Forwarded-Proto: https
-  });
+### 3. A secret with a public name
+**Mistake:** Adding the prefix because the variable was `undefined` in the browser without it.
+
+```js
+// ❌ BAD: the key is now a string in the bundle
+fetch("https://api.weather.example/v1/current?city=Oslo", {
+  headers: { Authorization: `Bearer ${import.meta.env.VITE_WEATHER_KEY}` },
 });
 ```
 
-**Why it matters**: Without proper headers, backends operate blind—can't rate-limit by IP, log attacks, generate correct URLs, or detect HTTPS. Production apps **must** set these headers or functionality breaks.
+```js
+// ✅ GOOD: the browser names the city, the hop adds the key
+fetch("/api/weather?city=Oslo");
+```
+
+**Why it matters:** `undefined` was Vite protecting you. The prefix makes the error disappear and publishes the key with the next deploy. A later fix does not take back a leaked key. Replace it.
+
+### 4. A proxy that goes where it is told
+**Mistake:** Writing one general route so that the next API needs no new code.
+
+```js
+// ❌ BAD: the visitor picks the address
+export async function GET(request) {
+  const url = new URL(request.url).searchParams.get("url");
+  return fetch(url);
+}
+```
+
+```js
+// ✅ GOOD: the visitor picks from a list
+const FEEDS = {
+  news: "https://news.example/feed.json",
+  status: "https://status.example/feed.json",
+};
+
+export async function GET(request) {
+  const name = new URL(request.url).searchParams.get("feed");
+  if (!Object.hasOwn(FEEDS, name)) return new Response(null, { status: 404 });
+  const feed = await fetch(FEEDS[name]);
+  return Response.json(await feed.json());
+}
+```
+
+**Why it matters:** The first route runs inside your network, so a stranger can use it to read internal addresses that the internet cannot reach. This is server-side request forgery. If the hop also adds a token, it sends that token to any host the visitor names.
+
+## Quick Quiz
+
+{% include quiz.html id="proxy-1"
+   question="After a deploy, <code>GET /api/todos</code> returns 200 and the app fails with <code>Unexpected token '&lt;'</code>. It works in development. What is the likely cause?"
+   options="A|The API needs CORS headers for the production domain;;B|The host has no rule for <code>/api</code> and returned <code>index.html</code>;;C|The API changed the shape of its JSON;;D|The build removed the fetch call"
+   correct="B"
+   explanation="The first character of an HTML page is &lt;, and a single-page app's fallback answers unknown paths with index.html and status 200. A CORS problem would show up as a failed request, not as a page." %}
+
+{% include quiz.html id="proxy-2"
+   question="Vite proxies <code>/api/</code> without a rewrite. Nginx has <code>location /api/</code> with <code>proxy_pass http://todo-api/;</code>. What does the API receive for <code>/api/todos</code> in production?"
+   options="A|<code>/todos</code>;;B|<code>/api/todos</code>;;C|<code>/api/api/todos</code>;;D|Nothing, because Nginx refuses to start"
+   correct="A"
+   explanation="The slash at the end of proxy_pass is a path, and Nginx replaces the matched prefix with it. Vite keeps the prefix, so development and production now call two different routes." %}
+
+{% include quiz.html id="proxy-3"
+   question="An agent has to fix a CORS error between your app and your own API. Which addition to its context changes the answer most?"
+   options="A|The full stack trace from the browser console, with the preflight request;;B|The component that starts the request, and the container around it;;C|The value of the API key;;D|The <code>/api</code> rules from <code>vite.config.js</code> and from the host"
+   correct="D"
+   explanation="The fix belongs in one of those two rules. Without them the agent sees only the request, and so it changes the request. The error text repeats the symptom, and the value of a key never belongs in the context." %}
+
+{% include quiz.html id="proxy-4"
+   question="You moved a paid API's key from the bundle into a route handler. What still needs a decision?"
+   options="A|Nothing, because the key can no longer be read in the browser;;B|Which CORS headers the paid API should send to your users' browsers;;C|Who may call the route, and how often;;D|Whether to encrypt the key before the browser receives it"
+   correct="C"
+   explanation="The route spends your quota for anyone who can reach it. Check the session, limit the rate and accept only the input you expect. The browser no longer talks to the paid API, so its CORS headers do not matter." %}
+
+{% include quiz.html id="proxy-5"
+   question="An agent reports that the production proxy works. Which evidence should you accept?"
+   options="A|The built app loads its todos in vite preview;;B|Its mocked API tests pass;;C|A curl of the deployed <code>/api/todos</code> shows <code>application/json</code>;;D|The rule in <code>vite.config.js</code> matches the API documentation line by line"
+   correct="C"
+   explanation="Only a request to the deployed host goes through the production rule. vite preview reuses server.proxy by default, mocks never leave the test, and the Vite file is the other half." %}
 
 ## References
 
-- [Nginx Reverse Proxy Guide](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/)
-- [Create React App Proxying](https://create-react-app.dev/docs/proxying-api-requests-in-development/)
-- [Vite Server Proxy](https://vitejs.dev/config/server-options.html#server-proxy)
-- [http-proxy-middleware Documentation](https://github.com/chimurai/http-proxy-middleware)
-- [Understanding CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)
-- [Nginx HTTP Proxying Module](http://nginx.org/en/docs/http/ngx_http_proxy_module.html)
-- [Proxy vs Reverse Proxy (StrongDM)](https://www.strongdm.com/blog/difference-between-proxy-and-reverse-proxy)
+- [`server.proxy`](https://vite.dev/config/server-options#server-proxy) and [`preview.proxy`](https://vite.dev/config/preview-options#preview-proxy), Vite documentation
+- [`proxy_pass`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass), Nginx documentation: when the path is kept and when it is replaced
+- [Proxying to a backend server](https://angular.dev/tools/cli/serve#proxying-to-a-backend-server), Angular documentation
+- [Cross-Origin Resource Sharing](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS), MDN: simple requests, preflights and credentials
+- [RFC 10017: OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1), IETF, August 2026: the Backend for Frontend, and why it must check every destination host
+- [Next.js 16](https://nextjs.org/blog/next-16), October 2025: `middleware.ts` becomes `proxy.ts`. The forwarding on this page is in its guide to [proxying to a backend](https://nextjs.org/docs/app/guides/backend-for-frontend#proxying-to-a-backend)
+- [API](api.html): the one file in the app that calls the proxy
+- [Session](session.html): the cookie that a same-origin call carries

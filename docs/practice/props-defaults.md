@@ -17,14 +17,14 @@ In React and Vue, components can declare default values for props so that the pa
    question="In React 19, how do you give a function component's `size` prop a default of `&quot;medium&quot;`?"
    options="A|function MyComp({ size = &quot;medium&quot; }) { ... };;B|MyComp.defaultProps = { size: &quot;medium&quot; };;C|Both are valid in React 19;;D|Only class components can have defaults"
    correct="A"
-   explanation="React 19 removed support for `defaultProps` on function components — the static property is ignored and React warns about it — so B silently does nothing and C is the trap. A default parameter is now the only way, and it is the pattern every chota-* template in this repository uses. Class components still honour defaultProps, which is why D is also wrong."
+   explanation="React 19 removed support for `defaultProps` on function components — the static property is ignored without a warning — so B silently does nothing and C is the trap. A default parameter is the replacement; `AddTodoForm` in this repository's React templates uses one for `buttonInfo`. Class components still honour defaultProps, but function components can have defaults too, so D is also wrong."
  %}
 
 {% include quiz.html id="props-defaults-2"
-   question="In Vue 3, which option correctly sets a default value of `10` for a prop named `max`?"
+   question="In Vue 3, which declaration makes a prop named `max` optional, with a default value of `10`?"
    options="A|props: { max: { default: 10 } };;B|props: { max: { value: 10 } };;C|props: { max: 10 };;D|props: { max: { required: true, default: 10 } }"
    correct="A"
-   explanation="Option A follows the Vue prop declaration syntax where the default option specifies the fallback. Option B uses a non‑existent `value` key. Option C is a shorthand that only accepts a type or an object, not a plain value for a default. Option D marks the prop as required; when required is true, Vue ignores the default value, so the prop must always be provided."
+   explanation="Option A follows the Vue prop declaration syntax where the default option specifies the fallback. Option B uses a non‑existent `value` key. Option C is a shorthand that only accepts a type or an object, not a plain value for a default. Option D marks the prop as required, so it is not optional: a parent that leaves it out gets a missing-prop warning in development. Vue still fills in the default, so the two settings contradict each other."
  %}
 
 {% include quiz.html id="props-defaults-3"

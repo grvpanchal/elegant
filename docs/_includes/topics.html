@@ -68,6 +68,16 @@
   .topic-banner {
     display: flex;
     justify-content: space-between;
+    gap: 1.25rem;
+  }
+  /* The grid keeps its columns and the description wraps beside it. */
+  .topic-banner-img {
+    flex: 0 0 32rem;
+  }
+  @media screen and (max-width: 768px) {
+    .topic-banner-img {
+      flex-basis: 20rem;
+    }
   }
   .topic-banner h1 {
     font-size: 2.4rem;
@@ -84,7 +94,7 @@
       justify-content: initial;
     }
     .topic-banner-img {
-      width: 100%;
+      flex-basis: 100%;
     }
     .topic-banner h1, .topic-banner p {
       flex: 0 1 100%;
@@ -109,7 +119,7 @@
         {% for topic in topics %}
         <a class="icon-column" href="./{{ topic.slug }}">
           <div class="icon-box">
-            <img src="/assets/img/logos/{{ topic.slug }}.png" />
+            <img src="/assets/img/logos/{{ topic.slug }}.png" alt="" />
           </div>
           <h4>{{ topic.title }}</h4>
         </a>

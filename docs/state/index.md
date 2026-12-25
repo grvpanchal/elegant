@@ -2,113 +2,57 @@
 title: The State Side
 layout: topics
 slug: state
-description: State Management and Operations
+description: What the application remembers, and the one path every change takes through it
 ---
-# Approach
+## The approach
 
-## Folder Structure
-The State is UI and JS Framework agnostic i.e. It allows any framework like React/Bootstap/Vue/Angular to bind with it. All the implementation is purely in JavaScript or TypeScript making it easy to evolve the business to keep its models regardless of the evolution of UI.
+The state side is plain JavaScript or TypeScript with no markup in it. React, Vue, Angular and web components can all sit on the same state, which is how the Elegant templates share theirs. You can replace the interface and keep the business rules.
+
+Its value is that every change takes one path. When you know the path, you can review a generated change by checking each step, without running the application in your head.
+
+### Folder structure
+
+Each domain has one folder, and each file has one job. This is `todo` in the [chota-react-saga](https://github.com/grvpanchal/elegant/tree/master/templates/chota-react-saga) template.
+
+```text
+src/state/
+├── index.js                creates the store
+├── rootReducer.js          one line per domain
+├── rootSagas.js            one line per domain
+└── todo/
+    ├── todo.type.js        the names of everything that can happen
+    ├── todo.actions.js     functions that build those messages
+    ├── todo.initial.js     the shape, with its starting values
+    ├── todo.reducer.js     how each message changes the shape
+    ├── todo.selectors.js   the only way to read it
+    ├── todo.operations.js  requests and other side effects
+    └── todo.helper.js      pure functions the others share
 ```
-.
-└── state/
-    └── item/
-        ├── item.initial.js
-        ├── item.type.js
-        ├── item.reducer.js
-        ├── item.selectors.js
-        ├── item.operations.js
-        └── item.helper.js
-```
-Non-asynchronous activities do not require an operations file and purely work with actions and reducers.
 
-This folder is dedicated to managing the state logic for the `item` feature. It contains files that separate concerns, making the codebase more maintainable and scalable.
+A domain with nothing asynchronous has no operations file. `filters` and `config` are examples. Redux Toolkit, Zustand and Pinia merge some of these files, and the jobs stay the same.
 
-1. **item.initial.js**:
-   - Contains the initial state for the `item` feature.
-   - This is used as the default value when the reducer initializes its state.
+## How the parts fit together
 
-2. **item.type.js**:
-   - Defines action types as constants (e.g., `ADD_ITEM`, `REMOVE_ITEM`).
-   - Helps avoid hardcoding strings and ensures consistency across actions and reducers.
+<img src="/assets/img/diagrams/state-system-diagram.png" alt="Actions carry action types to the reducer and to middleware. Middleware runs async operations, personalization, analytics and localization. The reducer updates the store, and selectors read from it." width="931" height="663" />
 
-3. **item.reducer.js**:
-   - Implements the reducer function for the `item` feature.
-   - Responsible for updating the state based on dispatched actions using pure functions.
+1. A container dispatches an [action](actions.html), which says what happened.
+2. [Middleware](middleware.html) sees it on the way to the reducer. [Operations](operations.html) start here: they call the API and dispatch the result as another action.
+3. The [reducer](reducer.html) takes the old state and the action, and returns the new state. Nothing else writes to the [store](store.html).
+4. [Selectors](selectors.html) read the store and give the container what it needs, including values worked out from other values.
 
-4. **item.selectors.js**:
-   - Contains selector functions to extract specific pieces of data from the Redux store.
-   - Encapsulates state structure, making it easier to refactor or derive computed values efficiently.
+## What to load for a task
 
-5. **item.operations.js**:
-   - Includes asynchronous operations or complex business logic, such as API calls.
-   - Often used with middleware like `redux-thunk` or `redux-saga` to handle side effects.
+| Task | Files an agent needs | Read first |
+| --- | --- | --- |
+| Add an entity | One complete sibling domain, the API response | [CRUD](crud.html), [Store](store.html) |
+| Add an action to a domain | `type`, `actions`, `reducer` and its test | [Actions](actions.html), [Reducer](reducer.html) |
+| Call an endpoint | `operations`, `utils/api.js` | [Operations](operations.html), [AJAX](ajax.html) |
+| Show a total or a filtered list | `initial`, `selectors` | [Selectors](selectors.html) |
+| Decide where a value lives | None yet: answer the question first | [State Basics](state.html) |
 
-6. **item.helper.js**:
-   - Contains utility functions or helper methods specific to the `item` feature.
-   - These functions support reusable logic that doesn't directly interact with Redux but aids in computations or transformations.
+## Before you accept the result
 
-### Advantages of This Structure
-- **Modularity**: Each file handles a specific aspect of state management, improving readability and maintainability.
-- **Scalability**: Easy to add new features or update existing ones without affecting unrelated parts of the codebase.
-- **Testability**: Individual files can be tested independently, such as testing reducers or selectors in isolation.
-- **Encapsulation**: Keeps logic for each feature self-contained, reducing coupling between different parts of the application.
-
-This structure is commonly used in large applications to ensure separation of concerns and maintain a clean codebase.
-
-## Architecture
-
-<img src="/assets/img/diagrams/state-system-diagram.png" alt="server system diagram" />
-
-### Key Components
-1. **Selectors**:
-   - Functions used to extract specific pieces of data from the store.
-   - They interact with the store to retrieve data for use in the application.
-
-2. **Actions**:
-   - Represent events or intentions in the application (e.g., user interactions).
-   - Actions are dispatched to trigger changes in the application's state.
-
-3. **Action Types**:
-   - Define unique identifiers for actions (e.g., `ADD_ITEM`, `REMOVE_ITEM`).
-   - These are used by reducers to determine what kind of state update is required.
-
-4. **Reducer/Controller**:
-   - Pure functions that take the current state and an action, then return a new state.
-   - Responsible for updating the store based on dispatched actions.
-
-5. **Store**:
-   - A centralized location where the entire application state is maintained.
-   - Acts as a single source of truth for the app's data.
-
-6. **Middleware**:
-   - Functions that sit between actions being dispatched and reducers processing them.
-   - Used for handling side effects like asynchronous operations, logging, analytics, etc.
-
-7. **State Provider**:
-   - A wrapper component that provides access to the store throughout the application.
-   - Ensures components can connect to and interact with the store.
-
-8. **Async Operations**:
-   - Handles asynchronous tasks such as API calls or database queries.
-   - Often managed through middleware like `redux-thunk` or `redux-saga`.
-
-9. **Personalization**:
-   - Middleware or logic responsible for tailoring app behavior or content based on user preferences or context.
-
-10. **Analytics**:
-    - Middleware that tracks user interactions and sends data to analytics platforms.
-
-11. **Localization**:
-    - Middleware or logic that adapts content based on language or region settings.
-
-12. **AJAX Client**:
-    - Facilitates communication with external APIs or servers for fetching or sending data.
-
-### Workflow
-1. Actions are dispatched by components or logic in response to user interactions or events.
-2. Middleware intercepts these actions to handle side effects (e.g., async tasks, logging).
-3. The reducer processes the action and updates the store with new state.
-4. Selectors retrieve updated state from the store for use in components.
-5. The State Provider ensures all components have access to the store's data.
-
-This architecture promotes predictable state management, scalability, and separation of concerns in frontend applications.
+1. Nothing in the store can be worked out from something else in the store.
+2. The reducer has no request, no date, no random number and no mutation.
+3. Every request has a success action, a failure action and a way for the user to see the failure.
+4. Nothing outside `state/` reaches inside a slice. A container takes the whole slice or calls a selector.

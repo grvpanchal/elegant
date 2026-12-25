@@ -24,6 +24,7 @@ Or copy the [`state-operations/`](.) folder into your agent's skills directory.
 
 Agents surface this skill when editing files matching:
 
+- `**/state/**/*.{js,ts}`
 - `**/store/**/*.{js,ts}`
 - `**/operations/**/*.{js,ts}`
 - `**/*thunk*.{js,ts}`

@@ -6,7 +6,7 @@ date: 2026-08-15
 author: The Elegant team
 category: architecture
 tags: [server, cors, proxy, http]
-description: 'When your frontend cannot call an API because of a cross-origin error, you have two real fixes — proxy the request through your own origin, or set CORS headers on the API. Which one is right depends on who owns the API.'
+description: 'When your frontend cannot call an API because of a cross-origin error, you have two real fixes — proxy the request through your own origin, or set CORS headers on the API. Which one is right depends on who calls the API and whether a secret is involved.'
 cover: /assets/img/diagrams/server-system-diagram.png
 reading_minutes: 5
 related_practice: [proxy-and-cors, session-and-tokens]
@@ -14,10 +14,11 @@ related_practice: [proxy-and-cors, session-and-tokens]
 
 You hit the cross-origin wall: your frontend on one origin cannot read a response
 from an API on another, because the API does not permit your origin. There are
-exactly two real fixes, and picking between them comes down to a single question —
-**do you control the API server?** If you do, add the CORS headers. If you do not,
-proxy the request through your own origin so, as far as the browser is concerned,
-there is no cross-origin request at all. Everything else ("disable CORS in the
+exactly two real fixes, and picking between them comes down to **who calls the API,
+and whether a secret is involved**. If the API is yours and other sites call it, add
+the CORS headers. If only your own app calls it with a session cookie, or if the API
+belongs to someone else, proxy the request through your own origin. As far as the
+browser is concerned, there is then no cross-origin request at all. Everything else ("disable CORS in the
 browser," "add a header in my fetch") is either a local hack or impossible, because
 CORS is granted by the API's response, not by the client.
 
@@ -39,12 +40,12 @@ CORS is granted by the API's response, not by the client.
   <rect x="490" y="122" width="100" height="30" rx="6" fill="#f3f6fa" stroke="#155799"/><text x="540" y="141" text-anchor="middle" fill="#155799" font-size="9">3rd-party API</text>
   <defs><marker id="pf-a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#819198"/></marker></defs>
 </svg>
-<figcaption>Own the API: send the permission header. Don't own it: route through your own server, so the browser only ever talks same-origin and CORS never applies.</figcaption>
+<figcaption>Own an API that other sites call: send the permission header. Don't own it: route through your own server, so the browser only ever talks same-origin and CORS never applies.</figcaption>
 </figure>
 
-## Fix CORS when you own the API
+## Fix CORS when you own the API and other sites call it
 
-If the API is yours, the correct fix is to send the permission headers for the
+If the API is yours and called from several origins, the correct fix is to send the permission headers for the
 origins you trust. Echo the specific origin (do not reflexively use `*`, which also
 disables credentialed requests), and answer the preflight:
 
@@ -72,12 +73,17 @@ not exist:
 ```js
 // your own origin: the browser sees a same-origin call; you relay it server-side
 app.get("/api/weather", async (req, res) => {
-  const upstream = await fetch("https://third-party.com/v1/weather?city=" + req.query.city, {
+  if (!req.user) return res.sendStatus(401);   // set by your session middleware
+  const query = new URLSearchParams({ city: req.query.city });
+  const upstream = await fetch(`https://third-party.com/v1/weather?${query}`, {
     headers: { Authorization: `Bearer ${process.env.WEATHER_KEY}` },  // secret stays server-side
   });
-  res.json(await upstream.json());
+  res.status(upstream.status).json(await upstream.json());
 });
 ```
+
+The same relay suits your own API when only your own app calls it: the session cookie
+stays on one origin, and there are no CORS headers to keep right.
 
 In dev, the framework's dev server usually does this for you with a proxy config,
 which is why a call works locally and then breaks in production — the dev proxy was
@@ -88,9 +94,11 @@ quietly making it same-origin.
 There is a reason to prefer the proxy even for some APIs you *could* CORS-enable: it
 keeps credentials off the client. A third-party API key shipped to the browser is
 public; relayed through your proxy, it lives in a server env var and never reaches
-the user. That makes the proxy the right answer whenever a secret is involved,
-cross-origin or not. So the decision tree is: own the API and no secret → send CORS
-headers; don't own it, or a secret is involved → proxy. What you never do is
+the user. The proxy hides the key, not the access: without the session check above,
+anyone can call your route and spend your quota. That makes the proxy the right answer
+whenever a secret is involved, cross-origin or not. So the decision tree is: your own
+API, called from many sites → send CORS headers; your own API behind your own app's
+session cookie, an API you don't own, or any secret → proxy. What you never do is
 disable browser security or pretend the client can grant itself permission — CORS is
 the server's to give, and the proxy is how you route around a server that won't.
 The proxy-and-cors exercise builds both fixes so the choice becomes reflexive.

@@ -47,7 +47,7 @@ of head start. So warm the next route's code and data on hover:
 // hover is intent: warm the next route's chunk + data before the click lands
 link.addEventListener("mouseenter", () => {
   import("./routes/Product.jsx");                 // code chunk
-  queryClient.prefetchQuery(["product", id], () => fetchProduct(id));  // data
+  queryClient.prefetchQuery({ queryKey: ["product", id], queryFn: () => fetchProduct(id) });  // data
 }, { once: true });
 ```
 

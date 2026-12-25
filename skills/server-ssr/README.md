@@ -4,7 +4,7 @@
 
 > `server-ssr` — an [Agent Skill](https://agentskills.io) from [elegant](../../README.md).
 
-Server-Side Rendering (SSR) patterns — initial HTML generation, client hydration, data prefetching via getServerSideProps/renderToString, and hydration-mismatch debugging. Use when adding SSR to a route, wiring Express/Next render pipelines, or choosing between SSR, SSG, and CSR.
+Server-Side Rendering (SSR) patterns — what runs on the server, in the browser or in both, client hydration, one store per request, and hydration-mismatch debugging. Use when adding SSR to a route, wiring Express/Next render pipelines, or choosing between SSR, SSG, and CSR.
 
 ## When to use
 

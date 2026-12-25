@@ -12,9 +12,8 @@ insight: "Props are the contract between a component and its users: read-only in
 
 ## A signature, not a bag of values
 
-The term doc's analogy is exact: props work like function parameters. The
-parent supplies values, the child renders from them, and the child never
-changes them. If a child needs a prop to "change", it calls a callback the
+The term doc puts it plainly: a prop is an argument. The parent supplies values,
+the child renders from them, and the child never changes them. If a child needs a prop to "change", it calls a callback the
 parent passed in, the parent updates its own state, and new props arrive on the
 next render. Data flows down, events flow up.
 
@@ -35,19 +34,26 @@ function components: the static property is ignored, so
 parameter is the replacement, and the molecule
 `templates/chota-react-redux/src/ui/molecules/AddTodoForm/AddTodoForm.component.jsx`
 uses one: `buttonInfo = { label: 'Add', variant: 'primary' }`. In Vue the
-default sits in the declaration, `props: { max: { default: 10 } }`, and marking
-the same prop `required: true` makes Vue ignore the default. In both
+default sits in the declaration, `props: { max: { default: 10 } }`. Marking the
+same prop `required: true` does not switch it off: leave the prop out and Vue
+logs a warning, then fills in the default anyway, so choose one. In both
 frameworks a default applies only when the prop is `undefined`; `null` is a
 deliberate value and is passed through.
 
 ## The mistakes to look for
 
-The doc names three. **Mutating props** (`user.name = user.name.toUpperCase()`)
-breaks one-way data flow; compute a new value instead. **Prop drilling** couples
-middle components to data they never read. **Skipping defaults** produces
-defensive ternaries on every line. The `ui-props` skill adds naming rules: no
-generic names like `data`, `info` or `stuff`; `isDisabled`, not `d`; don't pass
-a whole object when two fields would do; keep the count under ten.
+The doc names four. **A contract that nothing reads**: React 19 ignores
+`propTypes` too, so a misspelt prop in a `.jsx` file raises no error. **One more
+boolean** for each look, where a single `variant` union would do. **Passing
+whatever is at hand**, such as a spread record or `dispatch`, so the call no
+longer says what the child uses. **Editing the object behind the prop**:
+`todos.sort(byText)` reorders the parent's array, so make a new one.
+
+The doc also warns about a value that passes through three components that never
+read it. Place a container nearer to the reader instead. The `ui-props` skill
+adds naming rules: no generic names like `data`, `info` or `stuff`; `isDisabled`,
+not `d`; don't pass a whole object when two fields would do; keep the count under
+ten.
 
 ## Hand the agent the signature
 
@@ -63,7 +69,7 @@ Defaults as parameter defaults, not defaultProps.
 Then check the result:
 
 - Is any prop assigned to, or any object prop mutated in place?
-- Is there a `defaultProps` on a function component?
+- Is there a `defaultProps` or `propTypes` on a function component?
 - Is a fallback written with `||` where `0` or `""` is a valid value?
 - Are required and optional props obvious from the signature?
 - Is any prop named `data` or `info`, or are there more than ten?
