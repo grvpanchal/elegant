@@ -1,0 +1,25 @@
+/* Who wrote a post, when, how long it takes to read, and where it belongs. */
+.blog-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+.blog-byline__author {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.blog-byline__category {
+  text-transform: capitalize;
+}
+
+.blog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  margin: 0.6rem 0 0;
+  list-style: none;
+}

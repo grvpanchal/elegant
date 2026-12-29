@@ -1,0 +1,46 @@
+/* The dashboard: sections of cards, two side by side where they fit. */
+.dash__head h1 {
+  margin-bottom: var(--spacer-2);
+}
+
+.dash-section {
+  margin: 0 0 var(--spacer-7);
+}
+.dash-section__title {
+  margin: 0 0 var(--spacer-3);
+  font-size: 1.25rem;
+}
+.dash-section__lede {
+  margin: 0 0 var(--spacer-3);
+  font-size: var(--font-size-4);
+  color: var(--color-text);
+}
+.dash-section__more {
+  margin: var(--spacer-2) 0 0;
+  font-size: var(--font-size-4);
+}
+
+.dash-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--spacer-4);
+  margin: 0 0 var(--spacer-7);
+}
+.dash-pair .dash-section {
+  margin: 0;
+}
+
+.dash-card {
+  padding: var(--spacer-4) var(--spacer-5);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.dash-card__lede {
+  margin: 0 0 0.6rem;
+  font-size: var(--font-size-4);
+  color: var(--color-text);
+}
+.main-content .dash-section__title {
+  margin: 0 0 var(--spacer-3);
+}

@@ -6,108 +6,65 @@ description: Your progress across the Frontend AI Harness — questions solved b
 ---
 
 {%- comment -%}
-Everything below is computed in the browser from progress.js — there is no
-server to ask. The page ships the catalogue it needs to interpret those keys
-(questions, plans, courses, terms) as one JSON block built from docs/_data, so
-a renamed question or a new course appears here without touching this file.
-dashboard.js does the arithmetic; the markup is the skeleton plus the empty
-states a first visit sees.
+Everything below is worked out in the browser from the learner's progress; there
+is no server to ask. The page ships the catalog those keys point into (questions,
+plans, courses, terms) as one JSON block built from docs/_data, so a renamed
+question or a new course shows up here without touching this file. The arithmetic
+is state/catalog/catalog.selectors.js. What is inside each element below is what a
+first visit sees until it draws itself.
 {%- endcomment -%}
 
 <div class="dash">
   <header class="dash__head">
     <h1>Dashboard</h1>
-    <p class="dash__identity" data-dash-identity>
+    <app-sync-status class="sync-status" account-url="{{ '/account/' | relative_url }}"{% if site.pricing_live %} pricing-url="{{ '/pricing/' | relative_url }}"{% endif %}>
       Progress is saved in this browser only. <a href="{{ '/account/' | relative_url }}">Sign in</a> to sync it to your account.
-    </p>
+    </app-sync-status>
   </header>
 
   <noscript>
-    <p class="dash-empty">The dashboard is worked out in your browser from the progress it has saved, so it needs JavaScript.</p>
+    <p class="note note--empty">The dashboard is worked out in your browser from the progress it has saved, so it needs JavaScript.</p>
   </noscript>
 
   <section class="dash-section" aria-labelledby="dash-glance">
     <h2 id="dash-glance" class="dash-section__title">Progress at a glance</h2>
-    <ul class="dash-stats">
-      <li class="dash-stat"><strong class="dash-stat__value" data-stat="questions">0</strong> <span class="dash-stat__label">of {{ site.data.questions | size }} questions solved</span></li>
-      <li class="dash-stat"><strong class="dash-stat__value" data-stat="lessons">0</strong> <span class="dash-stat__label" data-stat-label="lessons">lessons complete</span></li>
-      <li class="dash-stat"><strong class="dash-stat__value" data-stat="terms">0</strong> <span class="dash-stat__label" data-stat-label="terms">terms mastered</span></li>
-      <li class="dash-stat"><strong class="dash-stat__value" data-stat="streak">0</strong> <span class="dash-stat__label" data-stat-label="streak">day streak</span></li>
-    </ul>
+    {% include progress-stats.html %}
   </section>
 
   <div class="dash-pair">
     <section class="dash-section dash-card" aria-labelledby="dash-continue">
       <h2 id="dash-continue" class="dash-section__title">Continue where you left off</h2>
-      <div data-dash-continue>
-        <p class="dash-empty">Nothing started yet. The first lesson of a course is a three-minute read.</p>
-        <a class="course-button" href="{{ '/courses/' | relative_url }}">Browse the free courses</a>
-      </div>
-      <div class="dash-recent" data-dash-recent hidden>
-        <h3 class="dash-recent__title">Recently completed</h3>
-        <ol class="dash-recent__list" data-dash-recent-list></ol>
-      </div>
+      <app-continue-card courses-url="{{ '/courses/' | relative_url }}">
+        <p class="note note--empty">Nothing started yet. The first lesson of a course is a three-minute read.</p>
+        <a class="button button--primary" href="{{ '/courses/' | relative_url }}">Browse the free courses</a>
+      </app-continue-card>
     </section>
 
     <section class="dash-section dash-card" aria-labelledby="dash-next">
       <h2 id="dash-next" class="dash-section__title">Recommended next</h2>
-      <p class="dash-card__lede" data-dash-recommend-why>Three quick questions to start on.</p>
-      <ol class="dash-reco" data-dash-recommend></ol>
+      <app-recommendations>{% include lines.html count=4 %}</app-recommendations>
     </section>
   </div>
 
   <section class="dash-section" aria-labelledby="dash-activity">
     <h2 id="dash-activity" class="dash-section__title">Activity, last 12 weeks</h2>
-    <p class="dash-section__lede" data-heat-summary>No activity yet — your first completion lights up today's square.</p>
-    <div class="heat" data-heat role="img" aria-label="Activity over the last 12 weeks: none yet.">
-      <div class="heat__days" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
-      <div class="heat__scroll">
-        <div class="heat__months" aria-hidden="true" data-heat-months></div>
-        <div class="heat__grid" data-heat-grid></div>
-      </div>
-    </div>
-    <div class="heat-legend" aria-hidden="true">
-      <span>Less</span>
-      <span class="heat-cell" data-level="0"></span><span class="heat-cell" data-level="1"></span><span class="heat-cell" data-level="2"></span><span class="heat-cell" data-level="3"></span><span class="heat-cell" data-level="4"></span>
-      <span>More</span>
-    </div>
-    <details class="dash-table-toggle" data-heat-table-wrap hidden>
-      <summary>Activity as a list</summary>
-      <table class="dash-table">
-        <caption class="sr-only">Completions per day, last 12 weeks</caption>
-        <thead><tr><th scope="col">Day</th><th scope="col">Completed</th></tr></thead>
-        <tbody data-heat-table></tbody>
-      </table>
-    </details>
+    <app-heatmap>{% include lines.html count=4 %}</app-heatmap>
   </section>
 
   <section class="dash-section" aria-labelledby="dash-solved">
     <h2 id="dash-solved" class="dash-section__title">Questions solved</h2>
-    <div class="dash-breakdown">
-      <div class="dash-breakdown__group">
-        <h3 class="dash-breakdown__title">By layer</h3>
-        <ul class="dash-bars" data-dash-bars="layer"></ul>
-      </div>
-      <div class="dash-breakdown__group">
-        <h3 class="dash-breakdown__title">By format</h3>
-        <ul class="dash-bars" data-dash-bars="format"></ul>
-      </div>
-      <div class="dash-breakdown__group">
-        <h3 class="dash-breakdown__title">By difficulty</h3>
-        <ul class="dash-bars" data-dash-bars="difficulty"></ul>
-      </div>
-    </div>
+    <app-breakdown class="dash-breakdown">{% include lines.html count=4 %}</app-breakdown>
     <p class="dash-section__more"><a href="{{ '/practice/' | relative_url }}">Open the question bank</a></p>
   </section>
 
   <section class="dash-section" aria-labelledby="dash-courses">
     <h2 id="dash-courses" class="dash-section__title">Courses</h2>
-    <ul class="dash-rows" data-dash-courses></ul>
+    <app-progress-rows kind="courses">{% include lines.html count=4 %}</app-progress-rows>
   </section>
 
   <section class="dash-section" aria-labelledby="dash-plans">
     <h2 id="dash-plans" class="dash-section__title">Study plans</h2>
-    <ul class="dash-rows" data-dash-plans></ul>
+    <app-progress-rows kind="plans">{% include lines.html count=4 %}</app-progress-rows>
   </section>
 
   <section class="dash-section" aria-labelledby="dash-terms">
@@ -116,13 +73,13 @@ states a first visit sees.
       A term is <strong>mastered</strong> when everything linked to it is done: its course lesson
       and every bank question tagged with it. <strong>Started</strong> means at least one is.
     </p>
-    <div class="dash-terms" data-dash-terms></div>
+    <app-term-map class="dash-terms">{% include lines.html count=4 %}</app-term-map>
   </section>
 </div>
 
-{%- comment -%} The catalogue dashboard.js interprets progress keys against. {%- endcomment -%}
+{%- comment -%} The catalog progress keys point into: state/catalog reads it. {%- endcomment -%}
 {%- assign layers = "ui,server,state" | split: "," -%}
-<script type="application/json" id="dashboard-data">
+<script type="application/json" id="catalog">
 {
   "questions": [
     {%- for q in site.data.questions -%}
@@ -171,4 +128,3 @@ states a first visit sees.
   }
 }
 </script>
-<script type="text/javascript" src="{{ '/assets/js/dashboard.js' | relative_url }}" defer></script>

@@ -49,6 +49,9 @@ jobs:
           npm install --prefix templates/chota-wc-saga
           npm install --prefix templates/stencil-wc-saga
 
+      - name: Install the site's Storybook
+        run: npm install --prefix docs
+
       # - name: Run tests
       #   run: npm test
 

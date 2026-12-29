@@ -1,0 +1,86 @@
+{%- comment -%}
+The sign-in card (ui/organisms/AuthPanel): signing in, a sign-in link, a password reset, the new-password form a
+reset link opens, and the signed-in account. `more` goes under it.
+
+It ships hidden. A form sent before its script is here would put the password in the address bar.
+{%- endcomment -%}
+<app-auth-panel class="auth" role="region" aria-labelledby="auth-title">
+  <h1 class="auth__title" id="auth-title" tabindex="-1" data-heading>Sign in to your account</h1>
+  <p class="auth__switch" data-switch>Don't have an account? <a href="{{ '/account/create/' | relative_url }}">Create one for free</a></p>
+  <p class="auth__lede" data-lede hidden></p>
+
+  <div class="auth-card" data-panel hidden>
+    <p class="note" data-notice hidden></p>
+    <div data-signed-out>
+      <form class="auth-form" data-view="signin" data-form="signin" data-switchable data-title="Sign in to your account" novalidate>
+        <label class="auth-form__label" for="signin-email">Email</label>
+        <input class="auth-form__input" id="signin-email" type="email" name="email" autocomplete="email" required>
+        <label class="auth-form__label" for="signin-password">Password</label>
+        <input class="auth-form__input" id="signin-password" type="password" name="password" autocomplete="current-password" required>
+        <p class="auth-form__forgot"><button type="button" class="button button--link" data-goto="reset">Forgot your password?</button></p>
+        <button type="submit" class="button button--primary button--block">Sign in</button>
+        <p class="auth-form__back"><button type="button" class="button button--link" data-goto="magic">Email me a sign-in link instead</button></p>
+      </form>
+
+      <form class="auth-form" data-view="magic" data-form="magic" data-title="Sign in with a link" data-about="We'll email you a link that signs you in." novalidate hidden>
+        <label class="auth-form__label" for="magic-email">Email</label>
+        <input class="auth-form__input" id="magic-email" type="email" name="email" autocomplete="email" required>
+        <button type="submit" class="button button--primary button--block">Email me a link</button>
+        <p class="auth-form__back"><button type="button" class="button button--link" data-goto="signin">Sign in with a password instead</button></p>
+      </form>
+
+      <form class="auth-form" data-view="reset" data-form="reset" data-title="Reset your password" data-about="We'll email you a link to choose a new one." novalidate hidden>
+        <label class="auth-form__label" for="reset-email">Email</label>
+        <input class="auth-form__input" id="reset-email" type="email" name="email" autocomplete="email" required>
+        <button type="submit" class="button button--primary button--block">Email me a reset link</button>
+        <p class="auth-form__back"><button type="button" class="button button--link" data-goto="signin">Back to sign in</button></p>
+      </form>
+
+      <button type="button" class="button button--secondary button--block" data-action="resend" data-resend hidden>Resend the confirmation email</button>
+    </div>
+
+    <form class="auth-form" data-recovery data-form="recovery" data-title="Choose a new password" novalidate hidden>
+      <label class="auth-form__label" for="recovery-password">New password</label>
+      <input class="auth-form__input" id="recovery-password" type="password" name="password" autocomplete="new-password" required minlength="8" aria-describedby="recovery-hint">
+      <p class="auth-form__hint" id="recovery-hint">At least 8 characters.</p>
+      <label class="auth-form__label" for="recovery-confirm">Repeat it</label>
+      <input class="auth-form__input" id="recovery-confirm" type="password" name="confirm" autocomplete="new-password" required minlength="8">
+      <button type="submit" class="button button--primary button--block">Save new password</button>
+      <p class="note" data-notice="recovery" hidden></p>
+    </form>
+
+    <div class="account-signedin" data-signed-in data-title="Your account" hidden>
+      <p class="account-signedin__who">Signed in as <strong data-email></strong></p>
+      <p class="account-signedin__sync">Checking your account's progress…</p>
+      <button type="button" class="button button--secondary" data-action="retry" hidden>Try syncing again</button>
+      <div class="account-signedin__import" hidden>
+        <p role="status"></p>
+        <button type="button" class="button button--secondary" data-action="guest">Add it to my account</button>
+      </div>
+      <p class="account-signedin__actions">
+        <a class="button button--primary button--block" href="{{ '/dashboard/' | relative_url }}">Open your dashboard</a>
+        <button type="button" class="button button--secondary button--block" data-action="signout">Sign out</button>
+      </p>
+      <details class="account-signedin__password">
+        <summary>Change password</summary>
+        <form class="auth-form" data-form="password" novalidate>
+          <label class="auth-form__label" for="new-password">New password</label>
+          <input class="auth-form__input" id="new-password" type="password" name="password" autocomplete="new-password" required minlength="8">
+          <button type="submit" class="button button--primary button--block">Change password</button>
+          <p class="note" data-notice="password" hidden></p>
+        </form>
+      </details>
+    </div>
+  </div>
+
+  <div class="auth-card" data-oidc hidden>
+    <button type="button" class="button button--primary button--block" data-action="oidc">Sign in with your account</button>
+    <p class="note" data-notice="oidc" hidden></p>
+  </div>
+
+  <p class="auth-card auth__absent" data-absent{% if site.supabase.url and site.supabase.anon_key %} hidden{% endif %}>
+    Accounts aren't set up on this copy of the site. You can still use a device profile below.
+  </p>
+
+  {{ include.more }}
+</app-auth-panel>

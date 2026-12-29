@@ -16,12 +16,13 @@ your repository.
 
 {% include progress-tracker.html all=true title="Question bank" reset=true %}
 
-<form class="practice-filters" role="search" aria-label="Filter questions" onsubmit="return false;">
-  <label class="practice-filters__field">
+<app-filter-list noun="question">
+<form class="practice-filters" role="search" aria-label="Filter questions">
+  <label class="field">
     <span>Search</span>
-    <input type="search" data-search placeholder="binary search, hydration, selector…">
+    <input type="search" placeholder="binary search, hydration, selector…">
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     <span>Format</span>
     <select data-filter="format">
       <option value="">All formats</option>
@@ -32,7 +33,7 @@ your repository.
       <option value="harness">Agent harness</option>
     </select>
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     <span>Difficulty</span>
     <select data-filter="difficulty">
       <option value="">Any difficulty</option>
@@ -41,7 +42,7 @@ your repository.
       <option value="hard">Hard</option>
     </select>
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     <span>Layer</span>
     <select data-filter="layer">
       <option value="">All layers</option>
@@ -50,7 +51,7 @@ your repository.
       <option value="state">State</option>
     </select>
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     <span>Topic</span>
     <select data-filter="topic">
       <option value="">All topics</option>
@@ -60,35 +61,32 @@ your repository.
       {%- endfor -%}
     </select>
   </label>
-  <button type="button" class="practice-filters__clear" data-filter-clear>Clear</button>
-  <output class="practice-filters__count" data-question-count>{{ site.data.questions | size }} questions</output>
+  <button type="button" class="button button--secondary" data-clear>Clear</button>
+  <output class="practice-filters__count">{{ site.data.questions | size }} questions</output>
 </form>
 
-<ul class="question-list" data-question-list>
+<ul class="question-list">
   {%- for q in site.data.questions -%}
   <li class="question-row"
-      data-question
-      data-slug="{{ q.slug }}"
       data-format="{{ q.format }}"
       data-difficulty="{{ q.difficulty }}"
       data-layer="{{ q.layer }}"
       data-topic="{{ q.topics | join: ' ' }}"
       data-searchtext="{{ q.title | downcase | escape }} {{ q.summary | downcase | escape }} {{ q.topics | join: ' ' | downcase | escape }} {{ q.skill | escape }}">
     <label class="question-row__check">
-      <input type="checkbox" data-progress-toggle="{{ q.slug }}">
+      {% include progress-check.html key=q.slug %}
       <span class="sr-only">Mark {{ q.title }} done</span>
     </label>
     <a class="question-row__link" href="{{ '/practice/' | append: q.slug | append: '.html' | relative_url }}">{{ q.title }}</a>
     <span class="question-row__meta">
-      <span class="tag tag--{{ q.format }}">{{ q.format }}</span>
-      <span class="tag tag--{{ q.difficulty }}">{{ q.difficulty }}</span>
-      <span class="tag">{{ q.layer }}</span>
-      <span class="tag">{{ q.minutes }} min</span>
+      <app-tag tone="{{ q.format }}">{{ q.format }}</app-tag>
+      <app-tag tone="{{ q.difficulty }}">{{ q.difficulty }}</app-tag>
+      <app-tag>{{ q.layer }}</app-tag>
+      <app-tag>{{ q.minutes }} min</app-tag>
     </span>
   </li>
   {%- endfor -%}
 </ul>
 
-<p class="question-empty" data-question-empty hidden>No question matches those filters yet.</p>
-
-<script type="text/javascript" src="{{ '/assets/js/practice-index.js' | relative_url }}"></script>
+<p class="filter-list__empty" hidden>No question matches those filters yet.</p>
+</app-filter-list>

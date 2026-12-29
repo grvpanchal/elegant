@@ -1,0 +1,35 @@
+.dash-continue__context {
+  margin: 0 0 0.4rem;
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.dash-recent {
+  margin-top: var(--spacer-4);
+  padding-top: var(--spacer-3);
+  border-top: 1px solid var(--color-line);
+}
+.dash-recent__title {
+  margin: 0 0 0.35rem;
+  font-size: var(--font-size-3);
+  color: var(--color-ink);
+}
+.dash-recent__list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+}
+.dash-recent__list li {
+  padding: 0.15rem 0;
+}
+.dash-recent__when {
+  color: var(--color-text);
+}
+.main-content .dash-recent__title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}

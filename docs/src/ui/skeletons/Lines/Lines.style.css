@@ -1,0 +1,24 @@
+/* Grey lines the size of the words that are coming. */
+.skeleton__line {
+  display: block;
+  height: 0.9rem;
+  margin: 0 0 var(--spacer-3);
+  background: var(--color-line);
+  border-radius: var(--radius-small);
+}
+.skeleton__line:nth-child(3n + 2) {
+  width: 82%;
+}
+.skeleton__line:nth-child(3n) {
+  width: 64%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton__line {
+    animation: skeleton-pulse var(--animate-pulse) ease-in-out infinite;
+  }
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

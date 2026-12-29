@@ -9,10 +9,10 @@ ion-input {
 
 /* Ionic outlines the input in its Material look only. */
 ion-input.ios {
-  --padding-start: 12px;
-  --padding-end: 12px;
+  --padding-start: var(--spacer-3);
+  --padding-end: var(--spacer-3);
   border: 1px solid var(--ion-color-medium);
-  border-radius: 10px;
+  border-radius: var(--base-radius);
 }
 
 ion-input.ios.has-focus {

@@ -1,0 +1,39 @@
+/* A line that types itself. The component swaps the text; this draws the caret. */
+.typewriter {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-on-accent);
+  white-space: nowrap;
+  vertical-align: bottom;
+  border-right: 0.15em solid var(--color-on-accent);
+  animation: blink-caret var(--animate-caret) step-end infinite;
+}
+.typewriter.is-clearing {
+  animation:
+    clear-typing var(--animate-typing) steps(30, end),
+    blink-caret var(--animate-caret) step-end infinite;
+}
+@keyframes clear-typing {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+@keyframes blink-caret {
+  from,
+  to {
+    border-color: transparent;
+  }
+  50% {
+    border-color: var(--color-on-accent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typewriter {
+    border-right-color: transparent;
+    animation: none;
+  }
+}

@@ -1,0 +1,175 @@
+.account-widget {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--font-size-2);
+}
+.account-widget__in,
+.account-widget__out {
+  display: flex;
+  align-items: center;
+  gap: var(--spacer-2);
+}
+.account-widget__name {
+  font-weight: 600;
+  color: inherit;
+}
+.account-widget__signout,
+.account-widget__signin-link {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.78rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+.account-widget__signin-link:focus-visible,
+.account-widget__menu .account-widget__signout:focus-visible,
+.account-widget__link:focus-visible,
+.account-widget__me:focus-visible,
+.account-widget__dashboard:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.account-widget {
+  position: relative;
+  gap: var(--spacer-2);
+}
+.account-widget__dashboard {
+  padding: 0.2rem 0.4rem;
+  font-weight: 600;
+  color: inherit;
+  border-radius: var(--radius-small);
+}
+.account-widget__dashboard:hover {
+  text-decoration: underline;
+}
+/* The dashboard is a signed-in learner's; a guest's nav offers Sign in only. */
+.account-widget[data-signed-in="false"] .account-widget__dashboard {
+  display: none;
+}
+.account-widget__me {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.15rem var(--spacer-2) 0.15rem 0.15rem;
+  font: inherit;
+  font-size: var(--font-size-2);
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.account-widget__avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 50%;
+}
+.account-widget__label {
+  display: inline-block;
+  min-width: 0;
+  max-width: 6rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-widget__caret {
+  width: 0;
+  height: 0;
+  border-top: 5px solid currentColor;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+}
+.account-widget__me[aria-expanded="true"] .account-widget__caret {
+  transform: rotate(180deg);
+}
+.account-widget__menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacer-2);
+  width: max-content;
+  max-width: min(20rem, 90vw);
+  padding: 0.85rem var(--spacer-4);
+  color: var(--color-ink);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-menu);
+}
+.account-widget__who {
+  margin: 0;
+  font-size: var(--font-size-2);
+}
+.account-widget__full {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.account-widget__kind {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-control);
+}
+.account-widget__kind:empty {
+  display: none;
+}
+.account-widget__link {
+  font-size: 0.88rem;
+  color: var(--color-link);
+}
+.account-widget__menu .account-widget__signout {
+  color: var(--color-ink);
+  border-color: var(--color-line-control);
+  opacity: 1;
+}
+
+/* Phones and tablets: the widget sits in the opened menu column, so the
+   account menu opens in place instead of floating. */
+
+@media screen and (max-width: 48em) {
+  .account-widget {
+    flex-wrap: wrap;
+    font-size: 1rem;
+  }
+  .account-widget__dashboard {
+    flex: 1 1 100%;
+    padding: 0.6rem 0;
+    font-weight: 400;
+  }
+  .account-widget__label {
+    max-width: 14rem;
+  }
+  .account-widget__menu {
+    position: static;
+    flex: 1 1 100%;
+    width: auto;
+    max-width: none;
+    margin-top: var(--spacer-2);
+    box-shadow: none;
+  }
+}

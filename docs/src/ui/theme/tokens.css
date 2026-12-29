@@ -1,0 +1,153 @@
+/* The theme, as CSS variables in SCARFS order: Spacing, Colors, Animations, Radii,
+   Fonts, Shadows. A component uses these names, never a raw value, so a new theme
+   is this file. /storybook/ shows them under "Foundation".
+   https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000 */
+:root {
+  /* ==== Spacing ==== */
+  --spacer-1: 0.25rem;
+  --spacer-2: 0.5rem;
+  --spacer-3: 0.75rem;
+  --spacer-4: 1rem;
+  --spacer-5: 1.25rem;
+  --spacer-6: 1.5rem;
+  --spacer-7: 2rem;
+  --spacer-8: 2.5rem;
+  --spacer-9: 3rem;
+
+  /* ==== Colors ==== */
+
+  /* Brand. Two oranges on purpose: --color-brand is for headings, tiles and
+     hairlines, --color-accent for filled buttons and small text, because white on
+     the brand orange is 2.4:1 and white on the accent is 5.3:1. */
+  --color-brand: #fe854c;
+  --color-brand-deep: #155799;
+  --color-brand-hover: #fe6923;
+  --color-brand-line: #ffede4;
+  --color-brand-wash: rgba(254, 133, 76, 0.25);
+  --color-brand-selection: rgba(254, 133, 76, 0.3);
+  --color-accent: #b9460f;
+  --color-accent-hover: #9a3d0f;
+  --color-tint: #fff7f2;
+
+  /* Page, text and lines */
+  --color-page: #fff;
+  --color-surface: #f8fafc;
+  --color-ink: #202028;
+  --color-text: #606c71;
+  --color-text-quote: #66757b;
+  --color-text-faint: #777;
+  --color-link: #1e6bb8;
+  --color-focus: #1e6bb8;
+  --color-line: #e3e8ef;
+  --color-line-control: #c9d3df;
+  --color-line-tile: #ececf1;
+  --color-line-table: #e9ebec;
+  --color-line-rule: #eff0f1;
+  --color-skip-link: #e19447;
+
+  /* On a filled or dark background */
+  --color-on-accent: #fff;
+  --color-on-accent-hover: #f2f2f2;
+  --color-on-accent-soft: rgba(255, 255, 255, 0.8);
+  --color-on-accent-line: rgba(255, 255, 255, 0.5);
+  --color-on-accent-hairline: rgba(255, 255, 255, 0.3);
+  --color-on-accent-wash: rgba(255, 255, 255, 0.2);
+  --color-on-accent-veil: rgba(255, 255, 255, 0.08);
+
+  /* States. The -ink shade is the one that passes AA on its own tint. */
+  --color-pass: #1a7f5a;
+  --color-pass-ink: #14532d;
+  --color-pass-line: #b9e2cd;
+  --color-pass-tint: #e8f6ef;
+  --color-warn: #7c4a03;
+  --color-warn-ink: #4a3003;
+  --color-warn-line: #e2b33c;
+  --color-warn-edge: #c98b06;
+  --color-warn-tint: #fef3c7;
+  --color-fail: #b4341f;
+  --color-fail-ink: #7f1d1d;
+  --color-fail-tint: #fdecea;
+  --color-info-tint: #e8edf3;
+
+  /* Code, on the light page and in the dark panels */
+  --color-code: #f3f6fa;
+  --color-code-text: #567482;
+  --color-line-code: #dce6f0;
+  --color-code-panel: #1e1e1e;
+  --color-code-panel-text: #d4d4d4;
+  --color-code-control: #888;
+  --color-code-copied: #27c93f;
+  --color-inline-code: #f6f8fa;
+  --color-inline-code-line: #e1e4e8;
+  --color-inline-code-text: #24292e;
+  --color-key: #fafbfc;
+  --color-key-text: #444d56;
+  --color-key-line: #c6cbd1;
+  --color-key-edge: #959da5;
+  --color-token-comment: #6a737d;
+  --color-token-string: #032f62;
+  --color-token-number: #005cc5;
+  --color-token-keyword: #d73a49;
+  --color-console: #0d1117;
+  --color-console-text: #c9d1d9;
+  --color-console-muted: #8b949e;
+  --color-console-line: #21262d;
+  --color-resize: rgba(0, 0, 0, 0.08);
+  --color-terminal: #333;
+  --color-terminal-text: greenyellow;
+  --color-step-line: #ccc;
+
+  /* The header, and the activity heatmap from nothing to four or more */
+  --color-nav: #000;
+  --color-nav-line: rgba(0, 0, 0, 0.5);
+  --color-nav-hairline: rgba(0, 0, 0, 0.15);
+  --color-heat-0: #eceff3;
+  --color-heat-1: #fb9a5f;
+  --color-heat-2: #ec7432;
+  --color-heat-3: #c4521a;
+  --color-heat-4: #8a360d;
+
+  /* ==== Animations ==== */
+
+  /* Something answers a pointer, changes state, or moves a panel */
+  --animate-fast: 0.15s;
+  --animate-duration: 0.2s;
+  --animate-slow: 0.35s;
+  --animate-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* What moves on its own: the skeleton, the terminal's caret and its typing */
+  --animate-pulse: 1.6s;
+  --animate-caret: 0.75s;
+  --animate-typing: 1s;
+
+  /* ==== Radii ==== */
+  --radius-small: 4px;
+  --radius-field: 6px;
+  --radius-control: 8px;
+  --radius-card: 10px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+
+  /* ==== Fonts ==== */
+  --font-size: 16px;
+  --font-size-1: 0.8rem;
+  --font-size-2: 0.85rem;
+  --font-size-3: 0.9rem;
+  --font-size-4: 0.92rem;
+  --font-size-5: 1.1rem;
+  --font-family-sans: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Code in the text, a command to copy, and the workspace's editor */
+  --font-family-code: Consolas, "Liberation Mono", Menlo, Courier, monospace;
+  --font-family-command: "Consolas", "Monaco", "Courier New", monospace;
+  --font-family-editor: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ==== Shadows ==== */
+  --shadow-raised: 0 8px 24px rgba(254, 133, 76, 0.12);
+  --shadow-tile: 0 6px 16px rgba(254, 133, 76, 0.18);
+  --shadow-menu: 0 10px 28px rgba(32, 32, 40, 0.14);
+  --shadow-docked: 0 6px 12px -8px rgba(0, 0, 0, 0.25);
+  --shadow-book: 0 1px 2px rgba(32, 32, 40, 0.08), 0 12px 28px rgba(32, 32, 40, 0.16);
+  --shadow-terminal: 1px 1px 5px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 3px rgba(30, 107, 184, 0.2);
+}

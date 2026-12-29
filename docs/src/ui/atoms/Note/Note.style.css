@@ -1,0 +1,22 @@
+/* A sentence about what just happened, or why there is nothing here. */
+.note {
+  margin: 0 0 var(--spacer-4);
+  padding: 0.65rem 0.85rem;
+  font-size: var(--font-size-4);
+  border-radius: var(--radius-control);
+}
+.note--pass {
+  color: var(--color-pass-ink);
+  background: var(--color-pass-tint);
+}
+.note--fail {
+  color: var(--color-fail);
+  background: var(--color-fail-tint);
+}
+/* Nothing to show: no box, only quieter text. */
+.note--empty {
+  padding: 0;
+  margin: 0 0 var(--spacer-3);
+  font-size: inherit;
+  color: var(--color-text);
+}

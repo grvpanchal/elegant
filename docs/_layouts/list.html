@@ -20,9 +20,9 @@ renamed question cannot leave a dead label here. Distinct from a study plan
         {%- if q -%}
         <a class="question-row__link" href="{{ '/practice/' | append: slug | append: '.html' | relative_url }}">{{ q.title }}</a>
         <span class="question-row__meta">
-          <span class="tag tag--{{ q.format }}">{{ q.format }}</span>
-          <span class="tag tag--{{ q.difficulty }}">{{ q.difficulty }}</span>
-          <span class="tag">{{ q.layer }}</span>
+          <app-tag tone="{{ q.format }}">{{ q.format }}</app-tag>
+          <app-tag tone="{{ q.difficulty }}">{{ q.difficulty }}</app-tag>
+          <app-tag>{{ q.layer }}</app-tag>
         </span>
         {%- else -%}
         <span>{{ slug }}</span>
@@ -30,5 +30,5 @@ renamed question cannot leave a dead label here. Distinct from a study plan
       </li>
     {%- endfor -%}
   </ol>
-  <p class="curated-list__more"><a class="course-button" href="{{ '/practice/' | relative_url }}">Browse the full bank</a></p>
+  <p class="curated-list__more"><a class="button button--primary" href="{{ '/practice/' | relative_url }}">Browse the full bank</a></p>
 </article>

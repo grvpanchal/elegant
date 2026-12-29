@@ -18,6 +18,22 @@ google_analytics: "G-R8YKPS191K"
 plugins:
   - jekyll-sitemap
 
+# assets/css/style.scss gathers the components' own stylesheets from src/ui.
+sass:
+  load_paths:
+    - src/ui
+  style: compressed
+
+# src/ is served as it is written, except its tests and stories. The rest is for
+# Storybook, which is a project of its own in this folder (package.json).
+exclude:
+  - src/**/*.test.js
+  - src/**/*.stories.js
+  - package.json
+  - package-lock.json
+  - vitest.config.js
+  - storybook-static
+
 # The share card a page shows on LinkedIn, X and in search when it names no
 # `image` of its own: jekyll-seo-tag writes og:image and twitter:image from it.
 # A page's description, when it has none, comes from its own words
@@ -47,7 +63,7 @@ pricing_live: false
 # client code. There is no PayPal secret anywhere in this site and there must
 # never be one: orders are created and captured in the browser against the
 # sandbox, and verifying a capture server-side is the CFO office's job.
-# pricing.js refuses to load checkout unless env is "sandbox".
+# ui/organisms/Checkout refuses to open unless env is "sandbox".
 paypal:
   env: sandbox
   client_id: AV7FtZs2GbdQIJO920_zIk8yeHuT8B7n4tLBBrbnEDx2RMIfM3nFXAc4TKvI7s12VPi5eCx9B0iJZqJp

@@ -1,0 +1,21 @@
+/* The state of something, in a word or two.
+   <app-pill tone="pass">Synced</app-pill>, with no script. */
+app-pill {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  background: var(--color-info-tint);
+  border-radius: var(--radius-card);
+}
+app-pill[tone="pass"] {
+  color: var(--color-pass-ink);
+  background: var(--color-pass-tint);
+}
+app-pill[tone="warn"] {
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+}

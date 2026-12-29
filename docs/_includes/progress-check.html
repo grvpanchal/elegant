@@ -1,0 +1,7 @@
+{%- comment -%}
+The box that says one thing is done. `key` is a question slug, a term's
+"ui/atom", or a lesson's "lesson:<course>/<slug>".
+
+Usage:  {% include progress-check.html key="props-defaults" %}
+{%- endcomment -%}
+<app-progress-check key="{{ include.key }}"><input type="checkbox" data-progress-toggle="{{ include.key }}"></app-progress-check>

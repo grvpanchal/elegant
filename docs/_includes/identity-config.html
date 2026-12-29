@@ -1,0 +1,11 @@
+{%- comment -%}
+Which identity providers this deployment has, for src/utils/identity/index.js.
+It is data, not a script. A copy of the site with no Supabase project writes
+null here and falls back to device profiles.
+{%- endcomment -%}
+<script type="application/json" id="identity-config">
+{
+  "supabase": {% if site.supabase.url and site.supabase.anon_key %}{"url": {{ site.supabase.url | jsonify }}, "anonKey": {{ site.supabase.anon_key | jsonify }}}{% else %}null{% endif %},
+  "oidc": {% if site.oidc.issuer and site.oidc.client_id %}{"issuer": {{ site.oidc.issuer | jsonify }}, "clientId": {{ site.oidc.client_id | jsonify }}}{% else %}null{% endif %}
+}
+</script>

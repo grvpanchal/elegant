@@ -4,7 +4,7 @@
 
 .loading {
   display: flex;
-  gap: 1rem;
+  gap: var(--spacer-4);
 }
 
 .loading app-skeleton {

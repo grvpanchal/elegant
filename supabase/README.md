@@ -16,7 +16,7 @@ from a linked checkout). Each file is safe to re-run.
 | `migrations/0001_progress.sql` | `public.progress (user_id, slug, done, updated_at)`, primary key `(user_id, slug)`, row-level security enabled, and select/insert/update/delete policies that each restrict a row to its owner (`auth.uid() = user_id`). `anon` has no access. |
 
 Until `0001_progress.sql` is run, the REST API answers `404 PGRST205` for
-`/rest/v1/progress`. `progress-sync.js` treats that as "unavailable": progress
+`/rest/v1/progress`. `docs/src/state/sync` treats that as "unavailable": progress
 stays in the browser, the dashboard and account page say **device-only**, and
 nothing breaks. After it is run, sign in and the dashboard says **Synced**.
 

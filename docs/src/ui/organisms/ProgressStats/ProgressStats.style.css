@@ -1,0 +1,4 @@
+/* The four numbers are Stat molecules; this only gives the element a box. */
+app-progress-stats {
+  display: block;
+}

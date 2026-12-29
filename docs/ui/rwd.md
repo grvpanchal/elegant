@@ -2,7 +2,7 @@
 title: Responsive Web Design
 layout: doc
 slug: rwd
-reviewed: 2026-12-24
+reviewed: 2026-12-29
 ---
 
 # Responsive Web Design
@@ -87,7 +87,7 @@ Two files from the templates that work at any width with no query. The first cap
 }
 ```
 
-chota's `.container` already sets `width: 100%` below 600px, so the column is fluid on a phone and stops growing at 370px. The second is a text field beside a button:
+chota's `.container` already sets `width: 100%` below 600px, so the column is fluid on a phone and stops growing at 370px. The second is a text field beside a button. Its gap, `--spacer-3`, is a spacing step from the template's `src/ui/theme.css`, 12px here:
 
 ```css
 /* templates/stencil-wc-saga/src/ui/molecules/AddTodoForm/AddTodoForm.style.css */
@@ -98,7 +98,7 @@ chota's `.container` already sets `width: 100%` below 600px, so the column is fl
 form {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--spacer-3);
 }
 
 app-input {
@@ -237,7 +237,7 @@ Everything that decides a responsive layout is outside the component's own file:
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--spacer-2);
 }
 /* chota gives neighbouring buttons a margin, gap replaces it.
    In Lit and Angular the neighbours are app-link elements */

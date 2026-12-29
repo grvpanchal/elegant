@@ -8,7 +8,7 @@ export default function TodoFilters({ filtersData, events }) {
   return (
     <>
       {filtersData.isContentLoading ? (
-        <div style={{display:'flex', gap: '1rem'}}>
+        <div style={{display:'flex', gap: 'var(--spacer-2)'}}>
           <Skeleton height="24px" />
           <Skeleton height="24px" />
           <Skeleton height="24px" />

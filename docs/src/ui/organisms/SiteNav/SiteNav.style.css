@@ -1,0 +1,284 @@
+.site-nav {
+  position: relative;
+  z-index: 100;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  max-width: 64rem;
+  width: 100%;
+  border-bottom: 1px solid var(--color-nav-line);
+}
+.site-nav .brand-name {
+  color: var(--color-nav);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: var(--spacer-4);
+  font-size: large;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.site-nav .brand-name:hover {
+  text-decoration: none;
+}
+.site-nav .brand-name .brand-logo {
+  height: 28px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+  transition: height var(--animate-slow) var(--animate-ease);
+}
+.site-nav .brand-name .logo-dark {
+  display: none;
+}
+.site-nav .brand-name .brand-title {
+  display: inline-block;
+  max-width: 200px;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 1;
+  transition:
+    max-width var(--animate-slow) var(--animate-ease),
+    opacity var(--animate-duration) ease,
+    margin var(--animate-slow) ease;
+}
+/* The hamburger. Hidden on wide screens, where the menu is a row. */
+.site-nav .nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  margin-right: var(--spacer-2);
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-field);
+  cursor: pointer;
+  color: var(--color-nav);
+}
+.site-nav .nav-toggle__bar {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: currentColor;
+  border-radius: var(--radius-small);
+  transition:
+    transform var(--animate-duration) ease,
+    opacity var(--animate-duration) ease;
+}
+.site-nav .nav-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.site-nav .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.site-nav .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(2) {
+  opacity: 0;
+}
+.site-nav .nav-toggle[aria-expanded="true"] .nav-toggle__bar:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+.site-nav .site-menu {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Desktop: push the links (and the account widget) to the right edge.
+     The mobile block below switches this to a stretched column. */
+  justify-content: flex-end;
+}
+.site-nav .navlist {
+  max-width: 100%;
+  display: flex;
+  padding-left: 0;
+  margin-bottom: 0;
+  margin-top: 0;
+  flex-direction: row;
+}
+.site-nav .navlist > li {
+  list-style-type: none;
+  margin-right: -1px;
+}
+.site-nav .navlist > li > a {
+  color: var(--color-nav);
+  display: inline-block;
+  padding: var(--spacer-3) var(--spacer-4);
+}
+.site-nav .navlist > li > a:hover {
+  text-decoration: none;
+  color: var(--color-nav);
+}
+/* "Learn" dropdown: a button in the bar that opens a panel of the secondary
+     surfaces (Practice, Plans, Lists, Playbooks, Blog). It opens on hover/focus
+     on desktop and on click everywhere (the component toggles [data-open]); on phones
+     it expands inline inside the hamburger column. */
+.site-nav .has-dropdown {
+  position: relative;
+}
+.site-nav .navlink-dropdown {
+  font: inherit;
+  color: var(--color-nav);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: var(--spacer-3) var(--spacer-4);
+}
+.site-nav .navlink-dropdown:hover {
+  color: var(--color-nav);
+}
+.site-nav .navlink-dropdown:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.site-nav .dropdown-caret {
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--animate-duration) ease;
+}
+.site-nav .has-dropdown[data-open] .dropdown-caret {
+  transform: translateY(1px) rotate(-135deg);
+}
+.site-nav .dropdown-menu {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.site-nav .dropdown-menu > li {
+  list-style-type: none;
+}
+.site-nav .dropdown-menu > li > a {
+  display: block;
+  color: var(--color-nav);
+  white-space: nowrap;
+  padding: 0.6rem var(--spacer-4);
+}
+.site-nav .dropdown-menu > li > a:hover {
+  text-decoration: none;
+  color: var(--color-nav);
+}
+.site-nav .has-dropdown[data-open] > .dropdown-menu {
+  display: block;
+}
+.site-nav.scrolled .brand-title {
+  max-width: 0;
+  opacity: 0;
+  margin-left: 0;
+}
+.site-nav.scrolled .brand-logo {
+  height: 44px;
+}
+.site-nav.dark {
+  border-bottom: 1px solid var(--color-on-accent-line);
+}
+.site-nav.dark .brand-name {
+  color: var(--color-on-accent);
+}
+.site-nav.dark .brand-name .logo-light {
+  display: none;
+}
+.site-nav.dark .brand-name .logo-dark {
+  display: block;
+}
+.site-nav.dark .nav-toggle {
+  color: var(--color-on-accent);
+}
+.site-nav.dark .navlist > li > a {
+  color: var(--color-on-accent-hover);
+}
+.site-nav.dark .navlist > li > a:hover {
+  color: var(--color-on-accent);
+}
+.site-nav.dark .navlink-dropdown {
+  color: var(--color-on-accent-hover);
+}
+.site-nav.dark .navlink-dropdown:hover {
+  color: var(--color-on-accent);
+}
+/* Desktop: the Learn panel is an absolutely-positioned popover under the
+     button, right-aligned to its edge, opening on hover or keyboard focus. */
+@media screen and (min-width: 48.0625em) {
+  .site-nav .dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    min-width: 11rem;
+    background: var(--color-page);
+    border: 1px solid var(--color-nav-hairline);
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-menu);
+    padding: 0.3rem 0;
+    z-index: 120;
+  }
+  .site-nav .has-dropdown:hover > .dropdown-menu,
+  .site-nav .has-dropdown:focus-within > .dropdown-menu {
+    display: block;
+  }
+  .site-nav .has-dropdown:hover .dropdown-caret,
+  .site-nav .has-dropdown:focus-within .dropdown-caret {
+    transform: translateY(1px) rotate(-135deg);
+  }
+}
+/* Phone and small tablet: the brand and the hamburger share the bar; the
+     menu drops below it as a full-width column and is closed until the button
+     opens it. The cutoff is wider than the theme's small breakpoint because
+     the links wrap into a second row anywhere under about 48em. */
+@media screen and (max-width: 48em) {
+  .site-nav .brand-name {
+    min-height: 56px;
+  }
+  .site-nav .nav-toggle {
+    display: flex;
+  }
+  .site-nav .site-menu {
+    display: none;
+    flex: 0 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--spacer-1) 0 var(--spacer-3);
+    border-top: 1px solid var(--color-nav-hairline);
+  }
+  .site-nav.is-open .site-menu {
+    display: flex;
+  }
+  .site-nav .navlist {
+    flex-direction: column;
+  }
+  .site-nav .navlist > li {
+    margin-right: 0;
+  }
+  .site-nav .navlist > li > a {
+    display: block;
+    padding: var(--spacer-3) var(--spacer-4);
+  }
+  .site-nav .navlink-dropdown {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .site-nav .dropdown-menu {
+    padding-left: var(--spacer-4);
+  }
+  .site-nav .account-widget {
+    margin: var(--spacer-2) var(--spacer-4) 0;
+    justify-content: flex-start;
+  }
+  .site-nav.dark .site-menu {
+    border-top-color: var(--color-on-accent-hairline);
+  }
+}
+.site-nav.dark .account-widget__avatar {
+  color: var(--color-accent);
+  background: var(--color-page);
+}

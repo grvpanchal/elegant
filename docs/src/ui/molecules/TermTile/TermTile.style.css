@@ -1,0 +1,41 @@
+/* A term as its logo tile and its name. */
+.term-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  text-decoration: none;
+}
+.term-tile__label {
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-brand);
+}
+.term-tile:hover,
+.term-tile:focus-visible {
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  .term-tile__label {
+    font-size: 0.72rem;
+  }
+}
+
+.term-tile app-logo-tile {
+  transition:
+    transform var(--animate-fast) ease,
+    box-shadow var(--animate-fast) ease;
+}
+.term-tile:hover app-logo-tile,
+.term-tile:focus-visible app-logo-tile {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-tile);
+}
+@media (max-width: 600px) {
+  .term-tile app-logo-tile {
+    --tile: 56px;
+    --logo: 42px;
+  }
+}

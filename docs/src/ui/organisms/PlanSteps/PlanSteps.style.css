@@ -1,0 +1,71 @@
+/* A study plan's questions and readings, in order. */
+.plan-step__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--color-pass);
+}
+
+.plan-steps {
+  padding: 0;
+  margin: var(--spacer-6) 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+  counter-reset: step;
+}
+
+/* The same row as a course lesson: tick, number, title, then the facts. */
+.plan-step {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacer-1) var(--spacer-3);
+  padding: 0.6rem var(--spacer-1);
+  border-bottom: 1px solid var(--color-line);
+  counter-increment: step;
+}
+.plan-step::before {
+  content: counter(step, decimal-leading-zero);
+  grid-row: 1;
+  grid-column: 2;
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+.plan-step__check {
+  grid-row: 1;
+  grid-column: 1;
+}
+.plan-step__link {
+  grid-row: 1;
+  grid-column: 3;
+  font-weight: 600;
+}
+.plan-step:has(:checked) .plan-step__link {
+  color: var(--color-text);
+}
+.plan-step__meta {
+  grid-row: 1;
+  grid-column: 4;
+  font-size: var(--font-size-1);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+.plan-step p {
+  margin: 0;
+}
+.plan-step__note {
+  grid-column: 3/-1;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+@media (max-width: 40em) {
+  .plan-step {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .plan-step__meta {
+    grid-row: auto;
+    grid-column: 3;
+    white-space: normal;
+  }
+}

@@ -1,27 +1,26 @@
 {%- comment -%}
-Progress bar over a list of question slugs.
+How far a learner is through a list of progress keys.
 
 Usage:
-  {% include progress-tracker.html slugs="a b c" title="1 week plan" %}
-  {% include progress-tracker.html all=true %}          # the whole bank
+  {% include progress-tracker.html keys="a b c" title="1 week plan" %}
+  {% include progress-tracker.html all=true reset=true %}     # the whole bank
 
-Backed by docs/assets/js/progress.js (localStorage). Renders a static 0%
-without JavaScript rather than disappearing, so the page never looks broken.
+The page ships saying none of them are done, which is true until the browser
+says otherwise.
 {%- endcomment -%}
 {%- if include.all -%}
-  {%- assign _slugs = site.data.questions | map: "slug" | join: " " -%}
+  {%- assign _keys = site.data.questions | map: "slug" | join: " " -%}
 {%- else -%}
-  {%- assign _slugs = include.slugs -%}
+  {%- assign _keys = include.keys -%}
 {%- endif -%}
-<div class="progress-tracker" data-progress-of="{{ _slugs }}">
+{%- assign _title = include.title | default: "Your progress" -%}
+<app-progress-tracker class="progress-tracker" keys="{{ _keys }}">
   <div class="progress-tracker__head">
-    <span class="progress-tracker__title">{{ include.title | default: "Your progress" }}</span>
-    <span class="progress-tracker__label" data-progress-label>0 of 0 done (0%)</span>
+    <span class="progress-tracker__title">{{ _title }}</span>
+    <span class="progress-tracker__label">0 of {{ _keys | split: " " | size }} done (0%)</span>
   </div>
-  <div class="progress-tracker__rail" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-    <div class="progress-tracker__bar" data-progress-bar style="width:0%"></div>
-  </div>
-  {%- if include.reset -%}
-  <button type="button" class="progress-tracker__reset" data-progress-reset>Clear progress</button>
-  {%- endif -%}
-</div>
+  <app-progress-bar label="{{ _title | escape }}" value="0"></app-progress-bar>
+  {%- if include.reset %}
+  <button type="button" class="button button--secondary">Clear progress</button>
+  {%- endif %}
+</app-progress-tracker>

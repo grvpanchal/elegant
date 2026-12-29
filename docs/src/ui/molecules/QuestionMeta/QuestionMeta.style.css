@@ -1,0 +1,36 @@
+/* What kind of question this is, how long it takes, and the box that says it is
+   done. */
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  padding: 0;
+  margin: 0 0 var(--spacer-6);
+  list-style: none;
+}
+.question-meta__item {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.78rem;
+  background: var(--color-code);
+  border-radius: var(--radius-card);
+}
+.question-meta__item--done {
+  background: transparent;
+}
+
+.question-meta__item--easy {
+  color: var(--color-pass-ink);
+  background: var(--color-pass-tint);
+}
+.question-meta__item--medium {
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+}
+.question-meta__item--hard {
+  color: var(--color-fail-ink);
+  background: var(--color-fail-tint);
+}
+.question-meta__item--harness {
+  color: var(--color-accent);
+  background: var(--color-tint);
+}

@@ -32,7 +32,7 @@ Themes are systematic design languages implemented through CSS—design tokens c
 - Give a new colour its light and dark value in the same change
 - Create semantic color names (primary, error, surface)
 - Document token usage and values
-- Organize tokens by category (color, spacing, typography)
+- Organize tokens by category, in SCARFS order as the templates do: spacing, colors, animations, radii, fonts, shadows
 
 ❌ **DON'T**:
 - Hardcode colors/spacing in components

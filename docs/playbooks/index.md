@@ -13,13 +13,13 @@ to point an agent at a codebase without losing control of it. Each one is
 measured for depth by the capability guardrail, so none of them is a stub.
 </p>
 
-<ul class="playbook-list">
+<ul class="card-list">
   {%- assign guides = site.pages | where_exp: "p", "p.url contains '/playbooks/'" | sort: "order" -%}
   {%- for g in guides -%}
   {%- unless g.slug == "playbooks" -%}
-  <li class="playbook-card">
-    <h2 class="playbook-card__title"><a href="{{ g.url | relative_url }}">{{ g.title }}</a></h2>
-    <p class="playbook-card__summary">{{ g.description }}</p>
+  <li class="card">
+    <h2 class="card__title"><a href="{{ g.url | relative_url }}">{{ g.title }}</a></h2>
+    <p class="card__summary">{{ g.description }}</p>
   </li>
   {%- endunless -%}
   {%- endfor -%}

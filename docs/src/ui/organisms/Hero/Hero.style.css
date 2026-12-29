@@ -1,0 +1,76 @@
+/* The home page's first screen: the promise on the left, the picker on the right. */
+.landing-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-7) var(--spacer-9);
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: var(--spacer-8) var(--spacer-4) var(--spacer-9);
+}
+.landing-hero__copy {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.landing-hero__art {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.landing-hero__eyebrow {
+  margin: 0 0 var(--spacer-3);
+  font-size: var(--font-size-2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-on-accent-soft);
+}
+.landing-hero h1 {
+  margin: 0 0 var(--spacer-3);
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  line-height: 1.1;
+  color: var(--color-on-accent);
+}
+.landing-hero__type {
+  margin: 0 0 var(--spacer-4);
+  overflow: hidden;
+  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+  color: var(--color-on-accent);
+  white-space: nowrap;
+}
+.landing-hero__lede {
+  max-width: 36rem;
+  margin: 0 0 var(--spacer-6);
+  font-size: var(--font-size-5);
+  line-height: 1.5;
+  color: var(--color-on-accent);
+}
+.landing-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-3) var(--spacer-4);
+}
+.landing-hero__secondary {
+  font-weight: 600;
+  color: var(--color-on-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-hero__note {
+  margin: var(--spacer-3) 0 0;
+  font-size: 0.95rem;
+  color: var(--color-on-accent);
+}
+@media (max-width: 600px) {
+  .landing-hero {
+    gap: var(--spacer-6);
+    padding: var(--spacer-6) var(--spacer-4) var(--spacer-7);
+  }
+  .landing-hero .button--inverse {
+    display: block;
+    width: 100%;
+  }
+  .landing-hero__actions {
+    justify-content: center;
+  }
+}

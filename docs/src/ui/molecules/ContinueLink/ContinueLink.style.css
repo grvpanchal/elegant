@@ -1,0 +1,4 @@
+/* The link inside is the button (atoms/Button). */
+app-continue-link a {
+  max-width: 100%;
+}

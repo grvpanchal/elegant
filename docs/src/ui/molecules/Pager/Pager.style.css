@@ -1,0 +1,42 @@
+/* The way to the lesson before and the lesson after. At either end it goes to the
+   course or the dashboard instead, so there is always a next step. */
+.lesson-pager__link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.lesson-pager {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--spacer-3);
+  max-width: 46rem;
+  margin: 0 0 var(--spacer-6);
+}
+.lesson-pager__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem var(--spacer-4);
+  color: var(--color-ink);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.lesson-pager__link:hover {
+  text-decoration: none;
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-raised);
+}
+.lesson-pager__link--next {
+  text-align: right;
+}
+.lesson-pager__dir {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.lesson-pager__title {
+  font-weight: 600;
+}

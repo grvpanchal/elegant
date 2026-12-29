@@ -28,13 +28,13 @@ download the file for any runtime that reads Agent Skills.
 {% for l in layers %}
 {%- assign key = l | split: ":" | first -%}{%- assign name = l | split: ":" | last -%}
 <h2 id="{{ key }}">{{ name }}</h2>
-<ul class="playbook-list">
+<ul class="card-list">
   {%- for skill in skills -%}
   {%- if skill.layer == key -%}
-  <li class="playbook-card">
-    <h3 class="playbook-card__title">{% if skill.doc != "" %}<a href="{{ skill.doc | relative_url }}">{{ skill.title }}</a>{% else %}{{ skill.title }}{% endif %}</h3>
-    <p class="playbook-card__summary">{{ skill.summary }}</p>
-    <p class="playbook-card__meta skill-index__install">
+  <li class="card">
+    <h3 class="card__title">{% if skill.doc != "" %}<a href="{{ skill.doc | relative_url }}">{{ skill.title }}</a>{% else %}{{ skill.title }}{% endif %}</h3>
+    <p class="card__summary">{{ skill.summary }}</p>
+    <p class="card__meta skill-index__install">
       <a href="{{ '/skills/' | append: skill.slug | append: '/SKILL.md' | relative_url }}" download="{{ skill.slug }}-SKILL.md">Download SKILL.md</a>
       <code><span>npx skills add</span> <span>{{ site.skills_repo }}</span> <span>--skill {{ skill.slug }}</span></code>
     </p>

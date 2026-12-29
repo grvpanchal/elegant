@@ -1,0 +1,38 @@
+---
+title: Parts for the stories
+layout: null
+sitemap: false
+---
+{%- comment -%}
+Each include that a story shows, as Jekyll writes it. .storybook/main.js puts
+this page in the preview's body, and .storybook/parts.js hands out the parts.
+{%- endcomment -%}
+<template data-part="account-menu">{% include account-widget.html %}</template>
+<template data-part="boilerplate-picker">{% include begin-boilerplate.html %}</template>
+<template data-part="book-download">{% include book-download.html %}</template>
+<template data-part="certificate">{% include certificate.html %}</template>
+<template data-part="checkout">{% include checkout.html %}</template>
+<template data-part="device-profiles">{% include device-profiles.html %}</template>
+<template data-part="hero">{% include landing-hero.html %}</template>
+<template data-part="lesson-complete">{% include lesson-complete.html key="lesson:ui-layer/atom" %}</template>
+<template data-part="lines">{% include lines.html count=4 %}</template>
+<template data-part="practice-card">{% include practice-card.html slug="props-defaults" %}</template>
+<template data-part="progress-stats">{% include progress-stats.html %}</template>
+<template data-part="progress-tracker">{% include progress-tracker.html keys="a b c d e" title="One week plan" reset=true %}</template>
+<template data-part="bank-totals">{% include landing-proof.html %}</template>
+<template data-part="quiz">{% include quiz.html id="story"
+  question="Which of these belongs in an atom?"
+  options="A|A call to `fetch`;;B|A disabled state;;C|The list of every todo"
+  correct="B"
+  explanation="An atom takes props and reports events. Data and requests belong to a container." %}</template>
+<template data-part="sign-in">{% include sign-in.html %}</template>
+<template data-part="sign-up">{% include sign-up.html %}</template>
+<template data-part="site-footer">{% include site-footer.html %}</template>
+<template data-part="site-nav">{% include site-nav.html %}</template>
+<template data-part="site-nav-hero">{% include site-nav.html over_hero=true %}</template>
+<template data-part="skill-row">{% include skill-card.html skill="ui-atom" %}</template>
+<template data-part="skill-row-sticky">{% include skill-card.html skill="ui-atom" sticky=true %}</template>
+<template data-part="surfaces">{% include landing-surfaces.html %}</template>
+<template data-part="table-of-contents">{% include blog-toc.html of="post-body" %}</template>
+<template data-part="term-tiles">{% include landing-terms.html %}</template>
+<template data-part="workspace">{% include code-playground.html slug="story" %}</template>

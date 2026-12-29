@@ -1,29 +1,5 @@
-<!DOCTYPE html>
-<html lang="{{ site.lang | default: "en-US" }}">
-  <head>
-    <meta charset="UTF-8">
-
-{% seo %}
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <!-- <link rel="preload" href="https://fonts.googleapis.com/css?family=Open+Sans:400,700&display=swap" as="style" type="text/css" crossorigin> -->
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#157878">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-    {% include head-custom.html %}
-  </head>
-  <body>
-    <a id="skip-to-content" href="#content">Skip to the content.</a>
-    <header class="page-header-fixed">
-      {% include site-nav.html class="" %}
-    </header>
-    <main id="content" class="main-content" role="main">
-      {% include topics.html %}
-      {{ content }}
-    </main>
-    {% include site-footer.html %}
-    <script type="text/javascript" src="{{ '/assets/js/main.js' | relative_url }}"></script>
-      {% unless page.identity_scripts == 'inline' %}{% include identity-scripts.html %}{% endunless %}
-  </body>
-</html>
+---
+layout: default
+---
+{% include topics.html %}
+{{ content }}

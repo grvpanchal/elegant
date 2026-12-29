@@ -27,8 +27,8 @@ reading time from the lesson pages themselves (docs/courses/<course>/*.md).
   {%- endif %}
 
   <div class="course__progress">
-    {% include progress-tracker.html slugs=cd_keys title="Your progress" %}
-    <a class="course-button" href="{{ cd_first_url }}" data-course-continue data-lessons="{{ cd_json | escape }}">Start course</a>
+    {% include progress-tracker.html keys=cd_keys title="Your progress" %}
+    <app-continue-link lessons="{{ cd_json | escape }}"><a class="button button--primary" href="{{ cd_first_url }}">Start course</a></app-continue-link>
   </div>
 
   {%- if course.outcome %}
@@ -64,9 +64,9 @@ reading time from the lesson pages themselves (docs/courses/<course>/*.md).
         {%- assign tlayer = tparts[0] -%}
         {%- assign tslug = tparts[1] -%}
         {%- assign tdoc = site.data.topics[tlayer] | where: "slug", tslug | first -%}
-        <li class="course-lesson" data-question data-slug="{{ key }}">
+        <li class="course-lesson">
           <label class="course-lesson__check">
-            <input type="checkbox" data-progress-toggle="{{ key }}">
+            {% include progress-check.html key=key %}
             <span class="sr-only">Mark “{{ lp.title }}” complete</span>
           </label>
           <span class="course-lesson__num" aria-hidden="true">{% if n < 10 %}0{% endif %}{{ n }}</span>
@@ -81,12 +81,11 @@ reading time from the lesson pages themselves (docs/courses/<course>/*.md).
   </section>
 
   {%- if cd_missing != "" %}
-  <p class="plan-missing">Listed in <code>docs/_data/courses.yml</code> with no lesson page: <code>{{ cd_missing }}</code>.</p>
+  <p class="note note--empty">Listed in <code>docs/_data/courses.yml</code> with no lesson page: <code>{{ cd_missing }}</code>.</p>
   {%- endif %}
 
   {{ content }}
 </article>
 {%- else -%}
-<p class="plan-missing">No entry for <code>{{ page.course }}</code> in <code>docs/_data/courses.yml</code>.</p>
+<p class="note note--empty">No entry for <code>{{ page.course }}</code> in <code>docs/_data/courses.yml</code>.</p>
 {%- endif -%}
-<script type="text/javascript" src="{{ '/assets/js/courses.js' | relative_url }}" defer></script>

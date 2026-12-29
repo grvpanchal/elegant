@@ -1,0 +1,126 @@
+/* One button for the whole site. The element is always a real
+   <button> or <a>; `aria-busy` and `disabled` are how it says it is working. */
+.button {
+  display: inline-block;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+.button:hover {
+  text-decoration: none;
+}
+.button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.button[disabled],
+.button[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The one thing to do next. */
+.button--primary {
+  padding: 0.6rem 1.15rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+.button--primary:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+/* Everything else you can do here. */
+.button--secondary {
+  padding: 0.45rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-page);
+  border-color: var(--color-line-control);
+}
+.button--secondary:hover {
+  color: var(--color-ink);
+  border-color: var(--color-accent);
+}
+
+/* An action inside a sentence. */
+.button--link {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-small);
+}
+.button--link:hover {
+  text-decoration: underline;
+}
+
+/* The home page, on white. */
+.button--brand {
+  padding: 0.7rem var(--spacer-6);
+  font-weight: 700;
+  line-height: inherit;
+  color: var(--color-on-accent);
+  background: var(--color-brand);
+  border: 0;
+}
+.button--brand:hover,
+.button--brand:focus-visible {
+  color: var(--color-on-accent);
+  background: var(--color-brand-hover);
+}
+
+/* On the hero's gradient: filled white, and see-through. */
+.button--inverse {
+  padding: 0.7rem 1.6rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: inherit;
+  color: var(--color-ink);
+  background: var(--color-page);
+  border-color: var(--color-page);
+}
+.button--inverse:hover {
+  color: var(--color-ink);
+  background: var(--color-on-accent-hover);
+  border-color: var(--color-on-accent-hover);
+}
+.button--ghost {
+  color: var(--color-on-accent-soft);
+  background-color: var(--color-on-accent-veil);
+  border-color: var(--color-on-accent-wash);
+  border-radius: var(--radius-small);
+  transition:
+    color var(--animate-duration),
+    background-color var(--animate-duration),
+    border-color var(--animate-duration);
+}
+.button--ghost:hover {
+  color: var(--color-on-accent);
+  background-color: var(--color-on-accent-wash);
+  border-color: var(--color-on-accent-hairline);
+}
+
+/* Sizes */
+.button--small {
+  padding: 0.4rem 0.8rem;
+  font-size: var(--font-size-2);
+}
+.button--block {
+  display: block;
+  width: 100%;
+  padding: 0.7rem var(--spacer-4);
+  font-size: 1rem;
+}

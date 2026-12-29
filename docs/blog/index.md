@@ -14,8 +14,9 @@ how to stay valuable as a frontend engineer while an AI writes half the diff.
 Every post ends by sending you to the questions that drill it.
 </p>
 
+<app-filter-list noun="post">
 <form class="practice-filters" role="search" aria-label="Filter the blog">
-  <label class="practice-filters__field">
+  <label class="field">
     Category
     <select data-filter="category">
       <option value="">All</option>
@@ -25,7 +26,7 @@ Every post ends by sending you to the questions that drill it.
       {%- endfor -%}
     </select>
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     Tag
     <select data-filter="tag">
       <option value="">All</option>
@@ -35,29 +36,27 @@ Every post ends by sending you to the questions that drill it.
       {%- endfor -%}
     </select>
   </label>
-  <label class="practice-filters__field">
+  <label class="field">
     Search
-    <input type="search" data-search placeholder="atoms, SSR, AI…">
+    <input type="search" placeholder="atoms, SSR, AI…">
   </label>
-  <button type="button" class="practice-filters__clear" data-filter-clear>Clear</button>
-  <output class="practice-filters__count" data-post-count>{{ site.data.blog | size }} posts</output>
+  <button type="button" class="button button--secondary" data-clear>Clear</button>
+  <output class="practice-filters__count">{{ site.data.blog | size }} posts</output>
 </form>
 
-<ul class="playbook-list" data-post-list>
+<ul class="card-list">
   {%- assign posts = site.data.blog | sort: "date" | reverse -%}
   {%- for post in posts -%}
-  <li class="playbook-card" data-post
-      data-slug="{{ post.slug }}"
+  <li class="card"
       data-category="{{ post.category }}"
       data-tag="{{ post.tags | join: ' ' }}"
       data-searchtext="{{ post.title | downcase | escape }} {{ post.description | downcase | escape }} {{ post.tags | join: ' ' | downcase | escape }} {{ post.category | escape }}">
-    <h2 class="playbook-card__title"><a href="{{ '/blog/' | append: post.slug | append: '.html' | relative_url }}">{{ post.title }}</a></h2>
-    <p class="playbook-card__meta">{{ post.author }} · {{ post.date | date: "%b %-d, %Y" }} · {{ post.reading_minutes }} min · {{ post.category }}</p>
-    <p class="playbook-card__summary">{{ post.description }}</p>
+    <h2 class="card__title"><a href="{{ '/blog/' | append: post.slug | append: '.html' | relative_url }}">{{ post.title }}</a></h2>
+    <p class="card__meta">{{ post.author }} · {{ post.date | date: "%b %-d, %Y" }} · {{ post.reading_minutes }} min · {{ post.category }}</p>
+    <p class="card__summary">{{ post.description }}</p>
   </li>
   {%- endfor -%}
 </ul>
 
-<p class="question-empty" data-post-empty hidden>No posts match those filters. <button type="button" class="practice-filters__clear" data-filter-clear>Clear the filters</button></p>
-
-<script src="{{ '/assets/js/blog-index.js' | relative_url }}"></script>
+<p class="filter-list__empty" hidden>No posts match those filters. <button type="button" class="button button--secondary" data-clear>Clear the filters</button></p>
+</app-filter-list>

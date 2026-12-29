@@ -1,0 +1,7 @@
+export const READ_STARTER = "READ_STARTER";
+export const READ_STARTER_SUCCESS = "READ_STARTER_SUCCESS";
+export const EDIT_DRAFT = "EDIT_DRAFT";
+export const RUN_TESTS = "RUN_TESTS";
+export const RUN_TESTS_LOG = "RUN_TESTS_LOG";
+export const RUN_TESTS_SUCCESS = "RUN_TESTS_SUCCESS";
+export const WORKSPACE_ERROR = "WORKSPACE_ERROR";

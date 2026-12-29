@@ -1,0 +1,6 @@
+/* A practice question: what kind it is, the question, and the way back to the bank. */
+.question-footer-nav {
+  padding-top: var(--spacer-6);
+  margin-top: var(--spacer-7);
+  border-top: 1px solid var(--color-line);
+}

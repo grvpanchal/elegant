@@ -1,0 +1,48 @@
+/* A lesson page: one term, its text, then the skill and the question that prove it. */
+.lesson__kicker {
+  margin: 0 0 0.35rem;
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.lesson__title {
+  margin: 0 0 var(--spacer-2);
+  color: var(--color-ink);
+  line-height: 1.2;
+}
+.lesson__lede {
+  max-width: 46rem;
+  margin: 0 0 var(--spacer-5);
+  font-size: var(--font-size-5);
+  line-height: 1.55;
+  color: var(--color-text);
+}
+.lesson__body {
+  max-width: 46rem;
+}
+.lesson__body h2 {
+  margin-top: 1.75rem;
+}
+.lesson__body pre {
+  overflow-x: auto;
+}
+
+.lesson-apply {
+  max-width: 46rem;
+  margin: var(--spacer-8) 0 0;
+  padding-top: var(--spacer-6);
+  border-top: 1px solid var(--color-line);
+}
+.lesson-apply h2 {
+  margin-top: 0;
+}
+.lesson-apply .skill-alert {
+  margin: var(--spacer-4) 0;
+}
+
+.main-content .lesson__title {
+  margin: 0 0 var(--spacer-2);
+  line-height: 1.2;
+}

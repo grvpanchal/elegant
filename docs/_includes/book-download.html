@@ -18,12 +18,12 @@ on the button are the ones in the file. Used on the home page and /book/.
     <ul class="book-download__parts">
       {%- for part in book.parts %}
       <li>
-        <span class="book-download__part-icon"><img src="{{ '/assets/img/logos/' | append: part.logo | append: '.png' | relative_url }}" alt="" width="32" height="32"></span>
+        {% include logo-tile.html slug=part.logo size="small" %}
         <span><strong>Part {% cycle 'I', 'II', 'III' %}: {{ part.title }}</strong><small>{{ part.terms }} terms</small></span>
       </li>
       {%- endfor %}
     </ul>
-    <a class="landing-button book-download__button" href="{{ book.file | relative_url }}" download="elegant-frontend.pdf">Download the PDF</a>
+    <a class="button button--brand book-download__button" href="{{ book.file | relative_url }}" download="elegant-frontend.pdf">Download the PDF</a>
     <p class="book-download__meta">{{ book.pages }} pages &middot; {{ book.size_mb }} MB &middot; updated {{ book.built | date: "%B %Y" }}</p>
   </div>
 </div>

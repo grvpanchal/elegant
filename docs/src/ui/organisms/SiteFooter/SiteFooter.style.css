@@ -1,0 +1,101 @@
+/* The footer of every page: who the site is, where everything lives, and the
+   copyright line. As wide as the header. */
+@media print {
+  .site-footer {
+    display: none;
+  }
+}
+
+.site-footer__nav a:focus-visible,
+.site-footer__brand:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.site-footer {
+  /* On a page shorter than the screen this holds the footer at the bottom. */
+  position: sticky;
+  top: 100vh;
+  margin-top: var(--spacer-9);
+  font-size: var(--font-size-4);
+  line-height: 1.6;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+}
+.site-footer__inner,
+.site-footer__legal {
+  box-sizing: border-box;
+  max-width: 64rem;
+  margin: 0 auto;
+  padding-right: var(--spacer-4);
+  padding-left: var(--spacer-4);
+}
+.site-footer__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--spacer-7) 4rem;
+  padding-top: var(--spacer-8);
+  padding-bottom: var(--spacer-7);
+}
+.site-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacer-2);
+  font-size: var(--font-size-5);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  border-radius: var(--radius-small);
+}
+.site-footer__brand:hover {
+  text-decoration: none;
+}
+.site-footer__about p {
+  max-width: 22rem;
+  margin: var(--spacer-3) 0 0;
+}
+.site-footer__nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacer-6);
+}
+.site-footer__nav ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.site-footer__nav a {
+  display: inline-block;
+  padding: var(--spacer-1) 0;
+  color: var(--color-text);
+  border-radius: var(--radius-small);
+}
+.site-footer__nav a:hover {
+  color: var(--color-accent);
+}
+.site-footer__title {
+  margin: 0 0 var(--spacer-2);
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+.site-footer__legal {
+  padding-top: var(--spacer-4);
+  padding-bottom: var(--spacer-5);
+  font-size: var(--font-size-2);
+  border-top: 1px solid var(--color-line);
+}
+@media (max-width: 48em) {
+  .site-footer__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 26em) {
+  .site-footer__nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

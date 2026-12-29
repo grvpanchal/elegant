@@ -1,0 +1,4 @@
+/* The tick is green everywhere, because done is. */
+app-progress-check input {
+  accent-color: var(--color-pass);
+}

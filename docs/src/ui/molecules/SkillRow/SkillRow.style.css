@@ -1,0 +1,143 @@
+.skill-alert__copy:focus-visible,
+.skill-alert__download:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* The Agent Skill row on term pages and lessons: the install command, copy, and
+   the SKILL.md download. One line at every width. */
+.skill-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--spacer-2);
+  margin: var(--spacer-6) 0 var(--spacer-7);
+  /* Filled from the h1 by the component, and shown only while the row is docked. */
+}
+.skill-alert__title {
+  display: none;
+}
+.skill-alert__command {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0; /* let the code shrink instead of overflowing */
+  height: 2.5rem;
+  padding-left: var(--spacer-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-brand);
+  border-radius: var(--radius-control);
+}
+.skill-alert__command code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none; /* the row is too slim for a scrollbar */
+  white-space: nowrap;
+  font-family: var(--font-family-command);
+  font-size: 0.8125rem;
+  color: var(--color-ink);
+  background: none;
+  border: none;
+  padding: 0;
+}
+.skill-alert__copy,
+.skill-alert__download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background var(--animate-duration) ease;
+}
+.skill-alert__copy svg,
+.skill-alert__download svg {
+  width: 18px;
+  height: 18px;
+}
+.skill-alert__copy {
+  height: 100%;
+  padding: 0;
+  color: var(--color-accent);
+  background: none;
+  border: 0;
+}
+.skill-alert__copy:hover {
+  background: var(--color-tint);
+}
+/* A tick as well as a colour says that the command was copied. */
+.skill-alert__copy.copied {
+  color: var(--color-pass-ink); /* --color-pass is 4.46:1 on its tint */
+  background: var(--color-pass-tint);
+}
+.skill-alert__copied-icon,
+.skill-alert__copy.copied .skill-alert__copy-icon {
+  display: none;
+}
+.skill-alert__copy.copied .skill-alert__copied-icon {
+  display: block;
+}
+.skill-alert__download {
+  height: 2.5rem;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+.skill-alert__download:hover {
+  color: var(--color-on-accent);
+  background: var(--color-accent-hover);
+}
+
+/* Term pages, desktop: once the h1 has scrolled away, the component adds .is-docked
+   and the row sits under the site header with the title on its left. Sticky, not
+   fixed, so the row keeps its place in the page and the text does not jump. Same
+   cutoff as the header's own menu. */
+
+@media screen and (min-width: 48.0625em) {
+  .skill-alert--sticky.is-docked {
+    position: sticky; /* the component sets top to the header's height */
+    z-index: 90; /* over the code panels, under the header's menu */
+    /* As wide as the header: undo the side padding of .main-content. */
+    margin-right: -4rem;
+    margin-left: -4rem;
+    padding: var(--spacer-2) var(--spacer-4);
+    /* Take the padding and the border back out, so the text below stays put. */
+    margin-top: -0.5rem;
+    margin-bottom: calc(var(--spacer-6) - 1px);
+    background: var(--color-page);
+    border-bottom: 1px solid var(--color-line);
+    box-shadow: var(--shadow-docked);
+    /* .main-content still has the smaller padding at exactly 64em. */
+  }
+}
+
+@media screen and (min-width: 48.0625em) and (min-width: 64.0625em) {
+  .skill-alert--sticky.is-docked {
+    margin-right: -6rem;
+    margin-left: -6rem;
+  }
+}
+
+@media screen and (min-width: 48.0625em) {
+  .skill-alert--sticky.is-docked .skill-alert__title {
+    display: block;
+    flex: 0 1 auto;
+    max-width: 40%;
+    margin-right: var(--spacer-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-5);
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--color-ink);
+  }
+}
+
+@media screen and (min-width: 48.0625em) {
+  /* A link to a section, or a tab to something above, stops clear of both rows. */
+  html:has(.skill-alert--sticky) {
+    scroll-padding-top: 8rem;
+  }
+}

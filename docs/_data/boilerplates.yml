@@ -1,0 +1,11 @@
+# The templates the home page's picker offers, in its order. The first is the one
+# it opens on. A name is its three parts, ui-server-state, and each part has a
+# 64x64 icon in assets/img/brands/{ui,server,state}/.
+- chota-react-saga
+- chota-angular-ngrx
+- chota-react-redux
+- chota-react-rtk
+- chota-react-zustand
+- chota-vue-pinia
+- chota-wc-saga
+- stencil-wc-saga

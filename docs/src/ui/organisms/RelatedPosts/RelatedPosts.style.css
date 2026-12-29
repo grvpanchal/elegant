@@ -1,0 +1,45 @@
+/* Up to three more posts to read next. */
+.blog-related {
+  padding: var(--spacer-4) var(--spacer-5);
+  margin: var(--spacer-7) 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.blog-related__title {
+  margin: 0 0 var(--spacer-1);
+  font-size: var(--font-size-5);
+}
+.blog-related__lede,
+.blog-related__community {
+  color: var(--color-text);
+  font-size: var(--font-size-3);
+}
+.blog-related__list {
+  margin: var(--spacer-2) 0;
+  padding-left: 1.1rem;
+}
+.blog-related__meta {
+  color: var(--color-text);
+  font-size: 0.82rem;
+}
+
+.blog-related__list {
+  list-style: none;
+  padding: 0;
+}
+
+.blog-related__card {
+  padding: var(--spacer-2) 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.blog-related__link {
+  font-weight: 600;
+}
+
+.blog-related__summary {
+  margin: 0.2rem 0 0;
+  font-size: 0.88rem;
+  color: var(--color-text);
+}

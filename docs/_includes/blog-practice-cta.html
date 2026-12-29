@@ -6,7 +6,7 @@ to its real title from docs/_data/questions.yml, so a renamed or deleted
 question cannot leave a dead label here.
 {%- endcomment -%}
 {%- if page.related_practice and page.related_practice != empty -%}
-<aside class="blog-cta" data-blog-practice-cta>
+<aside class="blog-cta">
   <h2 class="blog-cta__title">Now practise it</h2>
   <p class="blog-cta__lede">Reading is half the loop. These questions grade you on what this post covered.</p>
   <ul class="blog-cta__list">
@@ -22,6 +22,6 @@ question cannot leave a dead label here.
     </li>
     {%- endfor -%}
   </ul>
-  <p><a class="course-button" href="{{ '/practice/' | relative_url }}">Browse the full question bank</a></p>
+  <p><a class="button button--primary" href="{{ '/practice/' | relative_url }}">Browse the full question bank</a></p>
 </aside>
 {%- endif -%}

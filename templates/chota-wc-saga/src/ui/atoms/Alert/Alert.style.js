@@ -6,8 +6,8 @@ export default css`
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  padding: 0.5rem 1rem;
-  margin-bottom: 2rem;
+  padding: var(--spacer-1) var(--spacer-2);
+  margin-bottom: var(--spacer-4);
 }
 
 .alert .message * { 
@@ -16,6 +16,6 @@ export default css`
 }
 
 .alert .message img {
-  margin-right: 1rem;
+  margin-right: var(--spacer-2);
 }
 `;

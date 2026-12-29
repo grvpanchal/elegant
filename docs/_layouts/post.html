@@ -1,49 +1,25 @@
-<!DOCTYPE html>
-<html lang="{{ site.lang | default: "en-US" }}">
-  <head>
-    <meta charset="UTF-8">
-{% seo %}
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#157878">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
-    {% include head-custom.html %}
-  </head>
-  <body>
-    <a id="skip-to-content" href="#content">Skip to the content.</a>
-    <header class="page-header-fixed">
-      {% include site-nav.html class="" %}
-    </header>
-    <main id="content" class="main-content" role="main">
-      <article class="blog-post">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="{{ '/blog/' | relative_url }}">Blog</a> / <span aria-current="page">{{ page.title }}</span>
-        </nav>
+---
+layout: default
+---
+<article class="blog-post">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ '/blog/' | relative_url }}">Blog</a> / <span aria-current="page">{{ page.title }}</span>
+  </nav>
 
-        <h1 class="blog-post__title">{{ page.title }}</h1>
+  <h1 class="blog-post__title">{{ page.title }}</h1>
 
-        {% include blog-byline.html %}
+  {% include blog-byline.html %}
 
-        {%- if page.cover -%}
-        <img class="blog-post__cover" src="{{ page.cover | relative_url }}" alt="{{ page.cover_alt | default: page.title | escape }}">
-        {%- endif -%}
+  {%- if page.cover -%}
+  <img class="blog-post__cover" src="{{ page.cover | relative_url }}" alt="{{ page.cover_alt | default: page.title | escape }}">
+  {%- endif -%}
 
-        {% include blog-toc.html %}
+  {% include blog-toc.html of="post-body" %}
 
-        <div class="blog-post__body" data-blog-body>
-          {{ content }}
-        </div>
+  <div class="blog-post__body" id="post-body">
+    {{ content }}
+  </div>
 
-        {% include blog-practice-cta.html %}
-        {% include blog-related.html %}
-      </article>
-
-    </main>
-    {% include site-footer.html %}
-    <script type="text/javascript" src="{{ '/assets/js/main.js' | relative_url }}"></script>
-    <script type="text/javascript" src="{{ '/assets/js/blog-post.js' | relative_url }}"></script>
-    {% unless page.identity_scripts == 'inline' %}{% include identity-scripts.html %}{% endunless %}
-  </body>
-</html>
+  {% include blog-practice-cta.html %}
+  {% include blog-related.html %}
+</article>

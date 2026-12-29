@@ -1,0 +1,16 @@
+.progress-tracker {
+  display: block;
+  margin: var(--spacer-4) 0 var(--spacer-6);
+}
+.progress-tracker__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}
+.progress-tracker app-progress-bar {
+  margin-top: 0.35rem;
+}
+.progress-tracker .button {
+  margin-top: var(--spacer-3);
+}

@@ -4,6 +4,15 @@ This page lists what changed on [elegantfrontend.training](https://elegantfronte
 
 The record starts on 2026-09-20, the day the practice site went live. The seven templates (`npx elegant`) and the 45 Agent Skills came before that; you will find them in the [README](https://github.com/grvpanchal/elegant#readme) and [`skills/`](https://github.com/grvpanchal/elegant/tree/master/skills).
 
+## 2026-12-29
+
+### Product
+- **See what this site is made of.** The new [component library](/storybook/) shows all 72 pieces, from a button to a whole page, arranged as [atoms, molecules, organisms and templates](/ui/atomic-design.html). Change a component's settings, watch the events it sends, read its HTML and see its accessibility checks.
+- **The theme comes first in every Storybook.** Ours, and the one in each of the eight templates, now opens with Foundation: spacing, colours, animations, radii, fonts and shadows, a page for each, with every variable, its value and a sample. The order is called SCARFS, after the first letters. A template's `src/ui/theme.css` follows it too, so a new brand is one file. [Theme](/ui/theme.html) explains how to use it.
+- **Dark mode is easier on the eyes** in the seven chota templates: the loading placeholder is no longer almost white on a dark page.
+- **The site now follows its own lessons.** Its parts are [custom elements](/ui/element.html), its state is one [store](/state/store.html), and its code is plain ES modules with an import map and no build step. Open any file from your browser's developer tools and you are reading the source.
+- **Small text is easier to read,** and more of the site works with a screen reader: quiz choices are read as one group, and the handle that resizes the code box says how tall it is.
+
 ## 2026-12-25
 
 ### Product

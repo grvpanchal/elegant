@@ -1,0 +1,2 @@
+export const READ_RECEIPTS = "READ_RECEIPTS";
+export const KEEP_RECEIPT = "KEEP_RECEIPT";

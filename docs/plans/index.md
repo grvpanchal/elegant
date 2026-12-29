@@ -12,16 +12,16 @@ A plan is an ordered list of questions and readings with a declared time
 budget: its steps add up to the hours it promises.
 </p>
 
-<ul class="plan-list">
+<ul class="card-list">
   {%- for plan in site.data.plans -%}
-  <li class="plan-card">
-    <h2 class="plan-card__title">
+  <li class="card">
+    <h2 class="card__title">
       <a href="{{ '/plans/' | append: plan.slug | append: '.html' | relative_url }}">{{ plan.title }}</a>
     </h2>
-    <p class="plan-card__summary">{{ plan.summary }}</p>
-    <p class="plan-card__meta">{{ plan.budget_minutes }} minutes · {{ plan.items | size }} steps</p>
-    {%- assign plan_slugs = plan.items | map: "ref" | join: " " -%}
-    {% include progress-tracker.html slugs=plan_slugs %}
+    <p class="card__summary">{{ plan.summary }}</p>
+    <p class="card__meta">{{ plan.budget_minutes }} minutes · {{ plan.items | size }} steps</p>
+    {%- assign plan_keys = plan.items | map: "ref" | join: " " -%}
+    {% include progress-tracker.html keys=plan_keys %}
   </li>
   {%- endfor -%}
 </ul>

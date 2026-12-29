@@ -1,0 +1,147 @@
+/* The multiple-choice quiz on term pages and in the practice bank. */
+.quiz-mcq {
+  display: block;
+  margin: var(--spacer-6) 0 var(--spacer-7);
+  padding: var(--spacer-5) var(--spacer-6);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--color-brand);
+  border-radius: var(--radius-card);
+}
+.quiz-mcq__question {
+  margin: 0 0 var(--spacer-4);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.quiz-mcq__options {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--spacer-4);
+  display: grid;
+  gap: var(--spacer-2);
+}
+.quiz-mcq__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  line-height: 1.6;
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition:
+    border-color var(--animate-fast),
+    background-color var(--animate-fast);
+}
+.quiz-mcq__option:hover {
+  border-color: var(--color-brand);
+}
+/* Centred on the first line of the option, whatever the text size. */
+.quiz-mcq__option input[type="radio"] {
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
+  margin: 0.3em 0 0;
+  font-size: inherit;
+  accent-color: var(--color-accent);
+}
+.quiz-mcq__option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-tint);
+}
+/* The ring goes round the whole choice, not only the radio inside it. */
+.quiz-mcq__option:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.quiz-mcq__option:has(input:focus-visible) input {
+  outline: none;
+}
+.quiz-mcq__letter {
+  font-weight: 700;
+  min-width: 1.25rem;
+  color: var(--color-accent);
+}
+.quiz-mcq__text {
+  flex: 1;
+  /* A long prop name or URL in an option wraps instead of widening the page. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quiz-mcq__actions {
+  display: flex;
+  gap: var(--spacer-2);
+}
+.quiz-mcq__result {
+  margin-top: var(--spacer-4);
+  padding: 0.85rem var(--spacer-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+.quiz-mcq__result p:last-child {
+  margin-bottom: 0;
+}
+.quiz-mcq__verdict {
+  font-weight: 700;
+  margin: 0 0 var(--spacer-2);
+  color: var(--color-ink);
+}
+/* The reminder to pick an answer is alone in the box. */
+.quiz-mcq:not([data-answered]) .quiz-mcq__verdict {
+  margin-bottom: 0;
+}
+.quiz-mcq--correct {
+  border-left-color: var(--color-pass);
+}
+.quiz-mcq--correct .quiz-mcq__verdict {
+  color: var(--color-pass);
+}
+.quiz-mcq--incorrect {
+  border-left-color: var(--color-fail);
+}
+.quiz-mcq--incorrect .quiz-mcq__verdict {
+  color: var(--color-fail);
+}
+.quiz-mcq[data-answered="true"] input[type="radio"] {
+  pointer-events: none;
+}
+.quiz-mcq[data-answered="true"] .quiz-mcq__option {
+  cursor: default;
+}
+.quiz-mcq[data-answered="true"] .quiz-mcq__option:not([data-state]):hover {
+  border-color: var(--color-line);
+}
+/* Orange beside the red of a wrong answer reads as a second mistake. */
+.quiz-mcq[data-answered="true"] .quiz-mcq__option:not([data-state]) .quiz-mcq__letter {
+  color: var(--color-text);
+}
+/* Last, so an answered choice wins over the checked and hover colours. */
+.quiz-mcq--correct .quiz-mcq__option[data-state="selected"],
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="answer"] {
+  border-color: var(--color-pass);
+  background: var(--color-pass-tint);
+}
+.quiz-mcq--correct .quiz-mcq__option[data-state="selected"] input[type="radio"],
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="answer"] input[type="radio"] {
+  accent-color: var(--color-pass);
+}
+.quiz-mcq--correct .quiz-mcq__option[data-state="selected"] .quiz-mcq__letter,
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="answer"] .quiz-mcq__letter {
+  color: var(--color-pass-ink);
+}
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="selected"] {
+  border-color: var(--color-fail);
+  background: var(--color-fail-tint);
+}
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="selected"] input[type="radio"] {
+  accent-color: var(--color-fail);
+}
+.quiz-mcq--incorrect .quiz-mcq__option[data-state="selected"] .quiz-mcq__letter {
+  color: var(--color-fail);
+}
+
+.quiz-mcq[data-answered="true"] [type="submit"] {
+  display: none;
+}

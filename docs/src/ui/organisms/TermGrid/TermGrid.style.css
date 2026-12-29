@@ -1,0 +1,76 @@
+/* The front page of a layer: what it is, and every term in it as a logo tile. */
+.topic-banner {
+  display: flex;
+  gap: var(--spacer-5);
+  justify-content: space-between;
+}
+/* The grid keeps its columns and the description wraps beside it. */
+.topic-banner__terms {
+  flex: 0 0 32rem;
+}
+.topic-banner h1 {
+  padding-top: var(--spacer-9);
+  margin-bottom: 0;
+  font-size: 2.4rem;
+}
+.topic-banner p {
+  margin-top: 0;
+}
+.topic-banner h2 {
+  padding-left: var(--spacer-2);
+  margin-bottom: var(--spacer-2);
+  font-size: 0.83em;
+}
+.term-grid {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+}
+.term-grid__item {
+  flex: 20%;
+  text-align: center;
+}
+.term-grid__item:hover {
+  text-decoration: none;
+}
+.term-grid__item app-logo-tile {
+  margin: auto;
+}
+.term-grid__item h3 {
+  margin: var(--spacer-2) 0 var(--spacer-4);
+  font-size: 14px;
+  font-weight: bold;
+}
+@media screen and (max-width: 768px) {
+  .topic-banner__terms {
+    flex-basis: 20rem;
+  }
+  .term-grid {
+    max-width: 20rem;
+  }
+  .term-grid__item {
+    flex: 33.3%;
+  }
+}
+@media (max-width: 600px) {
+  .topic-banner {
+    flex-wrap: wrap;
+    justify-content: initial;
+  }
+  .topic-banner__terms {
+    flex-basis: 100%;
+  }
+  .topic-banner p {
+    margin-bottom: var(--spacer-7);
+  }
+}
+@media screen and (max-width: 400px) {
+  .term-grid {
+    max-width: 14rem;
+  }
+  .term-grid__item {
+    flex: 50%;
+  }
+}

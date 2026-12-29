@@ -1,0 +1,13 @@
+/* The index of Agent Skills. */
+.skill-index__jump {
+  font-weight: 600;
+}
+
+.skill-index__install code {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: var(--font-size-1);
+}
+.skill-index__install code span {
+  white-space: nowrap;
+}

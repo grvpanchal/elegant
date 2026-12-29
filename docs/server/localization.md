@@ -2,7 +2,7 @@
 title: Localization
 layout: doc
 slug: localization
-reviewed: 2026-12-24
+reviewed: 2026-12-29
 ---
 
 # Localization
@@ -328,7 +328,7 @@ const filtersData = filters.map((filter) => ({
 /* templates/chota-react-saga/src/ui/atoms/TodoItem/TodoItem.style.css */
 /* ... */
 .todo-item input {
-  margin-right: 1.5rem;
+  margin-right: var(--spacer-3);
   /* ... */
 }
 
@@ -340,7 +340,7 @@ const filtersData = filters.map((filter) => ({
 ```css
 /* ✅ GOOD: the same picture in English, mirrored in Arabic */
 .todo-item input {
-  margin-inline-end: 1.5rem;
+  margin-inline-end: var(--spacer-3);
 }
 
 .todo-item .icon-buttons {

@@ -14,5 +14,5 @@ ion-checkbox::part(label) {
 
 .actions {
   flex: none;
-  margin-inline-start: 8px;
+  margin-inline-start: var(--spacer-2);
 }

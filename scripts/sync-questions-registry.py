@@ -7,7 +7,7 @@ minutes). This script flattens that front matter into a
 registry the site reads at build time:
 
   * docs/practice/index.md renders the filterable bank from it
-  * docs/assets/js/practice-index.js filters and searches it client-side
+  * <app-filter-list> (docs/src/ui/organisms/FilterList) filters it in the page
   * docs/_data/plans.yml items resolve against it
 
 Generated, never hand-edited. Run after adding or editing a question:

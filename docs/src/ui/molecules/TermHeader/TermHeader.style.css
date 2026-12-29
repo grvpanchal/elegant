@@ -1,0 +1,12 @@
+/* The big logo over a term page's centred title. */
+.term-header__logo {
+  display: block;
+  width: 256px;
+  height: 256px;
+  margin: 0 auto;
+}
+.main-content:has(> .term-header__logo) h1 {
+  /* The longest one-word title, "Authentication", fits a phone in one piece. */
+  font-size: min(3.6rem, 12.6vw);
+  text-align: center;
+}

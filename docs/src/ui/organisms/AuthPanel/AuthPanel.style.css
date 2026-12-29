@@ -1,0 +1,179 @@
+.account-signedin__password summary:focus-visible,
+.auth .auth-more > summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.auth {
+  display: block;
+  max-width: 24rem;
+  margin: var(--spacer-7) auto var(--spacer-9);
+}
+.auth .auth__title {
+  margin: 0 0 var(--spacer-2);
+  font-size: 2rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.auth .auth__switch,
+.auth .auth__lede {
+  margin: 0 0 var(--spacer-7);
+  text-align: center;
+  color: var(--color-text);
+}
+.auth .auth__absent {
+  color: var(--color-text);
+}
+.auth .auth-form {
+  display: flex;
+  flex-direction: column;
+}
+.auth .auth-form__label {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.auth .auth-form__forgot {
+  margin: -0.25rem 0 var(--spacer-6);
+  font-size: var(--font-size-4);
+}
+.auth .auth-form__input {
+  width: 100%;
+  margin: 0 0 var(--spacer-4);
+  padding: 0.65rem var(--spacer-3);
+  font: inherit;
+  font-size: 1rem; /* 16px, so iOS does not zoom into the field */
+  color: var(--color-ink);
+  background: var(--color-page);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-control);
+}
+.auth .auth-form__input:focus {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: var(--shadow-focus);
+}
+.auth .auth-form__hint {
+  margin: -0.6rem 0 var(--spacer-4);
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}
+.auth [data-resend] {
+  margin-top: var(--spacer-4);
+}
+.auth .auth-form__back {
+  margin: var(--spacer-5) 0 0;
+  font-size: var(--font-size-4);
+  text-align: center;
+}
+.auth .auth-sent {
+  text-align: center;
+}
+.auth .auth-sent p {
+  margin: 0 0 var(--spacer-5);
+}
+.auth .account-signedin__sync {
+  font-size: var(--font-size-4);
+}
+/* A disclosure has to look like one: a caret that turns when it opens. */
+.auth summary {
+  list-style: none;
+  cursor: pointer;
+}
+.auth summary::-webkit-details-marker {
+  display: none;
+}
+.auth summary::after {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0 0.2rem var(--spacer-2);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  transition: transform var(--animate-fast);
+}
+.auth details[open] > summary::after {
+  margin-bottom: -0.05rem;
+  transform: rotate(-135deg);
+}
+.auth .account-signedin__actions {
+  display: grid;
+  gap: 0.6rem;
+}
+.auth .auth-more {
+  margin: var(--spacer-8) 0 0;
+  padding-top: var(--spacer-5);
+  font-size: var(--font-size-4);
+  color: var(--color-text);
+  border-top: 1px solid var(--color-line);
+}
+.auth .auth-more > summary {
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: center;
+}
+.auth .auth-more .account-panel {
+  padding: var(--spacer-4);
+  margin: var(--spacer-4) 0;
+}
+.auth .auth-more .account-form__field input {
+  min-width: 0;
+}
+.auth .auth-more__title {
+  margin: var(--spacer-6) 0 var(--spacer-2);
+  font-size: 0.95rem;
+  color: var(--color-ink);
+}
+
+.account-signedin__who {
+  margin: 0 0 var(--spacer-2);
+  font-size: var(--font-size-5);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.account-signedin__sync {
+  margin: 0 0 var(--spacer-3);
+}
+.account-signedin__sync[data-tone="pass"] {
+  color: var(--color-pass);
+}
+.account-signedin__sync[data-tone="warn"] {
+  color: var(--color-warn);
+}
+.account-signedin__import {
+  padding: var(--spacer-3) var(--spacer-4);
+  margin: var(--spacer-3) 0;
+  background: var(--color-tint);
+  border-radius: var(--radius-field);
+}
+.account-signedin__import p {
+  margin: 0 0 var(--spacer-2);
+}
+.account-signedin__password {
+  margin: var(--spacer-4) 0;
+}
+.account-signedin__password summary {
+  font-weight: 600;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.account-signedin__password form {
+  margin-top: var(--spacer-3);
+}
+.account-signedin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  margin: var(--spacer-4) 0 0;
+}
+.main-content .account-signedin__who {
+  margin: 0 0 var(--spacer-2);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.auth .auth-form .note {
+  margin: var(--spacer-4) 0 0;
+}

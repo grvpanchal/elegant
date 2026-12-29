@@ -3,7 +3,7 @@ import type { StorybookConfig } from '@stencil/storybook-plugin';
 import { mergeConfig } from 'vite';
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.tsx'],
+  stories: ['./foundation/*.mdx', '../src/**/*.stories.tsx'],
   addons: ['@storybook/addon-links', '@storybook/addon-docs', '@storybook/addon-a11y'],
   framework: { name: '@stencil/storybook-plugin', options: {} },
   viteFinal: (viteConfig) =>

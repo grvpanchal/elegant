@@ -1,0 +1,49 @@
+/* One layer of the architecture as a link: its logo, its name and what is in it. */
+.landing-layers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--spacer-5);
+}
+
+.landing-layer {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacer-6);
+  border: 1px solid var(--color-line-tile);
+  border-radius: var(--radius-panel);
+  background: var(--color-page);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color var(--animate-fast) ease,
+    box-shadow var(--animate-fast) ease,
+    transform var(--animate-fast) ease;
+}
+.landing-layer:hover,
+.landing-layer:focus-visible {
+  border-color: var(--color-brand);
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+.landing-layer h3 {
+  margin: 0 0 var(--spacer-2);
+  color: var(--color-ink);
+  font-size: 1.25rem;
+}
+.landing-layer p {
+  flex: 1 1 auto;
+  margin: 0 0 var(--spacer-4);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+.landing-layer__more {
+  font-size: var(--font-size-3);
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.landing-layer app-logo-tile {
+  margin-bottom: var(--spacer-4);
+}

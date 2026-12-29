@@ -1,0 +1,36 @@
+.dash-rows {
+  display: grid;
+  gap: var(--spacer-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dash-row {
+  display: grid;
+  gap: var(--spacer-2);
+  padding: 0.85rem var(--spacer-4);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+.dash-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacer-1) var(--spacer-4);
+}
+.dash-row__title {
+  font-weight: 700;
+}
+.dash-row__count {
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-row .button {
+  justify-self: start;
+  max-width: 100%;
+}

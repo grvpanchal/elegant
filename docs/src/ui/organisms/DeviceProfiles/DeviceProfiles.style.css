@@ -1,0 +1,111 @@
+.account-panel {
+  padding: var(--spacer-5);
+  margin: var(--spacer-6) 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+
+.account-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacer-3);
+}
+.account-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+  font-size: var(--font-size-1);
+  color: var(--color-text);
+}
+.account-form__field input {
+  min-width: 14rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+}
+.account-form__error {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--color-fail);
+}
+.account-form__hint {
+  flex: 1 1 100%;
+  margin: var(--spacer-1) 0 0;
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}
+
+.account-transfer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-3);
+  margin: var(--spacer-4) 0 var(--spacer-7);
+}
+.account-transfer__import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+  font-size: var(--font-size-1);
+  color: var(--color-text);
+}
+.account-transfer__status {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: var(--font-size-3);
+}
+.account-transfer__status.is-pass {
+  color: var(--color-pass);
+}
+.account-transfer__status.is-fail {
+  color: var(--color-fail);
+}
+
+.account-list {
+  padding: 0;
+  margin: 0 0 var(--spacer-7);
+  list-style: none;
+}
+.account-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-2);
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.account-list__item.is-current {
+  font-weight: 600;
+}
+.account-list__name {
+  flex: 1 1 12rem;
+}
+.account-list__use,
+.account-list__remove {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.78rem;
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.account-list__remove {
+  color: var(--color-fail);
+}
+.account-list__empty {
+  padding: 0.55rem 0;
+  color: var(--color-text);
+}
+
+.account-form__field input {
+  max-width: 100%;
+}
+.account-form__hint {
+  color: var(--color-text);
+}
+
+.account-panel .account-form__error {
+  margin-top: var(--spacer-3);
+}

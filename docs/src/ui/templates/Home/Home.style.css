@@ -1,0 +1,57 @@
+/* The home page's column is wider than a reading page's. */
+.main-content--wide {
+  max-width: 80rem;
+  padding: var(--spacer-7) var(--spacer-4);
+}
+/* The home page below the hero, in the site's own visual language: white
+   space, orange headings, navy text, and the orange-outlined icon tiles the
+   UI, Server and State pages use. The page reads in order: the harness, then
+   the practice built on its terminology. */
+.landing-section {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--spacer-9) 0 var(--spacer-4);
+}
+.landing-section__kicker {
+  margin: 0 0 var(--spacer-2);
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+  text-align: center;
+}
+.landing-section__title {
+  margin: 0 auto var(--spacer-3);
+  max-width: 40rem;
+  text-align: center;
+  color: var(--color-ink);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  line-height: 1.2;
+}
+.landing-section__lede {
+  max-width: 42rem;
+  margin: 0 auto var(--spacer-7);
+  text-align: center;
+  color: var(--color-text);
+  line-height: 1.6;
+}
+.landing-section__cta {
+  text-align: center;
+  margin-top: var(--spacer-6);
+}
+
+/* The practice half sits on a faint orange band so the page visibly turns
+   from "what the harness is" to "now you practise it". */
+.landing-band {
+  margin: var(--spacer-9) -1rem 0;
+  padding: 0 var(--spacer-4) var(--spacer-9);
+  background: var(--color-tint);
+  border-top: 1px solid var(--color-brand-line);
+  border-bottom: 1px solid var(--color-brand-line);
+}
+@media (max-width: 600px) {
+  .landing-section {
+    padding-top: 2.25rem;
+  }
+}
