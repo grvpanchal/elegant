@@ -1,5 +1,10 @@
-import FilterGroup from "./FilterGroup.component";
-export default { title: "Molecules/FilterGroup", render: FilterGroup };
+import { html } from "lit";
+import "./app-filter-group";
+
+export default {
+  title: "Molecules/FilterGroup",
+  render: (args) => html`<app-filter-group .filterItems=${args.filterItems} @onFilterClick=${args.onFilterClick}></app-filter-group>`,
+};
 
 export const Default = {
   args: {
@@ -20,6 +25,6 @@ export const Default = {
         selected: true,
       },
     ],
-    onClick: (e) => { e.preventDefault(); console.log('asdasd') },
+    onFilterClick: (e) => console.log(e.detail),
   },
 };
