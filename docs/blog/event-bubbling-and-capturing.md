@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, events, dom, delegation]
 description: 'Every DOM event travels down to the target and back up again. Knowing which phase your listener runs in is what makes event delegation, and stopping propagation, predictable instead of magic.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [event-delegation, quiz-event-propagation]
 ---

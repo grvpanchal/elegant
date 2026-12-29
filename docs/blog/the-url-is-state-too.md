@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, routing, url, ux]
 description: Filters, tabs, search queries and pagination all belong in the URL more often than in a store. If a user would want to bookmark, share, or reload into a view, that view's state should live in the address bar.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [query-string-state, design-search-experience]
 ---

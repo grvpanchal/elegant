@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, web-components, platform, shadow-dom]
 description: 'Custom elements, shadow DOM, and templates let you build framework-agnostic components the browser understands natively. They will not replace your framework, but they are the right tool for cross-framework, long-lived UI.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [theme-toggle, loading-button-atom]
 ---

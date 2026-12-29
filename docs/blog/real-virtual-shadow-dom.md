@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [dom, browser, web-components, rendering]
 description: They share three letters and nothing else. One is what the browser renders, one is a diffing trick, and one is an encapsulation boundary — confusing them is how DOM questions get failed.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [event-delegation, counter-component, theme-toggle]
 ---

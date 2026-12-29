@@ -437,33 +437,7 @@ a {
   }
 }
 
-.site-footer {
-  padding-top: 2rem;
-  margin-top: 2rem;
-  border-top: solid 1px $hr-border-color;
-
-  @include large {
-    font-size: 1rem;
-  }
-
-  @include medium {
-    font-size: 1rem;
-  }
-
-  @include small {
-    font-size: 0.9rem;
-  }
-}
-
-.site-footer-owner {
-  display: block;
-  font-weight: bold;
-}
-
-.site-footer-credits {
-  color: $blockquote-text-color;
-}
-
+@import "components/tokens";
 @import "custom";
 @import "components/begin-boilerplate";
 @import "components/practice";
@@ -471,3 +445,6 @@ a {
 @import "components/book";
 @import "components/learner";
 @import "components/quiz-mcq";
+@import "components/code-tabs";
+@import "components/skill-alert";
+@import "components/site-footer";

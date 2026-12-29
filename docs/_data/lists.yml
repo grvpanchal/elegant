@@ -4,7 +4,7 @@
 # so a list can never name a question that does not exist.
 - slug: core-fundamentals
   title: Core fundamentals
-  order: 10
+  order: 20
   why: 'The questions to do before any others: the utilities, reducers and components that every harder
     question builds on. If you only have a weekend, spend it here.'
   questions:
@@ -23,7 +23,7 @@
   - form-field-molecule
 - slug: ui-components-first
   title: UI components first
-  order: 20
+  order: 10
   why: 'Start on the UI layer: build interactive components and confront accessibility, state and rendering
     where they are most visible. The track for a front-end role that leans on the interface.'
   questions:

@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, performance, events, throttle]
 description: 'Scroll and resize can fire dozens of times a second, and doing real work in their handlers is a reliable way to jank the page. Throttle them, or move the work to the platform APIs built for exactly this.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [infinite-scroll-list, debounce-utility]
 ---

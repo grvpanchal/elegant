@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, architecture, react, components]
 description: The right home for a piece of state is the smallest scope that needs it. Lifting everything to a global store by default is how a simple app grows a state-management problem it never needed.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [counter-component, query-string-state]
 ---

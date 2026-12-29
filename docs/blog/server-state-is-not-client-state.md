@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, architecture, caching, async]
 description: The data you fetch from a server and the state your UI owns are different animals with different rules. Cramming server data into your Redux store as if you owned it is the source of most stale-data bugs.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [offline-first-list, normalize-entities, retry-with-backoff]
 ---

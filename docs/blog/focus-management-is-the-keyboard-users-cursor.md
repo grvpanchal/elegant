@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, accessibility, focus, keyboard]
 description: For a keyboard or screen-reader user, focus is the cursor. A dialog that opens without moving focus, or a menu that traps it, is as broken as a mouse that stops moving.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [accessible-combobox, tabs-molecule, form-field-molecule]
 ---

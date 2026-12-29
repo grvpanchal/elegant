@@ -7,7 +7,7 @@ author: The Elegant team
 category: architecture
 tags: [ui, accessibility, resilience, html]
 description: 'Build on a foundation that works without JavaScript, then layer richness on top. It sounds old-fashioned until a script fails to load, a network flakes, or a crawler visits — and the baseline is what saves you.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [form-field-molecule, responsive-image-set]
 ---

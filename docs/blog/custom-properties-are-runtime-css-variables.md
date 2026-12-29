@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, css, theming, custom-properties]
 description: A Sass variable is gone by the time the browser runs. A CSS custom property is live — it cascades, inherits, and can be changed at runtime, which is why theming and dark mode are built on it.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [theme-toggle, loading-button-atom]
 ---

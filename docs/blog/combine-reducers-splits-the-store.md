@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, reducers, architecture]
 description: One state tree can still have many owners. combineReducers gives each slice its own reducer while keeping a single store — the trick is that each reducer sees only its slice, and that constraint is a feature.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [combine-reducers, normalize-entities, counter-reducer]
 ---

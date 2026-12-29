@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [testing, quality, refactoring, frontend]
 description: 'A test that asserts on internal state breaks every time you refactor, even when nothing user-facing changed. A test that asserts on behaviour survives refactors and fails only when something real breaks. The distinction decides whether your suite helps or hurts.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [deep-clone, counter-reducer, accessible-combobox]
 ---

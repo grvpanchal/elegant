@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, performance, events, javascript]
 description: Both limit how often a function runs, but they answer different questions. Debounce waits for quiet; throttle enforces a steady rate. Using the wrong one makes a search box feel broken.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [debounce-utility, design-search-experience]
 ---

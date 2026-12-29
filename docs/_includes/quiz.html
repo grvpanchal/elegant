@@ -16,11 +16,13 @@ Required params:
                 contain HTML entities (`&quot;`, `&amp;`, `&lt;`, `&gt;`) and
                 natural-language semicolons without breaking the split.
   correct     — the letter of the correct option.
-  explanation — markdown/plain-text shown after submit (HTML allowed).
+  explanation — shown after submit (HTML allowed).
+
+Text in `backticks` is shown as code (quiz-text.html).
 {%- endcomment -%}
 {%- assign _opts = include.options | split: ';;' -%}
 <form class="quiz-mcq" data-correct="{{ include.correct }}" novalidate>
-  <p class="quiz-mcq__question" id="quiz-{{ include.id }}-q"><strong>{{ include.question }}</strong></p>
+  <p class="quiz-mcq__question" id="quiz-{{ include.id }}-q"><strong>{% include quiz-text.html text=include.question %}</strong></p>
   <ul class="quiz-mcq__options" role="radiogroup" aria-labelledby="quiz-{{ include.id }}-q">
     {%- for opt in _opts -%}
       {%- assign parts = opt | split: '|' -%}
@@ -30,7 +32,7 @@ Required params:
         <label class="quiz-mcq__option">
           <input type="radio" name="quiz-{{ include.id }}" value="{{ letter }}" required>
           <span class="quiz-mcq__letter">{{ letter }}</span>
-          <span class="quiz-mcq__text">{{ text }}</span>
+          <span class="quiz-mcq__text">{% include quiz-text.html text=text %}</span>
         </label>
       </li>
     {%- endfor -%}
@@ -42,6 +44,6 @@ Required params:
   <div class="quiz-mcq__result" role="status" aria-live="polite" hidden>
     <p class="quiz-mcq__verdict"></p>
     <p class="quiz-mcq__correct-line"><strong>Correct answer:</strong> {{ include.correct }}</p>
-    <div class="quiz-mcq__explanation">{{ include.explanation }}</div>
+    <div class="quiz-mcq__explanation">{% include quiz-text.html text=include.explanation %}</div>
   </div>
 </form>

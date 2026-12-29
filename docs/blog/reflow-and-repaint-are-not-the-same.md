@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, performance, rendering, layout]
 description: Changing a color repaints. Changing a size reflows. Reflow is the expensive one, and doing it inside a loop is how a smooth list turns into a janky one.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [infinite-scroll-list, skeleton-list]
 ---

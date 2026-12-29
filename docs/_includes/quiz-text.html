@@ -1,0 +1,9 @@
+{%- comment -%}
+A piece of quiz text with `code` in backticks shown as code. Everything else,
+HTML entities included, is passed through exactly as it was written.
+{%- endcomment -%}
+{%- assign _bits = include.text | split: "`" -%}
+{%- for _bit in _bits -%}
+{%- assign _odd = forloop.index0 | modulo: 2 -%}
+{%- if _odd == 1 -%}<code>{{ _bit }}</code>{%- else -%}{{ _bit }}{%- endif -%}
+{%- endfor -%}

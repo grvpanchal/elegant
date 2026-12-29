@@ -106,7 +106,7 @@
   &__reset {
     color: $learner-ink;
     background: #fff;
-    border: 1px solid #c9d3df;
+    border: 1px solid $learner-control-line;
 
     &:hover { border-color: $learner-accent; }
   }
@@ -128,6 +128,9 @@
     margin: 0 0 0.5rem;
     color: $learner-ink;
   }
+
+  // The reminder to pick an answer is alone in the box.
+  &:not([data-answered]) &__verdict { margin-bottom: 0; }
 
   &--correct {
     border-left-color: $learner-pass;

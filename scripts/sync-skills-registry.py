@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sync docs/_data/skills.yml and the skill counts from what's actually on disk.
 
-The registry drives the "Agent Skill Available" download widget
+The registry drives the Agent Skill row on term pages
 (docs/_includes/doc-skill-download.html), which derives a skill slug as
 "<domain>-<page.slug>" and only renders when that slug is listed here. Keeping
 the list generated from disk means the widget can never point at a missing

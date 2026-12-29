@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, forms, state, components]
 description: The whole controlled-versus-uncontrolled question comes down to one thing — does your component's state own the input's value, or does the DOM? Pick per field, not per app.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [form-field-molecule, query-string-state]
 ---

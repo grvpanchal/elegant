@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, ux, states, loading]
 description: 'Every data-driven component has at least four states — loading, empty, error, and loaded — and the ones that are not the happy path are where real apps feel broken. Design all four, not just the screenshot.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [toast-notifications, offline-first-list, skeleton-list]
 ---

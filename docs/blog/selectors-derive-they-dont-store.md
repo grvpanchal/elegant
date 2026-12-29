@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, selectors, memoization, performance]
 description: A selector is a function from state to a derived value. Used well, it is the seam that lets you reshape state without touching components — and memoized, it keeps derived data cheap.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [memoized-selector, selector-memoization, normalize-entities]
 ---

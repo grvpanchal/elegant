@@ -13,18 +13,22 @@ renamed question cannot leave a dead label here. Distinct from a study plan
   <h1>{{ list.title }}</h1>
   <p class="curated-list__why">{{ list.why }}</p>
   <p class="curated-list__count">{{ list.questions | size }} questions, in order.</p>
-  <ol class="curated-list__items">
+  <ol class="question-list question-list--numbered">
     {%- for slug in list.questions -%}
       {%- assign q = site.data.questions | where: "slug", slug | first -%}
-      <li>
+      <li class="question-row">
         {%- if q -%}
-        <a href="{{ '/practice/' | append: slug | append: '.html' | relative_url }}">{{ q.title }}</a>
-        <span class="curated-list__meta">{{ q.format }} · {{ q.difficulty }} · {{ q.layer }}</span>
+        <a class="question-row__link" href="{{ '/practice/' | append: slug | append: '.html' | relative_url }}">{{ q.title }}</a>
+        <span class="question-row__meta">
+          <span class="tag tag--{{ q.format }}">{{ q.format }}</span>
+          <span class="tag tag--{{ q.difficulty }}">{{ q.difficulty }}</span>
+          <span class="tag">{{ q.layer }}</span>
+        </span>
         {%- else -%}
         <span>{{ slug }}</span>
         {%- endif -%}
       </li>
     {%- endfor -%}
   </ol>
-  <p><a class="btn" href="{{ '/practice/' | relative_url }}">Browse the full bank</a></p>
+  <p class="curated-list__more"><a class="course-button" href="{{ '/practice/' | relative_url }}">Browse the full bank</a></p>
 </article>
