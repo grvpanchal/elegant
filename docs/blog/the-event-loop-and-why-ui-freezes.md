@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, javascript, performance, event-loop]
 description: 'JavaScript runs on one thread, so a function that runs too long blocks everything — clicks, scrolls, rendering, all frozen until it returns. Understanding the event loop is understanding why, and how to keep the thread free.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [debounce-utility, retry-with-backoff]
 ---

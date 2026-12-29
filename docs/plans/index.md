@@ -21,7 +21,7 @@ budget: its steps add up to the hours it promises.
     <p class="plan-card__summary">{{ plan.summary }}</p>
     <p class="plan-card__meta">{{ plan.budget_minutes }} minutes · {{ plan.items | size }} steps</p>
     {%- assign plan_slugs = plan.items | map: "ref" | join: " " -%}
-    {% include progress-tracker.html slugs=plan_slugs title=plan.title %}
+    {% include progress-tracker.html slugs=plan_slugs %}
   </li>
   {%- endfor -%}
 </ul>

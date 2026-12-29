@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, accessibility, quality, process]
 description: 'Automated checkers catch maybe half of accessibility issues, and only the mechanical half. The rest — does the keyboard flow make sense, does the screen reader tell a coherent story — needs building in, not auditing on.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [harness-a11y-gate, accessible-combobox, form-field-molecule]
 ---

@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, css, specificity, cascade]
 description: When two rules target the same element, the more specific selector wins — regardless of which came last. Understanding the tiebreak is the difference between fixing a style and piling !important on it.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [theme-toggle, loading-button-atom]
 ---

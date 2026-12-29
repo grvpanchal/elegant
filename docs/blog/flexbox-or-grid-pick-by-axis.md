@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, css, layout, flexbox, grid]
 description: 'The endless flexbox-versus-grid debate has a boring answer — one axis, use flexbox; two axes, use grid. Everything else is a corollary of that one distinction.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [data-table-sort, responsive-image-set]
 ---

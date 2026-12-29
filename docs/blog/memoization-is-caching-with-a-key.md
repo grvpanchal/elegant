@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, performance, memoization, react]
 description: 'Memoization caches a result against its inputs and returns the cache when the inputs repeat. Simple — except the whole thing depends on comparing inputs correctly, which is where most memoization quietly does nothing.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [memoized-selector, selector-memoization, debounce-utility]
 ---

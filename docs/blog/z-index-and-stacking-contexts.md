@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, css, z-index, layout]
 description: 'When your modal with z-index 9999 still hides behind the header, the problem is not a bigger number — it is that z-index only competes within a stacking context, and something created a new one you did not notice.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [tabs-molecule, accessible-combobox]
 ---

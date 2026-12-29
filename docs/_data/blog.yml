@@ -14,7 +14,7 @@
   description: Automated checkers catch maybe half of accessibility issues, and only
     the mechanical half. The rest — does the keyboard flow make sense, does the screen
     reader tell a coherent story — needs building in, not auditing on.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - harness-a11y-gate
@@ -33,7 +33,7 @@
   description: Most form accessibility is not exotic ARIA — it is labels tied to inputs,
     related fields grouped, and errors wired so a screen reader announces them. Get
     those three right and the form works for everyone.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - form-field-molecule
@@ -51,7 +51,7 @@
   description: The most common Redux mistake is treating actions like setters — SET_USER,
     SET_LOADING, SET_ERROR. An action should describe something that happened, not
     command the store how to change.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - action-creators
@@ -241,7 +241,7 @@
   description: The right home for a piece of state is the smallest scope that needs
     it. Lifting everything to a global store by default is how a simple app grows
     a state-management problem it never needed.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - counter-component
@@ -259,7 +259,7 @@
   description: One state tree can still have many owners. combineReducers gives each
     slice its own reducer while keeping a single store — the trick is that each reducer
     sees only its slice, and that constraint is a feature.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - combine-reducers
@@ -296,7 +296,7 @@
   description: A media query asks "how wide is the viewport?" A container query asks
     "how wide is my parent?" — and that is the question a reusable component actually
     needs answered before it can lay itself out.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - responsive-image-set
@@ -314,7 +314,7 @@
   description: The whole controlled-versus-uncontrolled question comes down to one
     thing — does your component's state own the input's value, or does the DOM? Pick
     per field, not per app.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - form-field-molecule
@@ -368,7 +368,7 @@
   description: When two rules target the same element, the more specific selector
     wins — regardless of which came last. Understanding the tiebreak is the difference
     between fixing a style and piling !important on it.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - theme-toggle
@@ -386,7 +386,7 @@
   description: A Sass variable is gone by the time the browser runs. A CSS custom
     property is live — it cascades, inherits, and can be changed at runtime, which
     is why theming and dark mode are built on it.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - theme-toggle
@@ -404,7 +404,7 @@
   description: Both limit how often a function runs, but they answer different questions.
     Debounce waits for quiet; throttle enforces a steady rate. Using the wrong one
     makes a search box feel broken.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - debounce-utility
@@ -460,7 +460,7 @@
   description: Without an error boundary, one component throwing during render takes
     the whole app down to a blank screen. A boundary catches the crash, shows a fallback
     for that subtree, and keeps the rest of the app alive.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - toast-notifications
@@ -496,7 +496,7 @@
   description: Every DOM event travels down to the target and back up again. Knowing
     which phase your listener runs in is what makes event delegation, and stopping
     propagation, predictable instead of magic.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - event-delegation
@@ -551,7 +551,7 @@
   - grid
   description: The endless flexbox-versus-grid debate has a boring answer — one axis,
     use flexbox; two axes, use grid. Everything else is a corollary of that one distinction.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - data-table-sort
@@ -569,7 +569,7 @@
   description: For a keyboard or screen-reader user, focus is the cursor. A dialog
     that opens without moving focus, or a menu that traps it, is as broken as a mouse
     that stops moving.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - accessible-combobox
@@ -680,7 +680,7 @@
   description: Immutable updates are not about purity for its own sake. They let the
     framework decide 'did this change?' with a reference check instead of a deep scan
     — which is what keeps re-renders bounded.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - counter-reducer
@@ -716,7 +716,7 @@
   description: A list key tells the framework which item is which across renders.
     Use a stable id and reordering and editing just work; use the array index and
     you get lost input, wrong animations, and state attached to the wrong row.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - data-table-sort
@@ -734,7 +734,7 @@
   description: Memoization caches a result against its inputs and returns the cache
     when the inputs repeat. Simple — except the whole thing depends on comparing inputs
     correctly, which is where most memoization quietly does nothing.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - memoized-selector
@@ -770,7 +770,7 @@
   description: Middleware sits between dispatch and the reducer, and each one can
     inspect, delay, transform, or swallow an action. Understanding it as an ordered
     pipeline is what makes async and logging predictable.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - apply-middleware
@@ -826,7 +826,7 @@
   description: Every data-driven component has at least four states — loading, empty,
     error, and loaded — and the ones that are not the happy path are where real apps
     feel broken. Design all four, not just the screenshot.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - toast-notifications
@@ -845,7 +845,7 @@
   description: An optimistic update applies the change to the UI before the server
     confirms it, then rolls back if the server disagrees. It makes an app feel instant
     — and it is only safe if you plan the rollback.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - offline-first-list
@@ -881,7 +881,7 @@
   description: A portal renders a component's output somewhere else in the DOM while
     keeping it in the component tree. It is how modals and dropdowns escape the overflow
     and stacking traps of their parents without losing their props and state.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - accessible-combobox
@@ -936,7 +936,7 @@
   description: Build on a foundation that works without JavaScript, then layer richness
     on top. It sounds old-fashioned until a script fails to load, a network flakes,
     or a crawler visits — and the baseline is what saves you.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - form-field-molecule
@@ -1010,7 +1010,7 @@
   description: A reducer that reads the clock, mutates its input, or fires a request
     is not a reducer — it is a bug. The purity rule is what makes state predictable,
     testable, and time-travellable.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - counter-reducer
@@ -1047,7 +1047,7 @@
   description: They share three letters and nothing else. One is what the browser
     renders, one is a diffing trick, and one is an encapsulation boundary — confusing
     them is how DOM questions get failed.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - event-delegation
@@ -1065,7 +1065,7 @@
   - layout
   description: Changing a color repaints. Changing a size reflows. Reflow is the expensive
     one, and doing it inside a loop is how a smooth list turns into a janky one.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - infinite-scroll-list
@@ -1120,7 +1120,7 @@
   description: A selector is a function from state to a derived value. Used well,
     it is the seam that lets you reshape state without touching components — and memoized,
     it keeps derived data cheap.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - memoized-selector
@@ -1139,7 +1139,7 @@
   description: Before you reach for a single ARIA attribute, use the element that
     already means what you want. A button is a button; a div pretending to be one
     is a bug waiting to happen.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - form-field-molecule
@@ -1176,7 +1176,7 @@
   description: The data you fetch from a server and the state your UI owns are different
     animals with different rules. Cramming server data into your Redux store as if
     you owned it is the source of most stale-data bugs.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - offline-first-list
@@ -1231,7 +1231,7 @@
   description: A spinner says "wait, something is happening somewhere." A skeleton
     says "here is the shape of what is coming, in this exact spot." The second feels
     faster and shifts less, and the reasons are worth knowing.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - skeleton-list
@@ -1286,7 +1286,7 @@
   description: A pile of booleans can represent nonsense — loading and error true
     at once. A state machine names the legal states and the transitions between them,
     so the impossible combinations simply cannot occur.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - tabs-molecule
@@ -1325,7 +1325,7 @@
     even when nothing user-facing changed. A test that asserts on behaviour survives
     refactors and fails only when something real breaks. The distinction decides whether
     your suite helps or hurts.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - deep-clone
@@ -1344,7 +1344,7 @@
   description: Screen readers do not read your DOM. They read a parallel structure
     the browser builds from it — the accessibility tree — and knowing that explains
     why a styled div announces nothing.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - accessible-combobox
@@ -1399,7 +1399,7 @@
   description: Every element is a box of content, padding, border, and margin. The
     one setting that changes how width is measured — box-sizing — is why your 50%
     columns overflow, and why every reset sets it to border-box.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - responsive-image-set
@@ -1489,7 +1489,7 @@
   description: JavaScript runs on one thread, so a function that runs too long blocks
     everything — clicks, scrolls, rendering, all frozen until it returns. Understanding
     the event loop is understanding why, and how to keep the thread free.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - debounce-utility
@@ -1546,7 +1546,7 @@
     it worked, it failed — and a single isLoading boolean cannot represent them. Model
     the triple as a state machine and your spinners, errors, and race conditions all
     fall into place.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 6
   related_practice:
   - action-creators
@@ -1601,7 +1601,7 @@
   description: A single source of truth is not a slogan — it is a constraint. The
     moment the same fact lives in two places, you own the job of keeping them in sync,
     and you will lose.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - simple-store
@@ -1696,7 +1696,7 @@
   description: Filters, tabs, search queries and pagination all belong in the URL
     more often than in a store. If a user would want to bookmark, share, or reload
     into a view, that view's state should live in the address bar.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - query-string-state
@@ -1714,7 +1714,7 @@
   description: Scroll and resize can fire dozens of times a second, and doing real
     work in their handlers is a reliable way to jank the page. Throttle them, or move
     the work to the platform APIs built for exactly this.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - infinite-scroll-list
@@ -1732,7 +1732,7 @@
   description: A thunk is a function you dispatch; a saga is a long-running process
     that watches for actions. Pick by how complex your async is — most apps need thunks,
     some genuinely need sagas.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - apply-middleware
@@ -1752,7 +1752,7 @@
   description: One architecture that survives a framework swap because it separates
     the three concerns every frontend has — rendering the UI, talking to the server,
     and holding state — instead of tangling them.
-  cover: /assets/img/fe-segregation-all.png
+  cover: /assets/img/diagrams/fe-segregation-all.png
   reading_minutes: 6
   related_practice:
   - presentational-vs-container
@@ -1771,7 +1771,7 @@
   description: Custom elements, shadow DOM, and templates let you build framework-agnostic
     components the browser understands natively. They will not replace your framework,
     but they are the right tool for cross-framework, long-lived UI.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - theme-toggle
@@ -1828,7 +1828,7 @@
   description: Redux is a tool for a specific problem — a lot of client state, changed
     from many places, that many parts of the app must read. If that is not your problem,
     Redux is overhead you will resent.
-  cover: /assets/img/state-system-diagram.png
+  cover: /assets/img/diagrams/state-system-diagram.png
   reading_minutes: 5
   related_practice:
   - simple-store
@@ -1865,7 +1865,7 @@
   description: When your modal with z-index 9999 still hides behind the header, the
     problem is not a bigger number — it is that z-index only competes within a stacking
     context, and something created a new one you did not notice.
-  cover: /assets/img/ui-system-diagram.png
+  cover: /assets/img/diagrams/ui-system-diagram.png
   reading_minutes: 5
   related_practice:
   - tabs-molecule

@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, accessibility, aria, semantics]
 description: Screen readers do not read your DOM. They read a parallel structure the browser builds from it — the accessibility tree — and knowing that explains why a styled div announces nothing.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [accessible-combobox, form-field-molecule]
 ---

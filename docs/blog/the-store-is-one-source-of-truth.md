@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, store, architecture]
 description: A single source of truth is not a slogan — it is a constraint. The moment the same fact lives in two places, you own the job of keeping them in sync, and you will lose.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [simple-store, combine-reducers, counter-reducer]
 ---

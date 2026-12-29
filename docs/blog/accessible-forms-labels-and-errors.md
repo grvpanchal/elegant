@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, accessibility, forms, aria]
 description: 'Most form accessibility is not exotic ARIA — it is labels tied to inputs, related fields grouped, and errors wired so a screen reader announces them. Get those three right and the form works for everyone.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [form-field-molecule, accessible-combobox]
 ---

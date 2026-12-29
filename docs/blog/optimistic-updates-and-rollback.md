@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, ux, async, patterns]
 description: An optimistic update applies the change to the UI before the server confirms it, then rolls back if the server disagrees. It makes an app feel instant — and it is only safe if you plan the rollback.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [offline-first-list, retry-with-backoff]
 ---

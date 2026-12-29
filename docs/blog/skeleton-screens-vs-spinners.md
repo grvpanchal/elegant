@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, ux, performance, loading]
 description: 'A spinner says "wait, something is happening somewhere." A skeleton says "here is the shape of what is coming, in this exact spot." The second feels faster and shifts less, and the reasons are worth knowing.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [skeleton-list, infinite-scroll-list]
 ---

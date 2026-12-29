@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, actions, architecture]
 description: The most common Redux mistake is treating actions like setters — SET_USER, SET_LOADING, SET_ERROR. An action should describe something that happened, not command the store how to change.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [action-creators, counter-reducer, combine-reducers]
 ---

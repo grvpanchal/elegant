@@ -5,22 +5,6 @@
 // darker step of the site orange, because white on #fe854c is 2.4:1 and these
 // are the buttons people press most (white on $learner-accent is 5.3:1).
 
-$learner-orange: $section-headings-color;     // #fe854c, headings and tiles
-$learner-accent: #b9460f;                     // filled buttons, small orange text
-$learner-accent-hover: #9a3d0f;
-$learner-ink: #202028;
-$learner-text: $body-text-color;              // #606c71 — muted text that still passes AA
-$learner-line: #e3e8ef;
-$learner-surface: #f8fafc;
-$learner-tint: #fff7f2;
-$learner-pass: #1a7f5a;
-$learner-pass-tint: #e8f6ef;
-$learner-warn: #7c4a03;
-$learner-warn-tint: #fef3c7;
-$learner-fail: #b4341f;
-$learner-focus: #1e6bb8;
-$learner-radius: 10px;
-
 %learner-focus {
   &:focus-visible {
     outline: 3px solid $learner-focus;
@@ -31,6 +15,8 @@ $learner-radius: 10px;
 // ---------------------------------------------------------------- buttons
 .course-button,
 .tier__cta,
+.playground__run,
+.certificate-form__print,
 .account-form button[type="submit"],
 .account-form .account-form__submit {
   @extend %learner-focus;
@@ -66,7 +52,11 @@ $learner-radius: 10px;
   font-size: 0.85rem;
 }
 
-.account-secondary {
+.account-secondary,
+.playground__reset,
+.practice-filters__clear,
+.progress-tracker__reset,
+.certificate-form__export {
   @extend %learner-focus;
   display: inline-block;
   padding: 0.45rem 0.9rem;
@@ -76,7 +66,7 @@ $learner-radius: 10px;
   color: $learner-ink;
   text-decoration: none;
   background: #fff;
-  border: 1px solid #c9d3df;
+  border: 1px solid $learner-control-line;
   border-radius: 8px;
   cursor: pointer;
 
@@ -209,7 +199,7 @@ $learner-radius: 10px;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: $learner-text;
-    border: 1px solid #c9d3df;
+    border: 1px solid $learner-control-line;
     border-radius: 8px;
 
     &:empty { display: none; }
@@ -224,7 +214,7 @@ $learner-radius: 10px;
   &__menu &__signout {
     @extend %learner-focus;
     color: $learner-ink;
-    border-color: #c9d3df;
+    border-color: $learner-control-line;
     opacity: 1;
   }
 
@@ -312,7 +302,7 @@ $learner-radius: 10px;
     font-size: 1rem;      // 16px, so iOS does not zoom into the field
     color: $learner-ink;
     background: #fff;
-    border: 1px solid #c9d3df;
+    border: 1px solid $learner-control-line;
     border-radius: 8px;
 
     &:focus {
@@ -368,7 +358,7 @@ $learner-radius: 10px;
     font-weight: 600;
     color: $learner-ink;
     background: #fff;
-    border: 1px solid #c9d3df;
+    border: 1px solid $learner-control-line;
 
     &:hover {
       color: $learner-ink;
@@ -549,7 +539,9 @@ $learner-radius: 10px;
   }
 }
 
-.course-list {
+.course-list,
+.plan-list,
+.playbook-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
@@ -558,7 +550,19 @@ $learner-radius: 10px;
   list-style: none;
 }
 
-.course-card {
+.plan-list,
+.playbook-list { margin: 1.5rem 0; }
+
+// The curated lists: three side by side, or stacked where they would be cramped.
+.playbook-list--row {
+  grid-template-columns: minmax(0, 1fr);
+
+  @media (min-width: 56em) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.course-card,
+.plan-card,
+.playbook-card {
   display: flex;
   flex-direction: column;
   padding: 1.25rem;
@@ -573,6 +577,7 @@ $learner-radius: 10px;
     line-height: 1.3;
 
     a { color: $learner-ink; }
+    a:hover { color: $learner-accent; }
   }
 
   &__summary {
@@ -591,6 +596,7 @@ $learner-radius: 10px;
 
   .progress-tracker { margin: 0.75rem 0; }
   .course-button { align-self: flex-start; }
+  > :last-child { margin-bottom: 0; }
 }
 
 .course {
@@ -837,10 +843,8 @@ $learner-radius: 10px;
 
   h2 { margin-top: 0; }
 
-  .skill-alert { margin: 1rem 0; max-width: none; }
+  .skill-alert { margin: 1rem 0; }
 }
-
-.skill-alert--card .skill-alert__text strong { overflow-wrap: anywhere; }
 
 .practice-card {
   padding: 1rem 1.25rem;
@@ -1417,7 +1421,7 @@ $heat-4: #8a360d;
   font-size: 0.82rem;
   color: $learner-ink;
   background: #fff;
-  border: 1px solid #c9d3df;
+  border: 1px solid $learner-control-line;
   border-radius: 999px;
 
   &:hover { text-decoration: none; border-color: $learner-accent; }
@@ -1496,7 +1500,7 @@ $heat-4: #8a360d;
   padding: 1.25rem;
   background: #fff;
   border: 1px solid $learner-line;
-  border-top: 4px solid #c9d3df;
+  border-top: 4px solid $learner-control-line;
   border-radius: $learner-radius;
 
   &--paid { border-top-color: $learner-orange; }
@@ -1559,7 +1563,7 @@ $heat-4: #8a360d;
       }
 
       &.is-planned { color: $learner-text; }
-      &.is-planned::before { border-color: #c9d3df; }
+      &.is-planned::before { border-color: $learner-control-line; }
     }
   }
 
@@ -1570,7 +1574,7 @@ $heat-4: #8a360d;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: $learner-text;
-    border: 1px solid #c9d3df;
+    border: 1px solid $learner-control-line;
     border-radius: 8px;
   }
 
@@ -1579,7 +1583,7 @@ $heat-4: #8a360d;
   &__cta--free {
     color: $learner-ink;
     background: #fff;
-    border-color: #c9d3df;
+    border-color: $learner-control-line;
 
     &:hover { color: $learner-ink; background: $learner-surface; border-color: $learner-accent; }
   }
@@ -1675,7 +1679,9 @@ $heat-4: #8a360d;
   .lesson__title { margin: 0 0 0.5rem; line-height: 1.2; }
 
   .course-group__title { margin: 0 0 0.75rem; font-weight: 700; color: $learner-accent; }
-  .course-card__title { margin: 0 0 0.4rem; font-weight: 600; color: $learner-ink; }
+  .course-card__title,
+  .plan-card__title,
+  .playbook-card__title { margin: 0 0 0.4rem; font-weight: 600; color: $learner-ink; }
   .course-module__title { margin: 0 0 0.25rem; font-weight: 600; color: $learner-ink; }
 
   .practice-card__title { margin: 0.2rem 0 0.35rem; font-weight: 600; color: $learner-ink; }

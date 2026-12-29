@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, async, sagas]
 description: A thunk is a function you dispatch; a saga is a long-running process that watches for actions. Pick by how complex your async is — most apps need thunks, some genuinely need sagas.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [apply-middleware, retry-with-backoff, action-creators]
 ---

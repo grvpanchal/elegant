@@ -4,6 +4,16 @@ This page lists what changed on [elegantfrontend.training](https://elegantfronte
 
 The record starts on 2026-09-20, the day the practice site went live. The seven templates (`npx elegant`) and the 45 Agent Skills came before that; you will find them in the [README](https://github.com/grvpanchal/elegant#readme) and [`skills/`](https://github.com/grvpanchal/elegant/tree/master/skills).
 
+## 2026-12-25
+
+### Product
+- **A quiz no longer gives the answer away.** If you press Submit before choosing, it only asks you to choose.
+- **The Agent Skill card is now one slim row.** On a desktop it stays under the header with the page title once you scroll past the heading.
+- **The code tabs match the site.** The old blue is gone.
+- **Practice, Plans, Lists, Playbooks and Blog now look like Courses.** They use the same cards, buttons and readable text colours.
+- **Every page has a proper footer.** It links the terminology, everything under Learn, the Agent Skills and the project on GitHub.
+- **Broken pictures are gone.** Playbooks and company guides no longer open with a missing logo, and 43 blog posts show their cover again.
+
 ## 2026-12-24
 
 ### Content

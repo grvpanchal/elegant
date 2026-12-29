@@ -28,8 +28,8 @@ keep the record yourself.
       {%- endfor -%}
     </select>
   </label>
-  <button type="button" id="cert-print">Print</button>
-  <button type="button" id="cert-export">Export progress JSON</button>
+  <button type="button" class="certificate-form__print" id="cert-print">Print</button>
+  <button type="button" class="certificate-form__export" id="cert-export">Export progress JSON</button>
 </form>
 
 <section class="certificate" id="certificate" hidden>

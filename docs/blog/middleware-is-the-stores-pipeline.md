@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, middleware, async]
 description: Middleware sits between dispatch and the reducer, and each one can inspect, delay, transform, or swallow an action. Understanding it as an ordered pipeline is what makes async and logging predictable.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [apply-middleware, middleware-order]
 ---

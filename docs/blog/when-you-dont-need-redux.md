@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, architecture, react]
 description: Redux is a tool for a specific problem — a lot of client state, changed from many places, that many parts of the app must read. If that is not your problem, Redux is overhead you will resent.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [simple-store, counter-component]
 ---

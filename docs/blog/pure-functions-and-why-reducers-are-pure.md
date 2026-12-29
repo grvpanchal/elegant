@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, redux, reducers, functional]
 description: A reducer that reads the clock, mutates its input, or fires a request is not a reducer — it is a bug. The purity rule is what makes state predictable, testable, and time-travellable.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [counter-reducer, combine-reducers, memoized-selector]
 ---

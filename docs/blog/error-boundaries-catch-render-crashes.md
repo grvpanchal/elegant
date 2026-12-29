@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, react, error-handling, resilience]
 description: 'Without an error boundary, one component throwing during render takes the whole app down to a blank screen. A boundary catches the crash, shows a fallback for that subtree, and keeps the rest of the app alive.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [toast-notifications, retry-with-backoff]
 ---

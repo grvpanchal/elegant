@@ -1,0 +1,48 @@
+{%- comment -%}
+The footer of every page, after <main>. One copy, included by each layout.
+Styled in _sass/components/site-footer.scss.
+{%- endcomment -%}
+{%- assign _repo = "https://github.com/" | append: site.skills_repo -%}
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__about">
+      <a class="site-footer__brand" href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/img/light-logo.png' | relative_url }}" alt="" width="28" height="28">
+        <span>{{ site.title }}</span>
+      </a>
+      <p>Frontend architecture in three layers, UI, server and state, with templates, lessons and Agent Skills to build it.</p>
+    </div>
+    <nav class="site-footer__nav" aria-label="Footer">
+      <div class="site-footer__group">
+        <h2 class="site-footer__title">Terminology</h2>
+        <ul>
+          <li><a href="{{ '/ui/' | relative_url }}">UI</a></li>
+          <li><a href="{{ '/server/' | relative_url }}">Server</a></li>
+          <li><a href="{{ '/state/' | relative_url }}">State</a></li>
+          <li><a href="{{ '/book/' | relative_url }}">The book</a></li>
+        </ul>
+      </div>
+      <div class="site-footer__group">
+        <h2 class="site-footer__title">Learn</h2>
+        <ul>
+          <li><a href="{{ '/courses/' | relative_url }}">Courses</a></li>
+          <li><a href="{{ '/practice/' | relative_url }}">Practice</a></li>
+          <li><a href="{{ '/plans/' | relative_url }}">Plans</a></li>
+          <li><a href="{{ '/lists/' | relative_url }}">Lists</a></li>
+          <li><a href="{{ '/playbooks/' | relative_url }}">Playbooks</a></li>
+          <li><a href="{{ '/blog/' | relative_url }}">Blog</a></li>
+        </ul>
+      </div>
+      <div class="site-footer__group">
+        <h2 class="site-footer__title">Project</h2>
+        <ul>
+          <li><a href="{{ '/skills/' | relative_url }}">Agent Skills</a></li>
+          <li><a href="{{ _repo }}">GitHub</a></li>
+          <li><a href="{{ _repo }}/blob/master/CONTRIBUTING.md">Contribute</a></li>
+          <li><a href="{{ _repo }}/issues">Report an issue</a></li>
+        </ul>
+      </div>
+    </nav>
+  </div>
+  <p class="site-footer__legal">&copy; {{ site.time | date: "%Y" }} {{ site.author.name }}</p>
+</footer>

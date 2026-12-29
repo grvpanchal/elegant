@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, accessibility, html, semantics]
 description: Before you reach for a single ARIA attribute, use the element that already means what you want. A button is a button; a div pretending to be one is a bug waiting to happen.
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [form-field-molecule, accessible-combobox, loading-button-atom]
 ---

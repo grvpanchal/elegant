@@ -294,16 +294,16 @@ document.querySelectorAll('.highlight > .highlight').forEach((block) => {
 });
 // Skill alert: copy the `npx skills add ...` install command.
 document.querySelectorAll('.skill-alert__copy').forEach((btn) => {
-  const label = btn.querySelector('.skill-alert__copy-label');
+  const status = btn.parentElement.querySelector('.skill-alert__status');
 
   btn.addEventListener('click', () => {
     navigator.clipboard.writeText(btn.dataset.copy).then(() => {
       btn.classList.add('copied');
-      if (label) label.textContent = 'Copied!';
+      if (status) status.textContent = 'Copied';
 
       setTimeout(() => {
         btn.classList.remove('copied');
-        if (label) label.textContent = 'Copy';
+        if (status) status.textContent = '';
       }, 2000);
     }).catch((err) => {
       console.error('Failed to copy:', err);
@@ -311,10 +311,29 @@ document.querySelectorAll('.skill-alert__copy').forEach((btn) => {
   });
 });
 
+// Term pages: once the h1 has scrolled up behind the site header, the skill row
+// docks there and carries the title. skill-alert.scss limits this to desktop.
+document.querySelectorAll('.skill-alert--sticky').forEach((row) => {
+  const heading = document.querySelector('main h1');
+  const header = document.querySelector('.page-header-fixed');
+  if (!heading || !header || !('IntersectionObserver' in window)) return;
+
+  row.querySelector('.skill-alert__title').textContent = heading.textContent.trim();
+
+  // The huge bottom margin counts a heading still below the screen as visible,
+  // so only one that has gone past the top docks the row.
+  new IntersectionObserver(([entry]) => {
+    row.style.top = `${header.offsetHeight}px`;
+    row.classList.toggle('is-docked', !entry.isIntersecting);
+  }, { rootMargin: `-${header.offsetHeight}px 0px 1000000px 0px` }).observe(heading);
+});
+
 // MCQ quiz: on submit, mark the chosen option, reveal the correct answer + explanation.
 document.querySelectorAll('.quiz-mcq').forEach((form) => {
   const result = form.querySelector('.quiz-mcq__result');
   const verdict = form.querySelector('.quiz-mcq__verdict');
+  const radios = form.querySelectorAll('input[type="radio"]');
+  const answer = form.querySelectorAll('.quiz-mcq__correct-line, .quiz-mcq__explanation');
   const submitBtn = form.querySelector('.quiz-mcq__submit');
   const resetBtn = form.querySelector('.quiz-mcq__reset');
   const correct = (form.dataset.correct || '').trim().toUpperCase();
@@ -322,6 +341,7 @@ document.querySelectorAll('.quiz-mcq').forEach((form) => {
   const clearState = () => {
     form.classList.remove('quiz-mcq--correct', 'quiz-mcq--incorrect');
     form.removeAttribute('data-answered');
+    radios.forEach((radio) => { radio.disabled = false; });
     form.querySelectorAll('.quiz-mcq__option').forEach((o) => o.removeAttribute('data-state'));
     if (result) result.hidden = true;
     if (resetBtn) resetBtn.hidden = true;
@@ -331,6 +351,8 @@ document.querySelectorAll('.quiz-mcq').forEach((form) => {
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const chosen = form.querySelector('input[type="radio"]:checked');
+    // The same box holds the reminder below, so the answer in it waits for a choice.
+    answer.forEach((part) => { part.hidden = !chosen; });
     if (!chosen) {
       if (verdict) verdict.textContent = 'Please select an answer first.';
       if (result) result.hidden = false;
@@ -339,6 +361,8 @@ document.querySelectorAll('.quiz-mcq').forEach((form) => {
     const picked = chosen.value.toUpperCase();
     const isRight = picked === correct;
     form.dataset.answered = 'true';
+    // Locked until "Try again", or the marks no longer match the choice.
+    radios.forEach((radio) => { radio.disabled = radio !== chosen; });
     form.classList.toggle('quiz-mcq--correct', isRight);
     form.classList.toggle('quiz-mcq--incorrect', !isRight);
     form.querySelectorAll('.quiz-mcq__option').forEach((label) => {
@@ -351,6 +375,11 @@ document.querySelectorAll('.quiz-mcq').forEach((form) => {
     if (verdict) verdict.textContent = isRight ? 'Correct!' : 'Not quite.';
     if (result) result.hidden = false;
     if (resetBtn) resetBtn.hidden = false;
+  });
+
+  // Choosing an option is what the reminder asked for, so it goes away.
+  form.addEventListener('change', () => {
+    if (result && !form.dataset.answered) result.hidden = true;
   });
 
   form.addEventListener('reset', () => {

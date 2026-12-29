@@ -1,0 +1,58 @@
+// main.js turns the labelled code blocks into tabs. Until it does, they read
+// as a plain list of examples, each under its framework's name.
+.code-tabs {
+  max-width: 100%;
+  margin-bottom: 1rem;
+
+  > p:empty {
+    display: none;
+  }
+
+  pre {
+    overflow-x: auto;
+  }
+
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid $learner-line;
+  }
+
+  &__tab {
+    appearance: none;
+    margin: 0 0 -1px;
+    padding: 0.5rem 0.9rem;
+    font: inherit;
+    font-size: 0.95rem;
+    color: $learner-text;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+
+    // Four framework names fit on one line of a phone.
+    @media screen and (max-width: 42em) {
+      padding: 0.5rem 0.6rem;
+      font-size: 0.875rem;
+    }
+
+    &:hover {
+      color: $learner-ink;
+      background: $learner-surface;
+    }
+
+    // Inside the tab, because the row clips what sticks out of it.
+    &:focus-visible {
+      outline: 3px solid $learner-focus;
+      outline-offset: -3px;
+    }
+
+    &[aria-selected="true"] {
+      font-weight: 600;
+      color: $learner-ink;
+      border-bottom-color: $learner-accent;
+    }
+  }
+}

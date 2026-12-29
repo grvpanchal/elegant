@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, state, patterns, reliability]
 description: 'A pile of booleans can represent nonsense — loading and error true at once. A state machine names the legal states and the transitions between them, so the impossible combinations simply cannot occur.'
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [tabs-molecule, toast-notifications, offline-first-list]
 ---

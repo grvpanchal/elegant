@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, async, patterns, redux]
 description: 'Every asynchronous call has three outcomes worth modelling — it started, it worked, it failed — and a single isLoading boolean cannot represent them. Model the triple as a state machine and your spinners, errors, and race conditions all fall into place.'
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 6
 related_practice: [action-creators, retry-with-backoff, normalize-entities]
 ---

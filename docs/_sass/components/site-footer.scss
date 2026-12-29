@@ -1,0 +1,98 @@
+// The footer of every page (_includes/site-footer.html): who the site is, where
+// everything lives, and the copyright line. As wide as the header.
+body { min-height: 100vh; }
+
+.site-footer {
+  // On a page shorter than the screen this holds the footer at the bottom.
+  position: sticky;
+  top: 100vh;
+  margin-top: 3rem;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: $learner-text;
+  background: $learner-surface;
+  border-top: 1px solid $learner-line;
+
+  &__inner,
+  &__legal {
+    box-sizing: border-box;
+    max-width: 64rem;
+    margin: 0 auto;
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  &__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2rem 4rem;
+    padding-top: 2.5rem;
+    padding-bottom: 2rem;
+  }
+
+  &__brand {
+    @extend %learner-focus;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: $learner-ink;
+    border-radius: 4px;
+
+    &:hover { text-decoration: none; }
+  }
+
+  &__about p {
+    max-width: 22rem;
+    margin: 0.75rem 0 0;
+  }
+
+  &__nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+
+    ul {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    a {
+      @extend %learner-focus;
+      display: inline-block;
+      padding: 0.25rem 0;
+      color: $learner-text;
+      border-radius: 4px;
+
+      &:hover { color: $learner-accent; }
+    }
+  }
+
+  &__title {
+    margin: 0 0 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $learner-ink;
+  }
+
+  &__legal {
+    padding-top: 1rem;
+    padding-bottom: 1.25rem;
+    font-size: 0.85rem;
+    border-top: 1px solid $learner-line;
+  }
+
+  @media (max-width: 48em) {
+    &__inner { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (max-width: 26em) {
+    &__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}

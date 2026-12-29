@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [css, layout, responsive, ui]
 description: 'A media query asks "how wide is the viewport?" A container query asks "how wide is my parent?" — and that is the question a reusable component actually needs answered before it can lay itself out.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [responsive-image-set, data-table-sort]
 ---

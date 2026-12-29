@@ -7,7 +7,7 @@ author: The Elegant team
 category: architecture
 tags: [architecture, ssr, state, ui, separation-of-concerns]
 description: One architecture that survives a framework swap because it separates the three concerns every frontend has — rendering the UI, talking to the server, and holding state — instead of tangling them.
-cover: /assets/img/fe-segregation-all.png
+cover: /assets/img/diagrams/fe-segregation-all.png
 reading_minutes: 6
 related_practice: [presentational-vs-container, render-strategy-choice, design-micro-frontends]
 ---

@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, react, lists, reconciliation]
 description: 'A list key tells the framework which item is which across renders. Use a stable id and reordering and editing just work; use the array index and you get lost input, wrong animations, and state attached to the wrong row.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [data-table-sort, infinite-scroll-list]
 ---

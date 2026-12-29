@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, react, portals, overlays]
 description: 'A portal renders a component''s output somewhere else in the DOM while keeping it in the component tree. It is how modals and dropdowns escape the overflow and stacking traps of their parents without losing their props and state.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [accessible-combobox, tabs-molecule]
 ---

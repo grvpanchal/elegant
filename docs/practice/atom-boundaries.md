@@ -19,7 +19,7 @@ component correctly.
    question="A Button that renders a Loader while `isLoading` is true — atom or molecule?"
    options="A|Molecule, because it composes another component;;B|Atom, because it still has a single responsibility and one visual job;;C|Organism, because it owns state;;D|Container, because it branches on a prop"
    correct="B"
-   explanation="Composition is not the test — responsibility is. The Button still does one thing: present a click target. Swapping its label for a spinner is the same job in a different state. A molecule would be a Button *plus a distinct second concern*, such as a field label and its error text." %}
+   explanation="Composition is not the test — responsibility is. The Button still does one thing: present a click target. Swapping its label for a spinner is the same job in a different state. A molecule would be a Button <em>plus a distinct second concern</em>, such as a field label and its error text." %}
 
 {% include quiz.html id="atom-boundaries-2"
    question="Which of these disqualifies a component from being an atom?"

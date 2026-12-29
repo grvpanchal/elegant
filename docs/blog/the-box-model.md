@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [ui, css, layout, box-model]
 description: 'Every element is a box of content, padding, border, and margin. The one setting that changes how width is measured — box-sizing — is why your 50% columns overflow, and why every reset sets it to border-box.'
-cover: /assets/img/ui-system-diagram.png
+cover: /assets/img/diagrams/ui-system-diagram.png
 reading_minutes: 5
 related_practice: [responsive-image-set]
 ---

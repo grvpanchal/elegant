@@ -7,7 +7,7 @@ author: The Elegant team
 category: terminology
 tags: [state, immutability, performance, react]
 description: Immutable updates are not about purity for its own sake. They let the framework decide 'did this change?' with a reference check instead of a deep scan — which is what keeps re-renders bounded.
-cover: /assets/img/state-system-diagram.png
+cover: /assets/img/diagrams/state-system-diagram.png
 reading_minutes: 5
 related_practice: [counter-reducer, memoized-selector, normalize-entities]
 ---
