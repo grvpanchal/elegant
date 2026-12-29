@@ -14,19 +14,19 @@ description: One command scaffolds a UI, server and state project in React, Angu
   </p>
   <div class="landing-layers">
     <a class="landing-layer" href="{{ '/ui/' | relative_url }}">
-      <span class="landing-layer__icon"><img src="{{ '/assets/img/logos/component.png' | relative_url }}" alt="Puzzle-piece icon for the UI layer" width="56" height="56"></span>
+      {% include logo-tile.html slug="component" size="large" alt="Puzzle-piece icon for the UI layer" %}
       <h3>UI</h3>
       <p>Atoms, molecules, organisms, skeletons and templates, each with a story, a style, a type and a test. Theming and responsive layout live here.</p>
       <span class="landing-layer__more">Explore the UI layer &rarr;</span>
     </a>
     <a class="landing-layer" href="{{ '/server/' | relative_url }}">
-      <span class="landing-layer__icon"><img src="{{ '/assets/img/logos/ssr.png' | relative_url }}" alt="Browser-with-server icon for the server layer" width="56" height="56"></span>
+      {% include logo-tile.html slug="ssr" size="large" alt="Browser-with-server icon for the server layer" %}
       <h3>Server</h3>
       <p>Pages, containers and the app shell: routing, SSR and SSG, proxies and headers. Everything between the browser and the UI.</p>
       <span class="landing-layer__more">Explore the server layer &rarr;</span>
     </a>
     <a class="landing-layer" href="{{ '/state/' | relative_url }}">
-      <span class="landing-layer__icon"><img src="{{ '/assets/img/logos/store.png' | relative_url }}" alt="Database icon for the state layer" width="56" height="56"></span>
+      {% include logo-tile.html slug="store" size="large" alt="Database icon for the state layer" %}
       <h3>State</h3>
       <p>Actions, reducers, selectors and operations in one folder per feature, with Redux, Redux Toolkit, Saga, NgRx or Pinia behind the same shape.</p>
       <span class="landing-layer__more">Explore the state layer &rarr;</span>
@@ -100,7 +100,7 @@ description: One command scaffolds a UI, server and state project in React, Angu
   </p>
   {% include code-playground.html slug="action-creators" %}
   <p class="landing-section__cta">
-    <a class="landing-button" href="{{ '/practice/' | relative_url }}">See all questions &rarr;</a>
+    <a class="button button--brand" href="{{ '/practice/' | relative_url }}">See all questions &rarr;</a>
   </p>
 </section>
 

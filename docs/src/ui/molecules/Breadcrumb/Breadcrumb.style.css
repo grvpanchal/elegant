@@ -1,0 +1,9 @@
+/* Where a page sits: the way back up, and the page itself, unlinked. */
+.breadcrumb {
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+  margin-bottom: var(--spacer-2);
+}
+.breadcrumb a {
+  color: inherit;
+}

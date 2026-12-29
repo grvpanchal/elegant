@@ -1,56 +1,40 @@
-<div class="site-nav {{ include.class }}">
-    <a class="brand-name" href="/">
-        <img class="brand-logo logo-light" src="{{ '/assets/img/light-logo.png' | relative_url }}" alt="elegant logo">
-        <img class="brand-logo logo-dark" src="{{ '/assets/img/dark-logo.png' | relative_url }}" alt="elegant logo">
-        <span class="brand-title">{{ site.title }}</span>
-    </a>
-    <button type="button" class="nav-toggle" data-nav-toggle aria-controls="site-menu" aria-expanded="false" aria-label="Open menu">
-        <span class="nav-toggle__bar"></span>
-        <span class="nav-toggle__bar"></span>
-        <span class="nav-toggle__bar"></span>
-    </button>
-    <div class="site-menu" id="site-menu" data-nav-menu>
-        <ul class="navlist">
-            <li>
-                <a href="{{ '/ui' | relative_url }}">UI</a>
-            </li>
-            <li>
-                <a href="{{ '/server' | relative_url }}">Server</a>
-            </li>
-            <li>
-                <a href="{{ '/state' | relative_url }}">State</a>
-            </li>
-            <li class="has-dropdown" data-dropdown>
-                <button type="button" class="navlink-dropdown" data-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-controls="learn-menu">
-                    Learn<span class="dropdown-caret" aria-hidden="true"></span>
-                </button>
-                <ul class="dropdown-menu" id="learn-menu" data-dropdown-menu>
-                    <li>
-                        <a href="{{ '/courses/' | relative_url }}">Courses</a>
-                    </li>
-                    <li>
-                        <a href="{{ '/practice' | relative_url }}">Practice</a>
-                    </li>
-                    <li>
-                        <a href="{{ '/plans' | relative_url }}">Plans</a>
-                    </li>
-                    <li>
-                        <a href="{{ '/lists' | relative_url }}">Lists</a>
-                    </li>
-                    <li>
-                        <a href="{{ '/playbooks' | relative_url }}">Playbooks</a>
-                    </li>
-                    <li>
-                        <a href="{{ '/blog' | relative_url }}">Blog</a>
-                    </li>
-                    {%- if site.pricing_live %}
-                    <li>
-                        <a href="{{ '/pricing/' | relative_url }}">Pricing</a>
-                    </li>
-                    {%- endif %}
-                </ul>
-            </li>
+{%- comment -%}
+The site's header row. `over_hero` is the home page's: light on the hero's
+orange, and it does not shrink, because it scrolls away.
+{%- endcomment -%}
+<app-site-nav class="site-nav{% if include.over_hero %} dark{% endif %}"{% unless include.over_hero %} shrinks{% endunless %}>
+  <a class="brand-name" href="/">
+    <img class="brand-logo logo-light" src="{{ '/assets/img/light-logo.png' | relative_url }}" alt="elegant logo">
+    <img class="brand-logo logo-dark" src="{{ '/assets/img/dark-logo.png' | relative_url }}" alt="elegant logo">
+    <span class="brand-title">{{ site.title }}</span>
+  </a>
+  <button type="button" class="nav-toggle" aria-controls="site-menu" aria-expanded="false" aria-label="Open menu">
+    <span class="nav-toggle__bar"></span>
+    <span class="nav-toggle__bar"></span>
+    <span class="nav-toggle__bar"></span>
+  </button>
+  <nav class="site-menu" id="site-menu" aria-label="Main">
+    <ul class="navlist">
+      <li><a href="{{ '/ui' | relative_url }}">UI</a></li>
+      <li><a href="{{ '/server' | relative_url }}">Server</a></li>
+      <li><a href="{{ '/state' | relative_url }}">State</a></li>
+      <li class="has-dropdown">
+        <button type="button" class="navlink-dropdown" aria-haspopup="true" aria-expanded="false" aria-controls="learn-menu">
+          Learn<span class="dropdown-caret" aria-hidden="true"></span>
+        </button>
+        <ul class="dropdown-menu" id="learn-menu">
+          <li><a href="{{ '/courses/' | relative_url }}">Courses</a></li>
+          <li><a href="{{ '/practice' | relative_url }}">Practice</a></li>
+          <li><a href="{{ '/plans' | relative_url }}">Plans</a></li>
+          <li><a href="{{ '/lists' | relative_url }}">Lists</a></li>
+          <li><a href="{{ '/playbooks' | relative_url }}">Playbooks</a></li>
+          <li><a href="{{ '/blog' | relative_url }}">Blog</a></li>
+          {%- if site.pricing_live %}
+          <li><a href="{{ '/pricing/' | relative_url }}">Pricing</a></li>
+          {%- endif %}
         </ul>
-        {% include account-widget.html %}
-    </div>
-</div>
+      </li>
+    </ul>
+    {% include account-widget.html %}
+  </nav>
+</app-site-nav>

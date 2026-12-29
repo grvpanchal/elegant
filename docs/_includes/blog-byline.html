@@ -1,9 +1,8 @@
 {%- comment -%}
-The post's byline: who wrote it, when, how long it takes to read, and the
-category + tags that place it. Reading time is authored in front matter
-(reading_minutes) so it is a fact of the file, not a guess the browser makes.
+Who wrote a post, when, how long it takes to read, and where it belongs. The
+reading time is in the post's front matter, so it is a fact of the file.
 {%- endcomment -%}
-<div class="blog-byline" data-blog-byline>
+<div class="blog-byline">
   <span class="blog-byline__author">{{ page.author }}</span>
   {%- if page.date -%}
   <span class="blog-byline__sep" aria-hidden="true">·</span>
@@ -11,16 +10,16 @@ category + tags that place it. Reading time is authored in front matter
   {%- endif -%}
   {%- if page.reading_minutes -%}
   <span class="blog-byline__sep" aria-hidden="true">·</span>
-  <span class="blog-byline__read" data-reading-minutes="{{ page.reading_minutes }}">{{ page.reading_minutes }} min read</span>
+  <span class="blog-byline__read">{{ page.reading_minutes }} min read</span>
   {%- endif -%}
   {%- if page.category -%}
-  <a class="blog-byline__category tag" href="{{ '/blog/?category=' | append: page.category | relative_url }}">{{ page.category }}</a>
+  <app-tag class="blog-byline__category"><a href="{{ '/blog/?category=' | append: page.category | relative_url }}">{{ page.category }}</a></app-tag>
   {%- endif -%}
 </div>
 {%- if page.tags and page.tags != empty -%}
-<ul class="blog-tags" data-blog-tags>
+<ul class="blog-tags">
   {%- for t in page.tags -%}
-  <li><a class="tag tag--topic" href="{{ '/blog/?tag=' | append: t | relative_url }}">{{ t }}</a></li>
+  <li><app-tag><a href="{{ '/blog/?tag=' | append: t | relative_url }}">{{ t }}</a></app-tag></li>
   {%- endfor -%}
 </ul>
 {%- endif -%}

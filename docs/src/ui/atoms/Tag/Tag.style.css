@@ -1,0 +1,31 @@
+/* What kind of thing this is, in a word: a difficulty, a format, a layer.
+   <app-tag tone="easy">easy</app-tag>. It holds no script: the tone is an
+   attribute, and the browser does the rest. */
+app-tag {
+  padding: 0.1rem var(--spacer-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  background: var(--color-code);
+  border-radius: var(--radius-card);
+}
+app-tag > a {
+  color: inherit;
+}
+app-tag[tone="easy"] {
+  color: var(--color-pass-ink);
+  background: var(--color-pass-tint);
+}
+app-tag[tone="medium"] {
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+}
+app-tag[tone="hard"] {
+  color: var(--color-fail-ink);
+  background: var(--color-fail-tint);
+}
+app-tag[tone="harness"] {
+  color: var(--color-accent);
+  background: var(--color-tint);
+}

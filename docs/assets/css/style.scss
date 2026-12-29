@@ -1,4 +1,20 @@
 ---
 ---
-
-@import 'jekyll-theme-cayman';
+/*
+ * The site's one stylesheet: every component's own CSS file, in the order the
+ * design system is built. Nothing is written here, and nothing lists the files:
+ * a new src/ui/atoms/Name/Name.style.css is in the next build.
+ */
+{% assign levels = "atoms,molecules,organisms,templates,skeletons" | split: "," -%}
+@use "theme/tokens" as *;
+@use "theme/normalize" as *;
+@use "theme/base" as *;
+@use "theme/syntax" as *;
+{%- for level in levels %}
+{%- assign folder = "/src/ui/" | append: level | append: "/" %}
+{%- for file in site.static_files %}
+{%- if file.path contains folder and file.extname == ".css" %}
+@use "{{ file.path | remove: "/src/ui/" | remove: ".css" }}" as *;
+{%- endif %}
+{%- endfor %}
+{%- endfor %}

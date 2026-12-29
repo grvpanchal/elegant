@@ -1,0 +1,20 @@
+/* How much of something is done, as a filled line. */
+app-progress-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-line);
+  border-radius: var(--radius-small);
+}
+app-progress-bar::before {
+  display: block;
+  width: calc(var(--done, 0) * 1%);
+  height: 100%;
+  content: "";
+  background: var(--color-brand);
+  border-radius: var(--radius-small);
+  transition: width var(--animate-duration) ease-out;
+}
+.is-complete app-progress-bar::before {
+  background: var(--color-pass);
+}

@@ -1,28 +1,34 @@
-<div class="begin-boilerplate">
+{%- comment -%} The template picker. The page ships with the first template of _data/boilerplates.yml. {%- endcomment -%}
+{%- assign _first = site.data.boilerplates | first -%}
+{%- assign _parts = _first | split: "-" -%}
+<app-boilerplate-picker class="begin-boilerplate">
   <h2>Begin with a harness</h2>
   <div class="connected-steps">
     <div class="step">
-      <img id="uiImg" src="{{ '/assets/img/brands/ui/chota.png' | relative_url }}" />
+      <img data-layer="ui" src="{{ '/assets/img/brands/ui/' | append: _parts[0] | append: '.png' | relative_url }}" alt="">
       <div class="text">UI</div>
     </div>
     <div class="connector"></div>
     <div class="step">
-      <img id="serverImg" src="{{ '/assets/img/brands/server/react.png' | relative_url }}" />
+      <img data-layer="server" src="{{ '/assets/img/brands/server/' | append: _parts[1] | append: '.png' | relative_url }}" alt="">
       <div class="text">server</div>
     </div>
     <div class="connector"></div>
     <div class="step">
-      <img id="stateImg" src="{{ '/assets/img/brands/state/saga.png' | relative_url }}" onclick="var event = document.createEvent('MouseEvents');event.initMouseEvent('mousedown', true, true, window);stateSelect.dispatchEvent(event);" />
+      <img data-layer="state" src="{{ '/assets/img/brands/state/' | append: _parts[2] | append: '.png' | relative_url }}" alt="">
       <div class="text">State</div>
     </div>
   </div>
   <div class="select-box">
-    <select id="selectBoilerplate" name="selectBoilerplate" onchange="updateBoilerplate(this)">
+    <select aria-label="Template">
+      {%- for name in site.data.boilerplates %}
+      <option>{{ name }}</option>
+      {%- endfor %}
     </select>
   </div>
   <div class="code-box">
-    <pre id="codeBox">npx elegant chota-react-saga</pre>
-    <a id="demoLink" href="{{ '/demos/chota-react-saga' | relative_url }}" class="btn"><img src="{{ '/assets/img/icons/play.svg' | relative_url }}" alt="" width="24" height="24"><span>Demo</span></a>
-    <a id="storybookLink" href="{{ '/demos/storybooks/chota-react-saga' | relative_url }}" class="btn"><img src="./assets/img/storybook-icon.svg" height="24px"><span>Storybook</span></a>
+    <pre>npx elegant {{ _first }}</pre>
+    <a class="button button--ghost" data-demo href="{{ '/demos/' | append: _first | relative_url }}"><img src="{{ '/assets/img/icons/play.svg' | relative_url }}" alt="" width="24" height="24"><span>Demo</span></a>
+    <a class="button button--ghost" data-storybook href="{{ '/demos/storybooks/' | append: _first | relative_url }}"><img src="{{ '/assets/img/storybook-icon.svg' | relative_url }}" alt="" height="24"><span>Storybook</span></a>
   </div>
-</div>
+</app-boilerplate-picker>

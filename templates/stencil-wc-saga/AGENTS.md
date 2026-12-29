@@ -9,7 +9,8 @@ Data flows one way: `state` → `containers` → `ui`. Events flow back the same
 | Layer | Where | Files |
 |---|---|---|
 | Atoms, molecules, organisms, skeletons, templates | `src/ui/<layer>/<Name>/` | `<Name>.component.tsx`, `.style.css`, `.stories.tsx`, `.test.tsx`, and `.type.ts` when others need its types |
-| Theme | `src/ui/theme.css` | Ionic's core CSS and dark palette, our colours on `--ion-color-*` |
+| Theme | `src/ui/theme.css` | Ionic's core CSS and dark palette, then our variables in SCARFS order: spacing, colours, animations, radii, fonts, shadows |
+| Foundation | `.storybook/foundation/` | one Storybook page for each SCARFS group, read from `theme.css` |
 | Ionic | `src/utils/ionic.ts` | registers every `ion-*` element in use |
 | Containers | `src/containers/<Name>Container.tsx` | connects in `connectedCallback`, disconnects in `disconnectedCallback` |
 | Pages | `src/pages/<name>-page.tsx` | composes `app-layout` and containers, no logic |

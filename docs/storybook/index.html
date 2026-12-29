@@ -1,0 +1,14 @@
+---
+layout: default
+title: Component library
+description: Every component this site is built from, in Storybook, from a button to a whole page, arranged by atomic design.
+---
+{%- comment -%}
+The deploy puts the built Storybook over this page (demos.sh). It is what
+`jekyll serve` shows, and what tells the sitemap that /storybook/ is there.
+{%- endcomment -%}
+<h1>Component library</h1>
+<p>Every component this site is built from is in its Storybook. The deploy builds it. To see it here, run this in <code>docs/</code>:</p>
+<div class="highlight"><pre class="highlight" tabindex="0"><code>npm install
+bundle exec jekyll build
+npm run storybook</code></pre></div>

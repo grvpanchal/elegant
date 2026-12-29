@@ -19,17 +19,17 @@ progress to follow you to another browser.
 {%- for group in groups %}
 <section class="course-group" aria-labelledby="group-{{ forloop.index }}">
   <h2 class="course-group__title" id="group-{{ forloop.index }}">{{ group.name }}</h2>
-  <ul class="course-list">
+  <ul class="card-list">
     {%- for course in group.items %}
     {%- include course-data.html course=course %}
-    <li class="course-card">
-      <h3 class="course-card__title">
+    <li class="card">
+      <h3 class="card__title">
         <a href="{{ '/courses/' | append: course.slug | append: '/' | relative_url }}">{{ course.title }}</a>
       </h3>
-      <p class="course-card__summary">{{ course.summary }}</p>
-      <p class="course-card__meta">{{ course.modules | size }} modules · {{ cd_count }} lessons · about {{ cd_minutes }} min</p>
-      {% include progress-tracker.html slugs=cd_keys title="Your progress" %}
-      <a class="course-button" href="{{ cd_first_url }}" data-course-continue data-lessons="{{ cd_json | escape }}">Start course</a>
+      <p class="card__summary">{{ course.summary }}</p>
+      <p class="card__meta">{{ course.modules | size }} modules · {{ cd_count }} lessons · about {{ cd_minutes }} min</p>
+      {% include progress-tracker.html keys=cd_keys title="Your progress" %}
+      <app-continue-link lessons="{{ cd_json | escape }}"><a class="button button--primary" href="{{ cd_first_url }}">Start course</a></app-continue-link>
     </li>
     {%- endfor %}
   </ul>
@@ -41,5 +41,3 @@ Want a schedule instead? The <a href="{{ '/plans/' | relative_url }}">study plan
 put the same terms on a clock. Your <a href="{{ '/dashboard/' | relative_url }}">dashboard</a>
 shows every course, plan and question in one place.
 </p>
-
-<script type="text/javascript" src="{{ '/assets/js/courses.js' | relative_url }}" defer></script>

@@ -1,0 +1,87 @@
+/* A course page: its promise, its progress, what it teaches and its lessons. */
+.course-group {
+  margin: var(--spacer-7) 0 0;
+}
+.course-group__title {
+  margin: 0 0 var(--spacer-3);
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.course__kicker,
+.course .lesson__kicker {
+  margin: 0 0 0.35rem;
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.course__title {
+  margin: 0 0 var(--spacer-2);
+  color: var(--color-ink);
+  line-height: 1.2;
+}
+.course__summary {
+  max-width: 46rem;
+  margin: 0 0 var(--spacer-2);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.course__meta,
+.course__prereq {
+  margin: 0 0 0.35rem;
+  font-size: var(--font-size-3);
+  color: var(--color-text);
+}
+.course__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacer-1) var(--spacer-5);
+  padding: var(--spacer-4) var(--spacer-5);
+  margin: var(--spacer-5) 0;
+  background: var(--color-tint);
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-card);
+}
+.course__progress .progress-tracker {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+.course__section {
+  margin: var(--spacer-7) 0 0;
+}
+.course__outcomes {
+  padding: 0;
+  list-style: none;
+}
+.course__outcomes li {
+  position: relative;
+  padding-left: 1.6rem;
+  margin: 0.4rem 0;
+}
+.course__outcomes li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.45em;
+  width: 0.5rem;
+  height: 0.8rem;
+  border: solid var(--color-pass);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+
+.main-content .course__title {
+  margin: 0 0 var(--spacer-2);
+  line-height: 1.2;
+}
+.main-content .course-group__title {
+  margin: 0 0 var(--spacer-3);
+  font-weight: 700;
+  color: var(--color-accent);
+}

@@ -1,0 +1,40 @@
+/* The orange-outlined tile a term's logo sits in, everywhere a term is shown.
+   <app-logo-tile size="large"><img …></app-logo-tile>, with no script. */
+app-logo-tile {
+  --tile: 64px;
+  --logo: 48px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile);
+  height: var(--tile);
+  background: var(--color-page);
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-card);
+}
+app-logo-tile img {
+  display: block;
+  width: var(--logo);
+  height: var(--logo);
+  object-fit: contain;
+}
+app-logo-tile[size="tiny"] {
+  --tile: 40px;
+  --logo: 28px;
+  border-radius: var(--radius-control);
+}
+app-logo-tile[size="small"] {
+  --tile: 44px;
+  --logo: 32px;
+  border-radius: var(--radius-control);
+}
+app-logo-tile[size="large"] {
+  --tile: 72px;
+  --logo: 56px;
+}
+app-logo-tile[size="huge"] {
+  --tile: 84px;
+  --logo: 64px;
+  border-radius: var(--radius-control);
+}

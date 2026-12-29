@@ -1,5 +1,5 @@
 /** @type { import('@storybook/web-components').Preview } */
-import '../src/ui/theme.css'
+import theme from '../src/ui/theme.css?inline';
 
 const preview = {
   parameters: {
@@ -7,6 +7,11 @@ const preview = {
       matchers: {
         color: /(background|color)$/i,
         date: /Date$/i,
+      },
+    },
+    options: {
+      storySort: {
+        order: ['Foundation', ['Spacing', 'Colors', 'Animations', 'Radii', 'Fonts', 'Shadows'], 'Atoms', 'Molecules', 'Organisms', 'Skeletons', 'Templates'],
       },
     },
   },
@@ -1014,47 +1019,6 @@ details.dropdown > :last-child {
     .hide-pr {
         display: none !important;
     }
-}
-`;
-
-const theme = `
-    :root {
-  --bg-color: #ffffff;
-  --bg-secondary-color: #f3f3f6;
-  --color-primary: #3b48a6;
-  --color-lightGrey: #d2d6dd;
-  --color-grey: #747681;
-  --color-darkGrey: #3f4144;
-  --color-error: #d43939;
-  --color-success: #28bd14;
-  --grid-maxWidth: 120rem;
-  --grid-gutter: 2rem;
-  --font-size: 1.6rem;
-  --font-color: #333333;
-  --font-family-sans: sans-serif;
-  --font-family-mono: monaco, "Consolas", "Lucida Console", monospace;
-}
-
-body.dark {
-  --bg-color: #000;
-  --bg-secondary-color: #131316;
-  --font-color: #f5f5f5;
-  --color-grey: #ccc;
-  --color-darkGrey: #777;
-}
-
-.sr-only {
-	border: 0 !important;
-	clip: rect(1px, 1px, 1px, 1px) !important; /* 1 */
-	-webkit-clip-path: inset(50%) !important;
-		clip-path: inset(50%) !important;  /* 2 */
-	height: 1px !important;
-	margin: -1px !important;
-	overflow: hidden !important;
-	padding: 0 !important;
-	position: absolute !important;
-	width: 1px !important;
-	white-space: nowrap !important;            /* 3 */
 }
 `;
 

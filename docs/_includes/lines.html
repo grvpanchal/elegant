@@ -1,0 +1,7 @@
+{%- comment -%}
+A skeleton: grey lines where words are about to be (ui/skeletons/Lines). It says
+nothing to a screen reader, which hears the real content when it arrives.
+
+Usage:  {% include lines.html count=4 %}
+{%- endcomment -%}
+<span class="skeleton" aria-hidden="true">{% for i in (1..include.count) %}<span class="skeleton__line"></span>{% endfor %}</span>

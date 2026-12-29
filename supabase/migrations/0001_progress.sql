@@ -1,9 +1,9 @@
--- 0001_progress.sql — the one table docs/assets/js/progress-sync.js reads and writes.
+-- 0001_progress.sql — the one table docs/src/state/sync reads and writes.
 --
 -- Run once in the Supabase SQL editor (Dashboard -> SQL Editor -> New query),
 -- or with `supabase db push` if the project is linked. Safe to re-run.
 --
--- What the client does with it (account-supabase.js):
+-- What the client does with it (docs/src/utils/identity/supabase.js):
 --   GET  /rest/v1/progress?select=slug,done,updated_at
 --   POST /rest/v1/progress?on_conflict=user_id,slug
 --        Prefer: resolution=merge-duplicates   (an upsert: INSERT ... ON CONFLICT DO UPDATE)
@@ -22,7 +22,7 @@ create table if not exists public.progress (
 );
 
 comment on table public.progress is
-  'Per-learner completion of questions, plan readings and course lessons, mirrored from the site''s localStorage by progress-sync.js. One row per (user, key).';
+  'Per-learner completion of questions, plan readings and course lessons, mirrored from the site''s localStorage by docs/src/state/sync. One row per (user, key).';
 comment on column public.progress.slug is
   'A progress key: a question slug (action-creators), a concept-doc ref (ui/atom) or a lesson (lesson:<course>/<slug>).';
 comment on column public.progress.updated_at is

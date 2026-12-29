@@ -4,12 +4,12 @@ export default css`
 .loader {
   width: 48px;
   height: 48px;
-  border: 5px solid #000;
+  border: 5px solid var(--font-color);
   border-bottom-color: transparent;
   border-radius: 50%;
   display: inline-block;
   box-sizing: border-box;
-  animation: rotation 1s linear infinite;
+  animation: rotation var(--animate-duration) linear var(--animate-delay) var(--animate-repeat);
 }
 
 @keyframes rotation {

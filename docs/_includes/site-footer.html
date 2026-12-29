@@ -1,6 +1,5 @@
 {%- comment -%}
 The footer of every page, after <main>. One copy, included by each layout.
-Styled in _sass/components/site-footer.scss.
 {%- endcomment -%}
 {%- assign _repo = "https://github.com/" | append: site.skills_repo -%}
 <footer class="site-footer">
@@ -37,6 +36,7 @@ Styled in _sass/components/site-footer.scss.
         <h2 class="site-footer__title">Project</h2>
         <ul>
           <li><a href="{{ '/skills/' | relative_url }}">Agent Skills</a></li>
+          <li><a href="{{ '/storybook/' | relative_url }}">Component library</a></li>
           <li><a href="{{ _repo }}">GitHub</a></li>
           <li><a href="{{ _repo }}/blob/master/CONTRIBUTING.md">Contribute</a></li>
           <li><a href="{{ _repo }}/issues">Report an issue</a></li>

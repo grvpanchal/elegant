@@ -8,7 +8,7 @@ export default css`
 }
 
 .todo-item input {
-  margin-right: 1.5rem;
+  margin-right: var(--spacer-3);
   vertical-align: middle;
   height: 36px;
 }

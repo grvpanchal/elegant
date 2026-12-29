@@ -1,6 +1,6 @@
 <template>
     <div>
-        <div v-if="filtersData && filtersData.isContentLoading" style="display:flex; gap: 1rem;">
+        <div v-if="filtersData && filtersData.isContentLoading" style="display:flex; gap: var(--spacer-2);">
           <Skeleton height="24px" />
           <Skeleton height="24px" />
           <Skeleton height="24px" />

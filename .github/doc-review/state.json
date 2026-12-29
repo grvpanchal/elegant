@@ -301,8 +301,8 @@
     },
     "ui/rwd": {
       "doc": "ui/rwd",
-      "last_sha": "67d12c9c6bc75b37d81d7b4d9a7e2d9a370cb7c9",
-      "last_reviewed_at": "2026-12-24T23:18:32Z",
+      "last_sha": "0236912a10c6287abd30d2a9ddca8435f129aa39",
+      "last_reviewed_at": "2026-12-29T20:58:46Z",
       "score": 22,
       "axes": {
         "hook": 4,
@@ -315,9 +315,16 @@
       "issues_fixed": [
         "rwd-3: replaced the throwaway distractor D (primary colour) with a plausible one (370px Layout cap)",
         "Follow-up after the review: Mistake 1 GOOD snippet: the .button + .button margin reset cannot match in wc-saga (or Angular), where each button sits inside an app-link host; wc-saga's app-link + app-link margin would add to the gap",
-        "Follow-up after the review: rwd-3 distractor B (analytics phone widths) is still weak"
+        "Follow-up after the review: rwd-3 distractor B (analytics phone widths) is still weak",
+        "Basic Example intro: said what --spacer-3 is and that it is 12px in the Stencil template",
+        "Mistake 1 GOOD snippet: gap 1rem became var(--spacer-2), the same 10px in chota, as the templates now write it",
+        "Front matter: reviewed 2026-12-29"
       ],
-      "issues_reported": []
+      "issues_reported": [
+        "Rules block does not tell the agent to use the --spacer steps for spacing",
+        "Quiz rwd-1 and rwd-5 still have distractors that are easy to dismiss",
+        "Book PDF needs rebuilding (npm run build-book)"
+      ]
     },
     "ui/skeleton": {
       "doc": "ui/skeleton",
@@ -728,8 +735,8 @@
     },
     "server/localization": {
       "doc": "server/localization",
-      "last_sha": "389298f1151bc70fb3f13f82f1bee87b94a33558",
-      "last_reviewed_at": "2026-12-24T23:17:48Z",
+      "last_sha": "0559396c61c6d7eb5ebfc8c6503d718400bc69c6",
+      "last_reviewed_at": "2026-12-29T20:58:46Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -743,9 +750,12 @@
         "L26: replaced ambiguous 'The reader should be a container' with a sentence whose subject is clear",
         "L55: explained CLDR at first use",
         "Follow-up after the review: L116-125: catalogues[lang] is undefined for any lang other than en/es (e.g. es-MX, or fr as in the saga reducer test), so labels.buttonSave throws; the EN spread only covers missing keys",
-        "Follow-up after the review: L194-205: layout accepts any [lang] segment (lang='about', dir ltr) with no notFound(); the proxy only matches '/'"
+        "Follow-up after the review: L194-205: layout accepts any [lang] segment (lang='about', dir ltr) with no notFound(); the proxy only matches '/'",
+        "Front matter: reviewed 2026-12-29 (the updated TodoItem block matches the template; no prose change needed)"
       ],
-      "issues_reported": []
+      "issues_reported": [
+        "Book PDF needs rebuilding (npm run build-book)"
+      ]
     },
     "server/mfe": {
       "doc": "server/mfe",
@@ -1003,8 +1013,8 @@
     },
     "ui/theme": {
       "doc": "ui/theme",
-      "last_sha": "9dd5aadb5b204fed93c073b189e51bd1997ee4b7",
-      "last_reviewed_at": "2026-12-24T23:17:44Z",
+      "last_sha": "aefa54b701449467151ec6910c8c6b7929d5aea2",
+      "last_reviewed_at": "2026-12-29T20:56:55Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -1015,11 +1025,13 @@
         "engagement_glue": 3
       },
       "issues_fixed": [
-        "Replaced unclear 'does the same' in the Stencil sentence",
-        "Noted that the light-dark() example needs the class on <html>, unlike the containers' <body>",
-        "Follow-up after the review: Angular ConfigContainer tab drops the imports with no // ... marker"
+        "Stencil sentence now says Ionic names apply only where Ionic reads a variable",
+        "Added /* ... */ markers where the chota and Stencil theme.css blocks leave rules out",
+        "Common Mistake 2: color-mix() sentence no longer conflicts with the no-unnamed-value rule"
       ],
-      "issues_reported": []
+      "issues_reported": [
+        "Quiz theme-5 has three options while the other four questions have four"
+      ]
     },
     "ui/skills": {
       "doc": "ui/skills",

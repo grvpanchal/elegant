@@ -1,0 +1,35 @@
+.practice-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacer-3);
+  padding: var(--spacer-4);
+  margin: var(--spacer-6) 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+}
+/* Five fields share one line on a desktop, with the search the widest. */
+.practice-filters .field {
+  flex: 1 1 8rem;
+  font-weight: 600;
+}
+.practice-filters .field:has([type="search"]) {
+  flex: 2 1 12rem;
+}
+.practice-filters .field input,
+.practice-filters .field select {
+  width: 100%;
+}
+.practice-filters .button {
+  min-height: 2.5rem;
+}
+.practice-filters__count {
+  margin-left: auto;
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}
+.filter-list__empty {
+  padding: var(--spacer-6) 0;
+  color: var(--color-text);
+}

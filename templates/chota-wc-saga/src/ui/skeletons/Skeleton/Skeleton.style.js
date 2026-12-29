@@ -2,24 +2,24 @@ import { css } from "lit";
 
 export default css`
 .skeleton {
-  animation: skeleton-loading 1s linear infinite alternate;
+  animation: skeleton-loading var(--animate-duration) linear var(--animate-delay) var(--animate-repeat) alternate;
   display: block;
 }
 
 @keyframes skeleton-loading {
   0% {
-    background-color: hsl(200, 20%, 80%);
+    background-color: var(--color-skeleton);
   }
   100% {
-    background-color: hsl(200, 20%, 95%);
+    background-color: var(--color-skeleton-light);
   }
 }
 
 .skeleton-text {
   width: 100%;
   height: 1rem;
-  margin-bottom: 0.5rem;
-  border-radius: 0.25rem;
+  margin-bottom: var(--spacer-1);
+  border-radius: var(--base-radius);
 }
 
 .skeleton-circle {

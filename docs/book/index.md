@@ -27,7 +27,7 @@ Agent Skills a coding agent is given, so the book and the agent follow one stand
     {%- assign n = n | plus: 1 %}
     <li class="book-contents__item">
       <a href="{{ '/' | append: part.layer | append: '/' | append: term.slug | relative_url }}">
-        <span class="book-contents__icon"><img src="{{ '/assets/img/logos/' | append: term.slug | append: '.png' | relative_url }}" alt="{{ term.title }} icon" width="28" height="28"></span>
+        {% include logo-tile.html slug=term.slug size="tiny" %}
         <span>{{ term.title }}</span>
         <span class="book-contents__no">Ch. {{ n }}</span>
       </a>

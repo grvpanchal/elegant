@@ -1,19 +1,9 @@
 {%- comment -%}
-The big logo and centred title of a term page. A playbook or a company guide has
-no logo, so it keeps the plain left-aligned title.
+The big logo over a term page's title. A playbook or a company guide has no
+logo, so its title stays plain and on the left (ui/molecules/TermHeader).
 {%- endcomment -%}
 {%- assign _logo = "/assets/img/logos/" | append: page.slug | append: ".png" -%}
 {%- assign _file = site.static_files | where: "path", _logo | first -%}
 {%- if _file -%}
-<div style="margin: 0 auto; width: 100%;">
-    <img src="/assets/img/logos/{{ page.slug }}.png" alt="{{ page.slug }}" width="256" height="256" style="display: block; margin: 0 auto; width: 256px; height: 256px;" />
-</div>
-<style>
-    h1 {
-        text-align: center;
-        margin: 0 0 4rem 0;
-        /* The longest one-word title, "Authentication", fits a phone in one piece. */
-        font-size: min(3.6rem, 12.6vw);
-    }
-</style>
+<img class="term-header__logo" src="{{ _logo | relative_url }}" alt="{{ page.slug }}" width="256" height="256">
 {%- endif -%}

@@ -9,7 +9,7 @@ export default function TodoFilters({ filtersData, events }) {
     onTodoFilterUpdate,
   } = events;
   return filtersData.isContentLoading ? html`
-    <div style=${`display: flex; gap: 1rem;`}>
+    <div style=${`display: flex; gap: var(--spacer-2);`}>
       <app-skeleton height="24px" ></app-skeleton>
       <app-skeleton height="24px" ></app-skeleton>
       <app-skeleton height="24px" ></app-skeleton>

@@ -1,0 +1,22 @@
+.dash-reco {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.dash-reco__item {
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed var(--color-line);
+}
+.dash-reco__item:last-child {
+  border-bottom: 0;
+}
+.dash-reco__link {
+  display: block;
+  font-weight: 600;
+}
+.dash-reco__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}

@@ -20,7 +20,7 @@ Atoms are the fundamental building blocks of UI—single-purpose components that
 
 2. **Framework Agnostic Props**: Accept simple, primitive props (strings, numbers, booleans, callbacks). Avoid framework-specific patterns in the interface.
 
-3. **Design Token Integration**: Take colors and fonts from the theme's custom properties, so one edit reaches every atom. Use only tokens that exist: `chota` has no spacing scale, so spacing is plain `rem`.
+3. **Design Token Integration**: Take spacing, colors, animations, radii, fonts and shadows from the theme's custom properties, so one edit reaches every atom. Use only tokens that exist: in the templates the spacing steps are `--spacer-1` to `--spacer-5`.
 
 ## Best Practices
 

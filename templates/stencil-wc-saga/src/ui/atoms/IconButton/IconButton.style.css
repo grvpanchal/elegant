@@ -3,8 +3,8 @@
 }
 
 ion-button {
-  --padding-start: 8px;
-  --padding-end: 8px;
+  --padding-start: var(--spacer-2);
+  --padding-end: var(--spacer-2);
   margin: 0;
 }
 

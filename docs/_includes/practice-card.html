@@ -8,16 +8,16 @@ cannot leave a stale title; renders nothing for an unknown slug.
 {%- endcomment -%}
 {%- assign _q = site.data.questions | where: "slug", include.slug | first -%}
 {%- if _q -%}
-<div class="practice-card" data-done-key="{{ _q.slug }}">
+<div class="practice-card">
   <p class="practice-card__label">{{ include.label | default: "Practise it" }}</p>
   <h3 class="practice-card__title"><a href="{{ '/practice/' | append: _q.slug | append: '.html' | relative_url }}">{{ _q.title }}</a></h3>
   {%- if _q.summary %}<p class="practice-card__summary">{{ _q.summary }}</p>{% endif %}
   <p class="practice-card__meta">
-    <span class="tag tag--{{ _q.format }}">{{ _q.format }}</span>
-    <span class="tag tag--{{ _q.difficulty }}">{{ _q.difficulty }}</span>
-    <span class="tag">{{ _q.layer }}</span>
-    <span class="tag">{{ _q.minutes }} min</span>
-    <span class="practice-card__done">Solved</span>
+    <app-tag tone="{{ _q.format }}">{{ _q.format }}</app-tag>
+    <app-tag tone="{{ _q.difficulty }}">{{ _q.difficulty }}</app-tag>
+    <app-tag>{{ _q.layer }}</app-tag>
+    <app-tag>{{ _q.minutes }} min</app-tag>
+    <app-done-mark class="practice-card__done" key="{{ _q.slug }}" hidden>Solved</app-done-mark>
   </p>
 </div>
 {%- endif -%}

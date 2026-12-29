@@ -1,0 +1,39 @@
+{%- comment -%} Profiles typed into this browser (ui/organisms/DeviceProfiles). The page around it says what they are not. {%- endcomment -%}
+<app-device-profiles>
+<p data-paused hidden>
+  You're signed in, so your progress is saved to your account. Sign out to use a device profile.
+</p>
+
+<div class="account-panel">
+  <div data-out>
+    <form class="account-form">
+      <label class="account-form__field">
+        <span>Profile name</span>
+        <input type="text" name="name" placeholder="Ada" autocomplete="nickname" required>
+      </label>
+      <button type="submit" class="button button--primary">Use this profile</button>
+      <p class="account-form__error" role="alert" hidden></p>
+    </form>
+    <p class="account-form__hint">A name used before reopens its profile. A new name starts empty.</p>
+  </div>
+
+  <div data-in hidden>
+    <p>Using the device profile <strong data-name></strong>, in this browser only.</p>
+    <button type="button" class="button button--secondary" data-stop>Stop using it</button>
+  </div>
+</div>
+
+<h2 class="auth-more__title">Profiles on this device</h2>
+<ul class="account-list"></ul>
+
+<h2 class="auth-more__title">Move your progress to another browser</h2>
+<p>Export the profile you're using, with its progress, and import the file in the other browser.</p>
+<div class="account-transfer">
+  <button type="button" class="button button--secondary" data-export>Export this profile</button>
+  <label class="account-transfer__import">
+    <span>Import a file</span>
+    <input type="file" accept="application/json,.json">
+  </label>
+  <p class="account-transfer__status" role="status"></p>
+</div>
+</app-device-profiles>

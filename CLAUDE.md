@@ -16,7 +16,7 @@ From the repo root:
 
 - `node index.js [template-name]` — run the CLI locally. With no arg, it shows a numbered picker of the `templates/` dirs. `-v` prints the version.
 - `npm test` — installs deps for **every** template and runs each template's `npm test` concurrently via `concurrently --kill-others-on-fail` (sets `CI=true`). This is heavy; prefer running a single template's tests directly.
-- `npm run build-demos` — runs `demos.sh`, which `cd`s into each template, runs `npm run build` and `npm run build-storybook`, copies output into `docs/demos/` and `docs/demos/storybooks/`, then builds the Jekyll site. Assumes every template already has deps installed.
+- `npm run build-demos` — runs `demos.sh`, which `cd`s into each template, runs `npm run build` and `npm run build-storybook`, copies output into `docs/demos/` and `docs/demos/storybooks/`, then builds the Jekyll site and the site's own Storybook (`docs/package.json`) into `docs/_site/storybook/`. Assumes every template already has deps installed.
 
 Working inside a single template (`cd templates/<name>`):
 
@@ -41,7 +41,7 @@ To run a single test file, use the template's native test runner directly:
 
 **The CLI is argv-driven, not flag-parsed.** `index.js` iterates `process.argv` looking for the literal string `index.js` and then treats the next arg as either `-v` or a template name that must match a folder in `templates/`. There is no arg parser; adding new flags means editing that loop.
 
-**Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered — adding a new boilerplate is purely a matter of dropping a directory into `templates/`. Nothing in `index.js` or root `package.json` enumerates them. `demos.sh` and `.github/workflows/ci.yml`, however, **do** hard-code the template list, so new templates require updates in three places: the folder, `demos.sh`, and `ci.yml`. The home page picker is a fourth: the `demos` list in `docs/assets/js/main.js`, which splits the name on `-` and shows `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
+**Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered — adding a new boilerplate is purely a matter of dropping a directory into `templates/`. Nothing in `index.js` or root `package.json` enumerates them. `demos.sh` and `.github/workflows/ci.yml`, however, **do** hard-code the template list, so new templates require updates in three places: the folder, `demos.sh`, and `ci.yml`. The home page picker is a fourth: `docs/_data/boilerplates.yml`, where each name is split on `-` to show `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
 
 **All templates share the same atomic-design source layout** (`src/ui/{atoms,molecules,organisms,templates,skeletons}`, `src/containers`, `src/state`, `src/pages` / `src/views`, `src/utils`). The `skills/` folder (`ui-atom/SKILL.md`, `ui-molecule/SKILL.md`, `ui-organism/SKILL.md`, `state-*/SKILL.md`, `server-*/SKILL.md`) documents this layout and the expected patterns for actions/reducers/selectors, accessibility, theming, SSR/SSG, micro-frontends, etc. When changing a template's structure, keep it consistent with these skills and with the sibling templates — the value proposition is that all of them are interchangeable shells over the same architecture.
 
@@ -56,62 +56,59 @@ To run a single test file, use the template's native test runner directly:
 - File-name suffix convention inside templates: `.component.*`, `.style.*`, `.stories.*`, `.type.*` (or `.type.js` with JSDoc for web components). PascalCase for component files, camelCase identifiers, UPPER_SNAKE_CASE for Redux action type constants.
 - React 19 removed `defaultProps` on function components — use default parameter values instead.
 - Test-framework compat: Vitest is the runner in React/Vue templates. Tests use `vi.*` (not `jest.*`); mocks use `vi.mock(path, async (importOriginal) => ...)` and import the mocked members directly rather than using the removed `vi.requireActual` / `vi.requireMock`. `clearMocks` and `restoreMocks` are on in `vite.config.js` / `vitest.config.js` for test isolation.
+- **Themes follow SCARFS**: `src/ui/theme.css` groups its CSS variables as Spacing, Colors, Animations, Radii, Fonts, Shadows, in that order, and component styles use the names (`var(--spacer-2)`), never a raw value. The file is identical in the seven chota templates, where chota's own spellings (`--grid-maxWidth`, `--color-lightGrey`) must stay because `chota.css` reads them; the Stencil one uses Ionic's names where Ionic reads them. Every Storybook, the site's included, opens with a **Foundation** section of six pages in the same order (`.storybook/foundation/*.mdx`, identical in the chota templates). `tokens.js` there reads the variables from the page by prefix, so a new variable shows up by itself, but a new prefix has to be added to its page.
 - Don't introduce a bundler, TypeScript, or lint config at the repo root — the root package is intentionally a thin CLI with only `colors`, `fs-extra`, `readline-sync` as runtime deps.
 
 ## Accounts
 
 There are two ways to be someone here, and they are not the same thing.
 
-A **device profile** (`account.js`, provider `local`) is a name you type:
+A **device profile** (`docs/src/state/account`, `kind: "device"`) is a name you type:
 progress namespaced per profile, a portable JSON export, no verification at all.
 `docs/account/index.md` must keep saying so: that caveat is exactly what gets
 edited out for looking untidy.
 
-A **real account** (`account-supabase.js`, provider `supabase`) is a credential
-checked by Supabase. The rule that file exists to enforce: **a token you decoded
-is not a token you verified.** A JWT payload is base64, so reading a name out of
-it proves nothing — every session is checked against the project's published
-JWKS (ES256 / EC P-256) for signature, `iss` and `exp` before it is allowed to
-mean anything, on every page load and not just at sign-in. `progress-sync.js`
-then mirrors progress to the identity, so it reaches the next browser.
+A **real account** (`docs/src/utils/identity/supabase.js`, `kind: "account"`) is a
+credential checked by Supabase. The rule that file exists to enforce: **a token
+you decoded is not a token you verified.** A JWT payload is base64, so reading a
+name out of it proves nothing — every session is checked (`jwt.js`) against the
+project's published JWKS (ES256 / EC P-256) for signature, `iss` and `exp` before
+it is allowed to mean anything, on every page load and not just at sign-in.
+`docs/src/state/sync` then mirrors progress to the identity, so it reaches the
+next browser. `oidc.js` is the same rule for any OpenID Connect issuer
+(PKCE, RS256); none is configured. `supabase.test.js` plays the forged tokens, so
+`npm run test-library` is the check after any change here.
 
-Load order is fixed and lives in **one** place, `_includes/identity-scripts.html`:
-account.js (the seam) → the `window.ELEGANT_SUPABASE` config → account-supabase.js
-→ progress.js (reads the namespace from account.js) → progress-sync.js (needs
-both). The config is assigned with `||` so an embedder, or a test, can
-override it. Two mistakes already made here, both silent: the provider registers
-on `window.ElegantAccount`, **not** `window.Account`; and `restore()` runs inside
-the provider rather than the page controller, because every page that records
-progress needs to know who is signed in and only the account page has a
-controller.
+There is no load order to keep: `main.js` dispatches `startSession()`, which asks
+`utils/identity/index.js` for the providers and restores the session. Which
+providers exist is data, `_includes/identity-config.html`; `window.ELEGANT_SUPABASE`
+and `window.ELEGANT_OIDC` win over it, so an embedder, or a test, can override it.
+Who is signed in is in the store (`getIdentity`, `getUser`) and nowhere else; a
+component is told through its container.
 
 The **publishable key is in `_config.yml` on purpose** — `sb_publishable_*` is
 designed to ship in client code. It is safe *only* while row-level security is
 on, because the key alone is what the database sees. Never add a service-role
 key anywhere under `docs/`.
 
-Only the **email** provider is enabled on the project. `account-supabase.js`
-does sign-up (confirmation email, so no session until the link is followed),
+Only the **email** provider is enabled on the project. `supabase.js` does sign-up (confirmation email, so no session until the link is followed),
 password sign-in, magic link (`/otp`), password reset (`/recover`, then
 `PUT /user` from the account page), refresh-token renewal and
 `logout?scope=local`. Signing in is `docs/account/index.md` and creating an
-account is `docs/account/create.md` (`/account/create/`); one controller,
-`account-supabase-page.js`, wires whichever forms a page has. Email links from
+account is `docs/account/create.md` (`/account/create/`); one component,
+`<app-auth-panel>`, wires whichever forms are inside it. Email links from
 both return to `/account/` (the only Redirect URL the Supabase project allows) as
 `#access_token=…&type=…` (or `#error=…`); the provider verifies that token like
 any other, wipes it from the address bar, and also handles it on `hashchange`.
-Every page change of identity goes through `ElegantAccount.useProvider()`, which
-announces `account:changed` on **document** — listen there, not on `window`.
 
-`progress-sync.js` reads and writes exactly one table, `public.progress
+`docs/src/state/sync` reads and writes exactly one table, `public.progress
 (user_id, slug, done, updated_at)`, created with RLS by
 `supabase/migrations/0001_progress.sql` — which has to be **run by hand in the
 Supabase SQL editor** (`supabase/README.md`). Until it is, PostgREST answers
 404 `PGRST205`; sync reports `unavailable` (remembered per tab for 10 minutes so
 pages do not repeat the request) and everything stays device-only. Its status
-(`window.ElegantProgressSync.status()/describe()`, `progress:sync` events) is
-what the dashboard and account page show as "Synced" vs "Device only" — keep
-one source for that sentence. Never make a page wait on sync.
+(`sync.selectors.js`) is what the dashboard and account page show as "Synced" vs
+"Device only" — keep one source for that sentence. Never make a page wait on sync.
 
 ## Training-site sections under `docs/`
 
@@ -133,10 +130,9 @@ Beyond the concept docs, `docs/` carries the practice surfaces:
   rounds and linking the bank questions that map to them. They assert a named
   third party's hiring process, so each one must carry the provenance note (commonly reported, not sourced from the company,
   subject to change). Soften the claims or delete a guide; never delete the note.
-- `docs/assets/js/{playground,progress,practice-index,certificate}.js` — the
-  workspace runner, localStorage progress, the bank's client-side filtering,
-  and the printable certificate. No backend: the site is static.
-- Progress keys (`progress.js`) are question slugs, plan concept-doc refs
+- The workspace, the filters, the certificate and everything else that moves is a
+  component in `docs/src/ui` (below). No backend: the site is static.
+- Progress keys (`docs/src/state/progress`) are question slugs, plan concept-doc refs
   (`ui/atom`) and course lessons (`lesson:<course>/<slug>`); each value is the
   ISO time it was marked done (old exports may hold `true` — count it, never
   assume a date). The dashboard's heatmap reads those times.
@@ -149,7 +145,7 @@ Beyond the concept docs, `docs/` carries the practice surfaces:
   Reading time is computed from the body. Run `python3 scripts/check-courses.py`
   after any change; `_includes/course-data.html` resolves a course for every
   surface that lists lessons.
-- `docs/dashboard/` — computed in the browser (`assets/js/dashboard.js`) from
+- `docs/dashboard/` — computed in the browser (`docs/src/state/catalog`) from
   progress against a catalogue the page embeds from `docs/_data`; never
   hard-code a count.
 - `docs/skills/index.md` (`/skills/`) — every Agent Skill, from
@@ -163,7 +159,7 @@ Beyond the concept docs, `docs/` carries the practice surfaces:
   `summary`, or a term doc's first Key Insight sentence. Any other page needs
   its own `description` (`material.py seo` fails without one).
 - `docs/pricing/` + `docs/_data/pricing.yml` + `paypal:` in `_config.yml` —
-  PayPal **sandbox** checkout (`assets/js/pricing.js`). Prices are placeholders
+  PayPal **sandbox** checkout (`<app-checkout>`). Prices are placeholders
   owned by the CFO office (`price_usd: 0` = "Price to be set"); the sandbox
   order uses `sandbox_amount_usd`. Orders are created and captured client-side,
   receipts kept in localStorage under the account namespace
@@ -182,6 +178,52 @@ Beyond the concept docs, `docs/` carries the practice surfaces:
   `blob:` is not hierarchical, so an absolute path has no base to resolve
   against and throws. These tests need a DOM, so they run in a
   browser, not under Node.
+
+## The site's component library (`docs/src/`, `/storybook/`)
+
+The site is built the way it teaches: Jekyll is the server layer, writing real
+HTML; `docs/src/ui` is the UI layer, one folder a component; `docs/src/state` is
+the state layer, one Redux store. **There is no build step**: `docs/src/` is served
+as it is written. Serving it never needs npm, so keep it that way.
+
+- `docs/src/ui/{atoms,molecules,organisms,skeletons,templates}/<Name>/` holds
+  `<Name>.style.css` and `<Name>.stories.js`, plus `<Name>.component.js` when it
+  does something. A component is a custom element, `<app-kebab-name>`, in the light
+  DOM: it takes **props** (`static props`, each an attribute, or `data` for a
+  property only) and raises **events**. `AppElement` enhances HTML that Jekyll has
+  written; `RenderedElement` draws its own with lit-html. Markup that needs no
+  script is an include and a class.
+- `docs/src/containers/<Name>.container.js` connects a component to the store with
+  `connect()`, and holds no markup. The store reaches `localStorage`, Supabase and
+  PayPal only through operations.
+- `docs/src/registry.js` maps each tag to a lazy `import()`; `utils/autoload.js`
+  loads a component when its tag is on the page. A new component goes in there.
+- `{% import_map body %}` (`_plugins/import_map.rb`) writes the import map, with a
+  digest on each URL, and low-priority preloads for what this page uses. Modules
+  name each other `elegant/<path under src>`, never relatively. Third-party code is
+  vendored in `docs/assets/vendor`, with no CDN.
+- `ui/theme/tokens.css` names the theme's values in SCARFS order, as the templates do:
+  `--spacer-*`, `--color-*`, `--animate-*`, `--radius-*`, `--font-*`, `--shadow-*`. A
+  component never holds a raw colour, time, corner or font, nor a length or font size
+  that is one of the steps. `assets/css/style.scss` gathers every component's CSS.
+- `/storybook/` is Storybook 10, the package, set up as the templates have it: `docs/`
+  has its own `package.json` and `.storybook/`. Only Storybook is built; the site is
+  not, and nothing in `docs/package.json` may be needed to serve it. Storybook reaches
+  the same files by the same names (`main.js`, `resolveId`), and `preview.js` defines
+  the components without their containers.
+- A `<Name>.stories.js` starts `export default { title: "Level/Name"` and exports one
+  story a state, with a `play` for what it does. The description is the component's
+  opening comment. Markup that Jekyll writes is a `<template data-part>` in
+  `docs/storybook/parts.html`, made of the same includes the pages use, and a story
+  asks for it with `part()` (`#storybook/parts.js`). So **the site is built first**:
+  `bundle exec jekyll build`, then `npm run storybook` or `npm run build-storybook`.
+  `demos.sh` copies the result over `docs/storybook/index.html`.
+
+After any change under `docs/src`: `npm run check-library` (layers, names, tokens,
+imports) and `npm run test-library` (sign-in, sync, dashboard logic) at the root, and
+`npm test` in `docs/`: every story, in Chromium, has to draw, play and pass axe-core
+(`CHROMIUM_PATH` names a browser to use, `npx playwright install chromium` fetches
+one). The brand orange's contrast is the one known exception, in `preview.js`.
 
 ## The organisation (`.benzene/`)
 

@@ -1,0 +1,43 @@
+/* How many questions there are to practise on, by format. */
+.landing-proof {
+  margin: var(--spacer-8) auto 0;
+  text-align: center;
+}
+
+.landing-proof__total {
+  margin: 0 0 var(--spacer-4);
+  font-size: 1.15rem;
+  color: var(--color-ink);
+}
+.landing-proof__total strong {
+  color: var(--color-brand);
+  font-size: 1.6rem;
+}
+
+.landing-proof__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--spacer-3);
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.landing-proof__grid li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem var(--spacer-2);
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-card);
+  background: var(--color-page);
+}
+.landing-proof__grid strong {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--color-ink);
+}
+.landing-proof__grid span {
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}

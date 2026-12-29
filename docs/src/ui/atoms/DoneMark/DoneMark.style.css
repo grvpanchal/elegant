@@ -1,0 +1,6 @@
+app-done-mark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-pass);
+}

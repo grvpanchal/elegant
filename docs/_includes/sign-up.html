@@ -1,0 +1,38 @@
+{%- comment -%} The sign-up card (ui/organisms/AuthPanel). It ships hidden, as sign-in.html does. {%- endcomment -%}
+<app-auth-panel class="auth" role="region" aria-labelledby="auth-title">
+  <h1 class="auth__title" id="auth-title" tabindex="-1" data-heading>Create your account</h1>
+  <p class="auth__switch" data-switch>Already have an account? <a href="{{ '/account/' | relative_url }}">Sign in</a></p>
+  <p class="auth__lede" data-lede hidden></p>
+
+  <div class="auth-card" data-panel hidden>
+    <p class="note" data-notice hidden></p>
+    <div data-signed-out>
+      <form class="auth-form" data-view="signup" data-form="signup" data-switchable data-title="Create your account" novalidate>
+        <label class="auth-form__label" for="signup-email">Email</label>
+        <input class="auth-form__input" id="signup-email" type="email" name="email" autocomplete="email" required>
+        <label class="auth-form__label" for="signup-password">Password</label>
+        <input class="auth-form__input" id="signup-password" type="password" name="password" autocomplete="new-password" required minlength="8" aria-describedby="signup-hint">
+        <p class="auth-form__hint" id="signup-hint">At least 8 characters.</p>
+        <button type="submit" class="button button--primary button--block">Create account</button>
+      </form>
+
+      <div class="auth-sent" data-view="sent" data-title="Check your email" hidden>
+        <p>We sent a link to <strong data-sent-to></strong>. Open it to confirm your address, and you're signed in.</p>
+        <button type="button" class="button button--secondary button--block" data-action="resend" hidden>Resend the email</button>
+        <p class="auth-form__back"><button type="button" class="button button--link" data-goto="signup">Use a different email</button></p>
+      </div>
+    </div>
+
+    <div class="account-signedin" data-signed-in data-title="You're signed in" hidden>
+      <p class="account-signedin__who">Signed in as <strong data-email></strong></p>
+      <p class="account-signedin__actions">
+        <a class="button button--primary button--block" href="{{ '/dashboard/' | relative_url }}">Open your dashboard</a>
+        <a class="button button--secondary button--block" href="{{ '/account/' | relative_url }}">Your account</a>
+      </p>
+    </div>
+  </div>
+
+  <p class="auth-card auth__absent" data-absent{% if site.supabase.url and site.supabase.anon_key %} hidden{% endif %}>
+    Accounts aren't set up on this copy of the site. Your progress is saved in this browser.
+  </p>
+</app-auth-panel>

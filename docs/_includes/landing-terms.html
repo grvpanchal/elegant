@@ -17,7 +17,7 @@ landing group.
       {%- for term in terms %}
       <li>
         <a class="term-tile" href="{{ '/' | append: layer | append: '/' | append: term.slug | relative_url }}">
-          <span class="term-tile__icon"><img src="{{ '/assets/img/logos/' | append: term.slug | append: '.png' | relative_url }}" alt="{{ term.title }} icon" width="48" height="48" loading="lazy"></span>
+          {% include logo-tile.html slug=term.slug lazy=true %}
           <span class="term-tile__label">{{ term.title }}</span>
         </a>
       </li>

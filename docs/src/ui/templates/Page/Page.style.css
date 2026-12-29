@@ -1,0 +1,24 @@
+/* Every page: a header that stays, the content in one column, and a footer. */
+.page-header {
+  color: var(--color-on-accent);
+  background-color: var(--color-brand);
+  background-image: linear-gradient(120deg, var(--color-brand-deep), var(--color-brand));
+}
+
+.page-header-fixed {
+  position: fixed;
+  /* Above the code panels, which are positioned and scroll under it. */
+  z-index: 100;
+  width: 100%;
+  background-color: var(--color-page);
+}
+
+.page-header-fixed + main {
+  padding-top: 80px;
+}
+
+@media print {
+  .page-header-fixed {
+    display: none;
+  }
+}

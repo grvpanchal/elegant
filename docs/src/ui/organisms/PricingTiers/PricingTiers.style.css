@@ -1,0 +1,119 @@
+/* What each tier has and costs. The Checkout organism runs the order. */
+.pricing-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--spacer-4);
+  padding: 0;
+  margin: 0 0 var(--spacer-7);
+  list-style: none;
+}
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacer-5);
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-top: 4px solid var(--color-line-control);
+  border-radius: var(--radius-card);
+}
+.tier--paid {
+  border-top-color: var(--color-brand);
+}
+.tier__name {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--color-ink);
+}
+.tier__tagline {
+  margin: var(--spacer-1) 0 var(--spacer-3);
+  font-size: var(--font-size-4);
+  color: var(--color-text);
+}
+.tier__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0 0 var(--spacer-1);
+}
+.tier__price strong {
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--color-ink);
+}
+.tier__price span {
+  font-size: var(--font-size-2);
+  color: var(--color-text);
+}
+.tier__tbd {
+  font-size: 1.35rem !important;
+}
+.tier__sandbox {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 0.1rem var(--spacer-2);
+  margin: 0 0 var(--spacer-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+  border-radius: var(--radius-field);
+}
+.tier__features {
+  flex: 1 1 auto;
+  padding: 0;
+  margin: var(--spacer-2) 0 var(--spacer-4);
+  list-style: none;
+}
+.tier__features li {
+  position: relative;
+  padding-left: 1.4rem;
+  margin: 0.4rem 0;
+  font-size: var(--font-size-4);
+}
+.tier__features li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.4em;
+  width: 0.4rem;
+  height: 0.7rem;
+  border: solid var(--color-pass);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.tier__features li.is-planned {
+  color: var(--color-text);
+}
+.tier__features li.is-planned::before {
+  border-color: var(--color-line-control);
+}
+.tier__planned {
+  padding: 0 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text);
+  border: 1px solid var(--color-line-control);
+  border-radius: var(--radius-control);
+}
+.tier__cta--free {
+  color: var(--color-ink);
+  background: var(--color-page);
+  border-color: var(--color-line-control);
+}
+.tier__cta--free:hover {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: var(--color-accent);
+}
+.tier__cta-note {
+  font-weight: 400;
+}
+.main-content .tier__name {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-ink);
+}

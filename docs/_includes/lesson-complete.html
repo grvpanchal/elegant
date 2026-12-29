@@ -1,0 +1,8 @@
+{%- comment -%} The box at the end of a lesson (ui/molecules/LessonComplete). `key` is the lesson's. {%- endcomment -%}
+<app-lesson-complete class="lesson-complete" key="{{ include.key }}">
+  <label class="lesson-complete__toggle">
+    {% include progress-check.html key=include.key %}
+    <span>Mark lesson complete</span>
+  </label>
+  <p class="lesson-complete__note" role="status" aria-live="polite"></p>
+</app-lesson-complete>

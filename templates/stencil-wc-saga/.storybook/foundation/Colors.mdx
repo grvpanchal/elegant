@@ -1,0 +1,29 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Colors" />
+
+# Colors
+
+The **C** in SCARFS. The names are Ionic's; primary, success and danger have Elegant's values. Each one also has an `-rgb`, `-contrast`, `-shade` and `-tint`, not shown here. `--app-accent` is our own: primary for text and thin lines, lighter on a dark page.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('app', 'ion-color').filter(({ name }) => !/-(rgb|contrast|shade|tint|step-\d+)$/.test(name)).map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '2em', background: `var(${name})`, border: '1px solid rgb(0 0 0 / 15%)' }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```css
+ion-router-link {
+  --color: var(--app-accent);
+}
+```

@@ -1,0 +1,2 @@
+export const READ_PROGRESS = "READ_PROGRESS";
+export const MARK_PROGRESS = "MARK_PROGRESS";

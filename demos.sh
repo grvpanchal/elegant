@@ -89,4 +89,12 @@ echo "Copying skills into _site..."
 mkdir -p _site/skills
 cp -R ../skills/* _site/skills/
 
+# The site's own Storybook. Its stories show the HTML that Jekyll has just
+# written, so it comes after the site. Without it /storybook/ would be a page
+# that says how to run it, so a failure stops here.
+echo "building the site's Storybook..."
+npm install || exit 1
+npm run build-storybook || exit 1
+cp -R storybook-static/. _site/storybook/
+
 echo "Docs build complete."

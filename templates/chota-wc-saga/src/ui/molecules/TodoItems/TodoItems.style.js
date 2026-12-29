@@ -6,6 +6,6 @@ export default css`
   padding: 0;
 }
 .empty-text {
-  padding-top: 1.5rem;
+  padding-top: var(--spacer-3);
 }
 `;

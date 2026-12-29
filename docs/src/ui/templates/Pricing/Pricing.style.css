@@ -1,0 +1,47 @@
+/* The pricing page around its tiers. It is unpublished until prices are set. */
+.pricing__head {
+  max-width: 46rem;
+}
+.pricing__badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  margin: 0 0 var(--spacer-2);
+  font-size: var(--font-size-1);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-warn);
+  background: var(--color-warn-tint);
+  border: 2px solid var(--color-warn-line);
+  border-radius: var(--radius-field);
+}
+.pricing__lede {
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.sandbox-note {
+  padding: 0.85rem var(--spacer-4);
+  margin: 0 0 var(--spacer-6);
+  color: var(--color-warn-ink);
+  background: var(--color-warn-tint);
+  border: 1px solid var(--color-warn-line);
+  border-left: 5px solid var(--color-warn-edge);
+  border-radius: var(--radius-field);
+}
+.sandbox-note p {
+  margin: 0;
+}
+
+.pricing-faq {
+  max-width: 46rem;
+}
+.pricing-faq dt {
+  margin-top: var(--spacer-4);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.pricing-faq dd {
+  margin: var(--spacer-1) 0 0;
+  color: var(--color-text);
+}

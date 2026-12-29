@@ -9,7 +9,7 @@
 #   - every lesson slug below has a page at docs/courses/<course.slug>/<slug>.md
 #     whose front matter has `course: <course.slug>` and `slug: <slug>`
 #   - every lesson page is listed in exactly one module here
-#   - a lesson's progress key is "lesson:<course>/<slug>" (progress.js)
+#   - a lesson's progress key is "lesson:<course>/<slug>" (docs/src/state/progress)
 #
 # Reading time is computed from the lesson body at build time; never type it.
 - slug: ui-layer

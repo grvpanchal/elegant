@@ -1,0 +1,45 @@
+/* The whole course, folded up at the end of each lesson, with the lessons that are
+   done marked. */
+.lesson-outline summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.lesson-outline {
+  max-width: 46rem;
+  padding: var(--spacer-3) var(--spacer-4);
+  margin: 0 0 var(--spacer-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+}
+.lesson-outline summary {
+  font-weight: 700;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.lesson-outline__module {
+  margin: var(--spacer-3) 0 var(--spacer-1);
+  font-size: var(--font-size-1);
+  font-weight: 700;
+  color: var(--color-text);
+}
+.lesson-outline__list {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+.lesson-outline__list li {
+  padding: 0.15rem 0;
+}
+.lesson-outline__list .is-current a {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.lesson-outline__done {
+  margin-left: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-pass);
+}
+

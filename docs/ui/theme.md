@@ -2,11 +2,11 @@
 title: Theme
 layout: doc
 slug: theme
-reviewed: 2026-12-24
+reviewed: 2026-12-29
 ---
 # Theme
 
-> - A short, closed list of named values: colour, type and grid sizes
+> - A short, closed list of named values: spacing, colours, animations, radii, fonts and shadows (SCARFS)
 > - Components use the names; only the theme file knows the values
 > - Dark mode is the same names with a second set of values
 
@@ -20,11 +20,13 @@ For an agent, that list of names is an API, and there are two ways to break it. 
 
 ### Where it lives
 
-In every template the theme is `src/ui/theme.css`. The seven chota templates set the fourteen custom properties that the [chota](https://jenil.github.io/chota/) stylesheet reads: nine colours, two grid sizes, a font size and two font families. Chota declares the same names on `:root` with its own values, so `theme.css` has to load after it. Sass variables would not do here: they are gone after the build, and nothing can switch them in the browser.
+In every template the theme is `src/ui/theme.css`. It follows the [SCARFS pattern](https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000): the names stand in six groups, always in the order **s**pacing, **c**olours, **a**nimations, **r**adii, **f**onts, **s**hadows. So you know where to look for a value and where to add one, and each group has a page under **Foundation** in the template's Storybook.
+
+Fourteen of the names in the seven chota templates belong to [chota](https://jenil.github.io/chota/), whose stylesheet reads them: nine colours, two grid sizes, a font size and two font families. Chota declares the same names on `:root` with its own values, so `theme.css` has to load after it. Sass variables would not do here: they are gone after the build, and nothing can switch them in the browser.
 
 The theme sits below the [atoms](atom.html). Everything in `ui/` may use its names, and it depends on nothing in the app. The [store](../state/store.html) knows which theme is active, as the string `light` or `dark`. It never knows what a theme looks like.
 
-The Stencil template keeps its theme on Ionic's variable names. If you use Tailwind, its [`@theme` variables](https://tailwindcss.com/docs/theme) are this same list with a different spelling. The rule survives the tool: names in components, values in one place. The Lit template breaks it today. Its `index.html` holds a second copy of the list, and the app reads that copy, so a new value has to be written in both files.
+Where Ionic reads a variable, the Stencil template uses Ionic's name for it. If you use Tailwind, its [`@theme` variables](https://tailwindcss.com/docs/theme) are this same list with a different spelling. The rule survives the tool: names in components, values in one place.
 
 ### Name the role, not the look
 
@@ -34,7 +36,7 @@ Keep names you inherit from a library, because its CSS reads them. Name the ones
 
 ### A dark theme is a set of decisions
 
-`body.dark` in the chota templates overrides five of the fourteen names. The other nine keep their light value, and that is a decision too. `--color-primary` is one of them. It works as the fill behind white button text, at 7.9:1. As the colour of a plain link on the black page it reaches 2.7:1, where WCAG asks for 4.5:1.
+`body.dark` in the chota templates overrides five of chota's fourteen names. The other nine keep their light value, and that is a decision too. `--color-primary` is one of them. It works as the fill behind white button text, at 7.9:1. As the colour of a plain link on the black page it reaches 2.7:1, where WCAG asks for 4.5:1.
 
 One name is doing two jobs there. When no single value can do both in both themes, split the role. The Stencil example below shows how.
 
@@ -46,7 +48,7 @@ A saved choice also has to be applied before the first paint, by a small inline 
 
 ### What an agent gets wrong here
 
-Many design systems have a `--color-border` and a `--spacing-md`, so an agent that has not read your file will write them. Neither exists in these templates. There is no spacing scale at all: the component styles use plain `rem` values. If your rule says "use spacing tokens" and there are none, you have asked for invention.
+Many design systems have a `--color-border` and a `--spacing-md`, so an agent that has not read your file will write them. Neither exists in these templates: a border is `--color-lightGrey`, and the spacing steps are `--spacer-1` to `--spacer-5`. If your rule says "use spacing tokens" and the file has none, you have asked for invention.
 
 Alice Moore [describes this happening](https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system): with a spacing check switched on before the spacing tokens were finished, agents made up token names. So complete the list for one category, colour first, and only then enforce it.
 
@@ -63,6 +65,16 @@ The values are the same in all seven chota templates:
 ```css
 /* templates/chota-react-redux/src/ui/theme.css */
 :root {
+  /* Spacing */
+  --spacer-1: 0.5rem;
+  --spacer-2: 1rem;
+  --spacer-3: 1.5rem;
+  --spacer-4: 2rem;
+  --spacer-5: 5rem;
+  --grid-gutter: 2rem;
+  --grid-maxWidth: 120rem;
+
+  /* Colors */
   --bg-color: #ffffff;
   --bg-secondary-color: #f3f3f6;
   --color-primary: #3b48a6;
@@ -71,12 +83,25 @@ The values are the same in all seven chota templates:
   --color-darkGrey: #3f4144;
   --color-error: #d43939;
   --color-success: #28bd14;
-  --grid-maxWidth: 120rem;
-  --grid-gutter: 2rem;
+  --color-skeleton: hsl(200, 20%, 80%);
+  --color-skeleton-light: hsl(200, 20%, 95%);
+
+  /* Animations */
+  --animate-duration: 1s;
+  --animate-delay: 0s;
+  --animate-repeat: infinite;
+
+  /* Radii */
+  --base-radius: 4px;
+
+  /* Fonts */
   --font-size: 1.6rem;
   --font-color: #333333;
   --font-family-sans: sans-serif;
   --font-family-mono: monaco, "Consolas", "Lucida Console", monospace;
+
+  /* Shadows */
+  --elevation-1: 0 1px 3px var(--color-grey);
 }
 
 body.dark {
@@ -85,7 +110,11 @@ body.dark {
   --font-color: #f5f5f5;
   --color-grey: #ccc;
   --color-darkGrey: #777;
+  --color-skeleton: hsl(200, 20%, 20%);
+  --color-skeleton-light: hsl(200, 20%, 30%);
+  --elevation-1: 0 1px 3px var(--color-grey); /* again, to pick up the grey above */
 }
+/* ... */
 ```
 
 A container that draws nothing keeps the class in step with the store:
@@ -204,12 +233,14 @@ The Stencil template keeps the brand colour for fills and adds a role for text a
 /* ... */
 :root,
 .ion-palette-dark {
+  /* ... */
   --ion-color-primary: #3b48a6;
   /* ... */
 
   /* Primary for text and thin lines. On a dark page #3b48a6 is too dim to
      read, so there it is a lighter tint of the same colour. */
   --app-accent: #3b48a6;
+  /* ... */
 }
 
 .ion-palette-dark {
@@ -266,7 +297,7 @@ A theme file is short enough to show in full, so never describe it. The thing to
 
 ```markdown
 ## Theme (src/ui/theme.css)
-- Colour in ui/ comes from a theme.css custom property or a chota class.
+- Colour, spacing, corners, shadows and timing in ui/ come from a theme.css custom property or a chota class.
 - Use only names defined in theme.css. They are case sensitive.
 - If no name fits, stop and say what is missing. No raw value, no fallback.
 - Name new tokens by role (--color-warning), never by look (--color-orange).
@@ -277,13 +308,13 @@ A theme file is short enough to show in full, so never describe it. The thing to
 
 ### How to check the result
 
-- **Raw values.** This prints three lines in each chota template, one in `Loader` and two in `Skeleton`, and none in the Stencil template. A fourth line is a failed review:
+- **Raw colours.** This prints nothing in any template. A line is a failed review:
 
   ```bash
   grep -rnE "#[0-9a-fA-F]{3,8}\b|(rgb|hsl)a?\(" src/ui --include='*.style.*'
   ```
 
-- **Invented names.** This lists every name used in `src/ui` that `theme.css` does not define. It prints nothing in the chota templates. In the Stencil one it prints `--ion-color-medium`, which Ionic defines:
+- **Invented names.** This lists every name used in `src/ui` that `theme.css` does not define. It prints nothing in the chota templates. In the Stencil one it prints `--ion-color-medium` and `--ion-default-font`, which Ionic defines:
 
   ```bash
   comm -13 \
@@ -321,7 +352,7 @@ A theme file is short enough to show in full, so never describe it. The thing to
 **Mistake:** Checking only for `#`, while the value is written as a function.
 
 ```css
-/* ❌ BAD: templates/chota-react-redux/src/ui/skeletons/Skeleton/Skeleton.style.css */
+/* ❌ BAD: a search for # finds nothing here */
 @keyframes skeleton-loading {
   0% {
     background-color: hsl(200, 20%, 80%);
@@ -333,18 +364,18 @@ A theme file is short enough to show in full, so never describe it. The thing to
 ```
 
 ```css
-/* ✅ GOOD: a tint of the text colour, correct in any theme */
+/* ✅ GOOD: templates/chota-react-redux/src/ui/skeletons/Skeleton/Skeleton.style.css */
 @keyframes skeleton-loading {
   0% {
-    background-color: color-mix(in srgb, var(--font-color) 10%, var(--bg-color));
+    background-color: var(--color-skeleton);
   }
   100% {
-    background-color: color-mix(in srgb, var(--font-color) 20%, var(--bg-color));
+    background-color: var(--color-skeleton-light);
   }
 }
 ```
 
-**Why it matters:** This one is in our own templates. In the dark theme the [skeleton](skeleton.html) pulses almost white on a black page. When you need a shade the list does not have, `color-mix()` derives it from two names that are on it.
+**Why it matters:** Our own templates shipped the first version. In the dark theme the [skeleton](skeleton.html) pulsed almost white on a black page, until both colours got a name and a dark value. A new shade needs a name in `theme.css` too, and `color-mix()` can derive its value from two names that are already there.
 
 ### 3. Choosing colours in JavaScript
 **Mistake:** Reading the theme name in a component to pick a value.
@@ -421,6 +452,7 @@ body.dark {
 
 ## References
 
+- [The online SCARFS pattern and its evolution to web components](https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000): the pattern that the templates' theme files follow
 - [Design Tokens specification reaches first stable version](https://www.w3.org/community/design-tokens/2025/10/28/design-tokens-specification-reaches-first-stable-version/), Design Tokens Community Group, October 2025: a shared file format, published by a community group and not a W3C standard
 - [How to Make AI Agents Follow Your Design System](https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system), Alice Moore, June 2026: enforcing tokens with a linter, one category at a time
 - [CSS Custom Properties for Cascading Variables](https://www.w3.org/TR/css-variables-1/), W3C: what "invalid at computed-value time" means for an undefined name

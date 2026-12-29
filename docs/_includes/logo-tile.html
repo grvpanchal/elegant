@@ -1,0 +1,15 @@
+{%- comment -%}
+A term's logo in its orange tile. `size` is tiny, small, large or huge; none is
+the size of a term tile. The logo repeats the name beside it, so its alt text is
+empty unless `alt` says more.
+
+Usage:  {% include logo-tile.html slug="ssr" size="large" alt="Browser with a server" %}
+{%- endcomment -%}
+{%- case include.size -%}
+{%- when "tiny" -%}{%- assign _px = 28 -%}
+{%- when "small" -%}{%- assign _px = 32 -%}
+{%- when "large" -%}{%- assign _px = 56 -%}
+{%- when "huge" -%}{%- assign _px = 64 -%}
+{%- else -%}{%- assign _px = 48 -%}
+{%- endcase -%}
+<app-logo-tile{% if include.size %} size="{{ include.size }}"{% endif %}><img src="{{ '/assets/img/logos/' | append: include.slug | append: '.png' | relative_url }}" alt="{{ include.alt }}" width="{{ _px }}" height="{{ _px }}"{% if include.lazy %} loading="lazy"{% endif %}></app-logo-tile>

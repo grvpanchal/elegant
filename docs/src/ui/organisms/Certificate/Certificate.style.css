@@ -1,0 +1,45 @@
+.certificate-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacer-3);
+  margin: var(--spacer-6) 0;
+}
+.certificate-form .field input,
+.certificate-form .field select {
+  min-width: 12rem;
+}
+.certificate-form .button {
+  min-height: 2.5rem;
+}
+
+.certificate {
+  padding: var(--spacer-8);
+  margin: var(--spacer-7) 0;
+  text-align: center;
+  border: 3px double var(--color-brand);
+  border-radius: var(--radius-card);
+}
+.certificate__kicker {
+  margin: 0;
+  font-size: var(--font-size-1);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.certificate__name {
+  margin: var(--spacer-2) 0;
+  font-size: 2rem;
+}
+.certificate__score,
+.certificate__date {
+  margin: var(--spacer-1) 0;
+  font-size: var(--font-size-3);
+  color: var(--color-text);
+}
+@media print {
+  .certificate-form,
+  .certificate__note {
+    display: none;
+  }
+}

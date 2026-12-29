@@ -21,14 +21,15 @@ Required params:
 Text in `backticks` is shown as code (quiz-text.html).
 {%- endcomment -%}
 {%- assign _opts = include.options | split: ';;' -%}
-<form class="quiz-mcq" data-correct="{{ include.correct }}" novalidate>
+<app-quiz class="quiz-mcq" correct="{{ include.correct }}">
+<form novalidate>
   <p class="quiz-mcq__question" id="quiz-{{ include.id }}-q"><strong>{% include quiz-text.html text=include.question %}</strong></p>
   <ul class="quiz-mcq__options" role="radiogroup" aria-labelledby="quiz-{{ include.id }}-q">
     {%- for opt in _opts -%}
       {%- assign parts = opt | split: '|' -%}
       {%- assign letter = parts[0] | strip -%}
       {%- assign text = parts[1] | strip -%}
-      <li>
+      <li role="none">
         <label class="quiz-mcq__option">
           <input type="radio" name="quiz-{{ include.id }}" value="{{ letter }}" required>
           <span class="quiz-mcq__letter">{{ letter }}</span>
@@ -38,8 +39,8 @@ Text in `backticks` is shown as code (quiz-text.html).
     {%- endfor -%}
   </ul>
   <div class="quiz-mcq__actions">
-    <button type="submit" class="quiz-mcq__submit">Submit</button>
-    <button type="reset" class="quiz-mcq__reset" hidden>Try again</button>
+    <button type="submit" class="button button--primary">Submit</button>
+    <button type="reset" class="button button--secondary" hidden>Try again</button>
   </div>
   <div class="quiz-mcq__result" role="status" aria-live="polite" hidden>
     <p class="quiz-mcq__verdict"></p>
@@ -47,3 +48,4 @@ Text in `backticks` is shown as code (quiz-text.html).
     <div class="quiz-mcq__explanation">{% include quiz-text.html text=include.explanation %}</div>
   </div>
 </form>
+</app-quiz>

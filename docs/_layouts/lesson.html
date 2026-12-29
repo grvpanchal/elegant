@@ -12,7 +12,7 @@ One lesson of a free course. Front matter is a contract:
   description, insight
 
 Order, prev/next and "Lesson n of m" come from courses.yml; "mark complete" is
-a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
+a progress key, "lesson:<course>/<slug>", so it syncs like a question does.
 {%- endcomment -%}
 {%- assign course = site.data.courses | where: "slug", page.course | first -%}
 {%- assign key = "lesson:" | append: page.course | append: "/" | append: page.slug -%}
@@ -38,7 +38,7 @@ a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
 {%- if idx > 0 -%}{%- assign prev = cd_lessons[prev_i] -%}{%- endif -%}
 {%- assign next = cd_lessons[next_i] -%}
 {%- endif -%}
-<article class="lesson" data-lesson-key="{{ key }}">
+<article class="lesson">
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{{ '/courses/' | relative_url }}">Courses</a> /
     {% if course %}<a href="{{ '/courses/' | append: course.slug | append: '/' | relative_url }}">{{ course.title }}</a> /{% endif %}
@@ -57,11 +57,11 @@ a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
   {%- if tdoc %}
   <aside class="lesson-term" aria-label="The term this lesson teaches">
     <a class="lesson-term__tile" href="{{ '/' | append: tlayer | append: '/' | append: tslug | append: '.html' | relative_url }}" tabindex="-1" aria-hidden="true">
-      <img src="{{ '/assets/img/logos/' | append: tslug | append: '.png' | relative_url }}" alt="" width="48" height="48">
+      {% include logo-tile.html slug=tslug %}
     </a>
     <div class="lesson-term__body">
       <p class="lesson-term__label">The term · {{ tlabel }} layer</p>
-      <p class="lesson-term__name"><a href="{{ '/' | append: tlayer | append: '/' | append: tslug | append: '.html' | relative_url }}">{{ tdoc.title }}</a> <span class="lesson-term__more">— read the full doc</span></p>
+      <p class="lesson-term__name"><a href="{{ '/' | append: tlayer | append: '/' | append: tslug | append: '.html' | relative_url }}">{{ tdoc.title }} <span class="lesson-term__more">— read the full doc</span></a></p>
       {%- if page.insight %}
       <p class="lesson-term__insight"><strong>Key insight.</strong> {{ page.insight }}</p>
       {%- endif %}
@@ -79,13 +79,7 @@ a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
     {% include practice-card.html slug=page.practice %}
   </section>
 
-  <div class="lesson-complete" data-question data-slug="{{ key }}">
-    <label class="lesson-complete__toggle">
-      <input type="checkbox" data-progress-toggle="{{ key }}">
-      <span>Mark lesson complete</span>
-    </label>
-    <p class="lesson-complete__note" data-lesson-note role="status" aria-live="polite"></p>
-  </div>
+  {% include lesson-complete.html key=key %}
 
   {%- if course %}
   <nav class="lesson-pager" aria-label="Lessons">
@@ -121,9 +115,9 @@ a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
       {%- for s in m.lessons -%}
       {%- assign lp = cd_lessons | where: "slug", s | first -%}
       {%- if lp %}
-      <li data-done-key="lesson:{{ course.slug }}/{{ s }}"{% if s == page.slug %} class="is-current"{% endif %}>
+      <li{% if s == page.slug %} class="is-current"{% endif %}>
         <a href="{{ lp.url | relative_url }}"{% if s == page.slug %} aria-current="page"{% endif %}>{{ lp.title }}</a>
-        <span class="lesson-outline__done">done</span>
+        <app-done-mark class="lesson-outline__done" key="lesson:{{ course.slug }}/{{ s }}" hidden>done</app-done-mark>
       </li>
       {%- endif -%}
       {%- endfor %}
@@ -132,4 +126,3 @@ a progress.js key, "lesson:<course>/<slug>", so it syncs like a question does.
   </details>
   {%- endif %}
 </article>
-<script type="text/javascript" src="{{ '/assets/js/courses.js' | relative_url }}" defer></script>

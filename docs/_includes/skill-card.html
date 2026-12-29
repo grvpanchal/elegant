@@ -1,12 +1,12 @@
 {%- comment -%}
 The Agent Skill that encodes a term, as one slim row: the install command, a
-copy button and the SKILL.md download. main.js wires the copy button.
+copy button and the SKILL.md download.
 
 Usage:  {% include skill-card.html skill="ui-props" %}
         {% include skill-card.html skill="ui-props" sticky=true %}
 
 With sticky=true the row docks under the site header on desktop once the page's
-h1 has scrolled past, with that title on its left (main.js, skill-alert.scss).
+h1 has scrolled past, with that title on its left (ui/molecules/SkillRow).
 
 Renders nothing for a skill that is not in docs/_data/skills.yml, so a typo
 cannot ship a dead download link.
@@ -14,13 +14,14 @@ cannot ship a dead download link.
 {%- assign _skill = include.skill -%}
 {%- if _skill and site.data.skills contains _skill -%}
 {%- assign _install = "npx skills add " | append: site.skills_repo | append: " --skill " | append: _skill -%}
-<div class="skill-alert{% if include.sticky %} skill-alert--sticky{% endif %}" role="group" aria-label="Agent Skill: {{ _skill }}">
+<app-skill-row class="skill-alert{% if include.sticky %} skill-alert--sticky{% endif %}"{% if include.sticky %} sticky{% endif %} role="group" aria-label="Agent Skill: {{ _skill }}">
   {%- if include.sticky %}
   <span class="skill-alert__title" aria-hidden="true"></span>
   {%- endif %}
   <div class="skill-alert__command">
-    <code>{{ _install }}</code>
-    <button type="button" class="skill-alert__copy" data-copy="{{ _install }}" aria-label="Copy install command for {{ _skill }}" title="Copy install command">
+    <code tabindex="0">{{ _install }}</code>
+    <app-copy-button value="{{ _install }}">
+    <button type="button" class="skill-alert__copy" aria-label="Copy install command for {{ _skill }}" title="Copy install command">
       <svg class="skill-alert__copy-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/>
       </svg>
@@ -29,11 +30,12 @@ cannot ship a dead download link.
       </svg>
     </button>
     <span class="skill-alert__status sr-only" role="status"></span>
+    </app-copy-button>
   </div>
   <a href="{{ '/skills/' | append: _skill | append: '/SKILL.md' | relative_url }}" class="skill-alert__download" download="{{ _skill }}-SKILL.md" aria-label="Download the {{ _skill }} SKILL.md" title="Download SKILL.md">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
     </svg>
   </a>
-</div>
+</app-skill-row>
 {%- endif -%}
