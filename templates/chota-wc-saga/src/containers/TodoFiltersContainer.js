@@ -1,5 +1,5 @@
-import { LitElement, html } from 'lit-element';
-import store, { useDispatch } from '../state';
+import { LitElement, html } from 'lit';
+import store from '../state';
 import { connect } from 'pwa-helpers';
 
 import "../ui/organisms/TodoFilters/app-todo-filters";
@@ -16,7 +16,7 @@ export default class TodoFiltersContainer extends connect(store)(LitElement) {
   }
   constructor() {
     super();
-    const dispatch = useDispatch();
+    const { dispatch } = store;
     this.events = {
       onTodoFilterUpdate: (e) => dispatch(setVisibilityFilter(e.detail)),
     };

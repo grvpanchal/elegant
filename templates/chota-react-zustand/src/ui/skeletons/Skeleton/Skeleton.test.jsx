@@ -1,64 +1,48 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import Skeleton from './Skeleton.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<Skeleton />', () => {
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton />
-      </TestProvider>,
-    );
+    const { container } = render(<Skeleton />);
     expect(container).toBeTruthy();
   });
 
-  it('Renders with skeleton and skeleton-text class by default', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton />
-      </TestProvider>,
-    );
-    expect(container.querySelector('.skeleton.skeleton-text')).toBeInTheDocument();
+  it('Renders with default variant "text"', () => {
+    render(<Skeleton />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton).toHaveClass('skeleton-text');
   });
 
   it('Renders with custom variant', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton variant="card" />
-      </TestProvider>,
-    );
-    expect(container.querySelector('.skeleton.skeleton-card')).toBeInTheDocument();
+    render(<Skeleton variant="circle" />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton).toHaveClass('skeleton-circle');
   });
 
-  it('Renders with custom height', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton height="48px" />
-      </TestProvider>,
-    );
-    const skeleton = container.querySelector('.skeleton');
-    expect(skeleton).toHaveStyle('height: 48px');
+  it('Renders with height prop', () => {
+    render(<Skeleton height="24px" />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton).toHaveStyle('height: 24px');
   });
 
-  it('Renders with custom width', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton width="200px" />
-      </TestProvider>,
-    );
-    const skeleton = container.querySelector('.skeleton');
-    expect(skeleton).toHaveStyle('width: 200px');
+  it('Renders with width prop', () => {
+    render(<Skeleton width="100px" />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton).toHaveStyle('width: 100px');
   });
 
-  it('Renders with both height and width', () => {
-    const { container } = render(
-      <TestProvider>
-        <Skeleton height="32px" width="100%" />
-      </TestProvider>,
-    );
-    const skeleton = container.querySelector('.skeleton');
-    expect(skeleton).toHaveStyle('height: 32px');
-    expect(skeleton).toHaveStyle('width: 100%');
+  it('Renders with custom style prop', () => {
+    render(<Skeleton style={{ backgroundColor: 'red' }} />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton.getAttribute('style')).toContain('background-color: red');
+  });
+
+  it('Merges style prop with height and width', () => {
+    render(<Skeleton height="50px" width="50px" style={{ margin: '10px' }} />);
+    const skeleton = document.querySelector('.skeleton');
+    expect(skeleton).toHaveStyle('height: 50px');
+    expect(skeleton).toHaveStyle('width: 50px');
+    expect(skeleton).toHaveStyle('margin: 10px');
   });
 });

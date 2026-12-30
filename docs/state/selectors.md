@@ -38,7 +38,7 @@ If a value can be computed from the state, it is not state. An open-todo count k
 
 The templates show two signatures, and you should pick one on purpose.
 
-- **A slice and an argument.** `getVisibleTodos(todo, filter)` knows nothing about the store around it, which is why the same file ships unchanged in five templates. The price is that each container must know `state.todo` and look the filter up first.
+- **A slice and an argument.** `getVisibleTodos(todo, filter)` knows nothing about the store around it, which is why the same file ships unchanged in six templates. The price is that each container must know `state.todo` and look the filter up first.
 - **The root state.** The NgRx version is `getVisibleTodos(state)`. The container names it and is done.
 
 Inside one application, take the root state. Redux Toolkit gives you both: selectors listed in `createSlice({ selectors })` are written against the slice and exported against the root.
@@ -263,7 +263,7 @@ A selector file has two readers, and each needs a different half. To write a con
   ```
 
 - **Stable reference.** Comparing two calls with the same state proves little, because `createSelector` answers from its cache before it looks at your inputs. Change another slice: `expect(getX({ ...state, config: {} })).toBe(getX(state))`.
-- **Values are not enough.** `npx web-test-runner --files='src/state/todo/todo.selectors.test.js'` in `chota-wc-saga` reports 5 passed, for a selector that returns a new object every time.
+- **Values are not enough.** `npx vitest run src/state/todo/todo.selectors.test.js` in `chota-wc-saga` reports 6 passed, for a selector that returns a new object every time.
 - **Console.** In development React Redux warns that a selector "returned a different result when called with the same parameters". Load the screen once and treat that line as a failure.
 
 ## Common Mistakes

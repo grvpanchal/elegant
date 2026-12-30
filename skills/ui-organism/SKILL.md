@@ -117,7 +117,7 @@ const ProductGrid = ({ category }) => {
 - [ ] Represents a recognizable feature
 - [ ] Renders loading, error, empty states from props
 - [ ] Stays presentational — connected to state through a Container, not directly
-- [ ] No store hook, `fetch`, or `containers/` import in `*.component.*` (type-only imports from `state/` are fine)
+- [ ] No store hook, `fetch`, or import from `containers/` or `state/` in `*.component.*`, not even a type
 - [ ] One story per state (Default, Empty, Loading, Error), with the same controls visible in all of them
 - [ ] Composes molecules/atoms (doesn't recreate)
 - [ ] Responsive behavior defined

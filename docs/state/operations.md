@@ -27,7 +27,7 @@ Operations sit in the slice they serve, in one file per slice:
 
 | Template | File |
 | --- | --- |
-| Saga (React, Lit, Stencil) | `todo.operations.js` or `.ts` |
+| Saga (React, Lit, Stencil) | `todo.operations.js`, the same file in all three |
 | Pinia | `todo.operations.js` |
 | NgRx | `todo.effects.ts` |
 | Zustand | inside `todo.slice.js` |

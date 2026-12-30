@@ -107,7 +107,7 @@ const AddTodoForm = ({
     setInputValue(value);
   };
 
-  useEffect(() => setInputValue(todoValue), [todoValue]);
+  useEffect(() => setInputValue(todoValue || ''), [todoValue]);
 
   return (
     <div>
@@ -339,7 +339,7 @@ export default AddTodoForm;
 Follow one todo through any of them. The atom reports a change, the molecule stores the text, the form is submitted, and a plain string goes up. Three details differ:
 
 - **Spaces.** Angular sends the trimmed text. The others check the trimmed text and send what was typed. Decide which one your contract promises.
-- **An empty draft.** `todoValue` must be a string. `TodoList` passes `""` when nothing is being edited. Leave the prop out in React or Lit and the effect sets the draft to `undefined`, so an empty submit throws.
+- **An empty draft.** `TodoList` passes `""` when nothing is being edited. Leave the prop out and React's effect falls back to `''`, but Lit's sets the draft to `undefined`, so an empty submit throws.
 - **The button.** In React, Angular and Vue, `type="submit"` is enough. Lit has to listen for the click as well, because its native button is hidden from the form in the same way as its input.
 
 ### Practical Example: TodoItems, a molecule with no state
@@ -401,7 +401,7 @@ The task for a molecule is mostly an interface: one job, the values that come in
 ## Molecules (src/ui/molecules)
 - One job, described without "and". More jobs make an organism.
 - Import UI from atoms/, plus at most one level of molecules/.
-- Never import from state/, containers/ or organisms/. Types are fine.
+- Never import from state/, containers/ or organisms/, not even a type.
 - No raw input, button, select, textarea or a. Extend the atom instead.
 - Local state is for the draft or an open/closed flag, nothing else.
 - Callbacks carry a value: onTodoAdd(text). Never pass the DOM event up.
@@ -411,7 +411,7 @@ The task for a molecule is mostly an interface: one job, the values that come in
 
 ### How to check the result
 
-- **Imports.** This prints nothing in seven of the eight templates. In `stencil-wc-saga` it prints two lines, and both import a type:
+- **Imports.** This prints nothing in all eight templates:
 
   ```bash
   grep -rnE "(state|containers|organisms)/" src/ui/molecules \

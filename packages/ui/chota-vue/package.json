@@ -1,0 +1,18 @@
+{
+  "name": "@elegant/ui-chota-vue",
+  "description": "Vue components in the look of chota",
+  "private": true,
+  "dependencies": {
+    "vue": "^3.5.32"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^10.3.5",
+    "@storybook/addon-docs": "^10.3.5",
+    "@storybook/addon-links": "^10.3.5",
+    "@storybook/vue3": "^10.3.5",
+    "@storybook/vue3-vite": "^10.3.5",
+    "@vue/test-utils": "^2.4.6",
+    "storybook": "^10.3.5",
+    "vitest": "^4.1.4"
+  }
+}

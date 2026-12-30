@@ -1,47 +1,40 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import FilterGroup from './FilterGroup.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<FilterGroup />', () => {
-  const mockOnFilterClick = vi.fn();
+  const filterItems = [
+    { id: 'SHOW_ALL', label: 'All', selected: true },
+    { id: 'SHOW_COMPLETED', label: 'Completed', selected: false },
+    { id: 'SHOW_ACTIVE', label: 'Active', selected: false },
+  ];
 
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <FilterGroup filterItems={[]} onFilterClick={mockOnFilterClick} />
-      </TestProvider>,
-    );
+    const { container } = render(<FilterGroup filterItems={filterItems} onFilterClick={() => {}} />);
     expect(container).toBeTruthy();
   });
 
-  it('Renders filter items correctly', () => {
-    const mockFilters = [
-      { id: 'all', label: 'All', selected: true },
-      { id: 'active', label: 'Active', selected: false },
-      { id: 'completed', label: 'Completed', selected: false },
-    ];
-    const { getByText } = render(
-      <TestProvider>
-        <FilterGroup filterItems={mockFilters} onFilterClick={mockOnFilterClick} />
-      </TestProvider>,
-    );
-    expect(getByText('All')).toBeInTheDocument();
-    expect(getByText('Active')).toBeInTheDocument();
-    expect(getByText('Completed')).toBeInTheDocument();
+  it('Renders all filter items', () => {
+    render(<FilterGroup filterItems={filterItems} onFilterClick={() => {}} />);
+    expect(screen.getByText('All')).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeInTheDocument();
   });
 
-  it('Calls onFilterClick when a filter is clicked', () => {
-    const mockFilters = [
-      { id: 'all', label: 'All', selected: true },
-      { id: 'active', label: 'Active', selected: false },
-    ];
-    const { getByText } = render(
-      <TestProvider>
-        <FilterGroup filterItems={mockFilters} onFilterClick={mockOnFilterClick} />
-      </TestProvider>,
-    );
-    fireEvent.click(getByText('Active'));
-    expect(mockOnFilterClick).toHaveBeenCalledWith('active');
+  it('Renders with empty filterItems array', () => {
+    const { container } = render(<FilterGroup filterItems={[]} onFilterClick={() => {}} />);
+    expect(container).toBeTruthy();
+  });
+
+  it('Calls onFilterClick with correct id when a filter is clicked', () => {
+    const onFilterClick = vi.fn();
+    render(<FilterGroup filterItems={filterItems} onFilterClick={onFilterClick} />);
+    fireEvent.click(screen.getByText('Completed'));
+    expect(onFilterClick).toHaveBeenCalledWith('SHOW_COMPLETED');
+  });
+
+  it('Renders with role="group"', () => {
+    render(<FilterGroup filterItems={filterItems} onFilterClick={() => {}} />);
+    expect(screen.getByRole('group')).toBeInTheDocument();
   });
 });

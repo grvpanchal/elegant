@@ -38,11 +38,11 @@ Four properties separate a store from a variable that everyone imports:
 
 Angular creates the store in `app.config.ts`, and Vue in `main.ts`. The domain folders are the same.
 
-In the three React templates built on Redux, one file imports the store: `App.jsx`, which hands it to `<Provider>`. The web component and Zustand templates have no store provider, so their [containers](../server/container.html) import `../state` directly. In none of them does a component under `src/ui` import the store. The typed templates import types from there, and nothing else.
+In the three React templates built on Redux, one file imports the store: `App.jsx`, which hands it to `<Provider>`. The web component and Zustand templates have no store provider, so their [containers](../server/container.html) import `../state` directly. In none of them does a component under `src/ui` import anything from `src/state`, not even a type.
 
 ### The shape is the contract
 
-All eight templates have the same three keys at the top: `todo`, `filters` and `config`. Because the tree did not move, the library could. `todo.initial.js` and `filters.selectors.js` hold the same code in all six templates with JavaScript state, whether they run on Redux, Redux Toolkit, Zustand or Pinia.
+All eight templates have the same three keys at the top: `todo`, `filters` and `config`. Because the tree did not move, the library could. `todo.initial.js` and `filters.selectors.js` hold the same code in all seven templates with JavaScript state, whether they run on Redux, Redux Toolkit, Zustand or Pinia.
 
 So the shape deserves the time that people spend on choosing a library:
 
@@ -217,6 +217,7 @@ export default combineReducers({
 
 ```js
 // templates/chota-react-saga/src/state/todo/todo.initial.js
+// ...
 const intialTodoState = {
   isLoading: false,
   isActionLoading: false,
@@ -265,13 +266,13 @@ A test calls `createAppStore({ config: { theme: "dark" } })` and gets a store no
 
 ## Context Engineering
 
-The store is large in use and small to describe. In `chota-react-saga` the root reducer and the three `*.initial.js` files are 53 of the 511 lines in `src/state`, tests aside. Those 53 lines are the context.
+The store is large in use and small to describe. In `chota-react-saga` the root reducer and the three `*.initial.js` files are 54 of the 554 lines in `src/state`, tests aside. Those 54 lines are the context.
 
 ### What the agent needs to see
 
 | Context | Why it earns its place |
 | --- | --- |
-| `src/state/rootReducer.js` | Every domain that exists, in 11 lines |
+| `src/state/rootReducer.js` | Every domain that exists, in 10 lines |
 | `src/state/todo/todo.initial.js` | The field names an async slice uses, so the next one matches |
 | `src/state/config/` | The smallest finished slice: a folder to copy |
 | `src/state/index.js` | Shows that a store exists. To read, not to edit |
@@ -289,7 +290,7 @@ The store is large in use and small to describe. In `chota-react-saga` the root 
 - Async slices use isLoading, isActionLoading, isContentLoading and error. No synonyms.
 - State survives JSON.stringify: no functions, Dates, Maps or class instances.
 - Do not store a value that a selector can compute.
-- Files in src/ui never import the store. Importing a type is fine.
+- Files in src/ui import nothing from src/state, not even a type.
 ```
 
 ### How to check the result
@@ -301,8 +302,8 @@ The store is large in use and small to describe. In `chota-react-saga` the root 
     --exclude='*.test.*' --exclude='*.spec.*' --exclude='*.stories.*' --exclude='TestProvider*'
   ```
 
-  It does in seven of the eight templates. `chota-wc-saga` prints two: `src/redux/store.js` is a leftover with a different tree, and `todo-view.js` still subscribes to it while the containers use `src/state`.
-- **Compare the keys exactly.** `npx vitest run src/state/rootReducer.test.ts` in `stencil-wc-saga` reports 2 passed, but it only asks whether the three keys exist, so a fourth would pass unseen. Make the list strict, and every new slice becomes a line you approve:
+  It does in all eight templates. The Lit one used to print two: a store from an earlier version, with a different tree, that one view still subscribed to while the containers used the real one. Nothing on the screen looked wrong.
+- **Compare the keys exactly.** `npx vitest run src/state/rootReducer.test.js` in `stencil-wc-saga` reports 5 passed, but the tests only ask about the three keys, so a fourth would pass unseen. Make the list strict, and every new slice becomes a line you approve:
 
   ```js
   const state = rootReducer(undefined, { type: "@@INIT" });

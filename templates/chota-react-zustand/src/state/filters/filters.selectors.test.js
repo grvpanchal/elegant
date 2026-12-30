@@ -1,27 +1,38 @@
 import { getSelectedFilter } from './filters.selectors';
 
-describe('filters selectors', () => {
-  const mockState = {
-    filters: [
-      { id: 'SHOW_ALL', label: 'All', selected: true },
-      { id: 'SHOW_COMPLETED', label: 'Completed', selected: false },
-      { id: 'SHOW_ACTIVE', label: 'Active', selected: false },
-    ],
-  };
+describe('Filters Selectors', () => {
+  describe('getSelectedFilter', () => {
+    it('returns the filter that is selected', () => {
+      const state = {
+        filters: [
+          { id: 'all', label: 'All', selected: false },
+          { id: 'active', label: 'Active', selected: true },
+          { id: 'completed', label: 'Completed', selected: false },
+        ],
+      };
 
-  it('should return the selected filter', () => {
-    const result = getSelectedFilter(mockState);
-    expect(result).toEqual({ id: 'SHOW_ALL', label: 'All', selected: true });
-  });
+      const result = getSelectedFilter(state);
+      expect(result.id).toBe('active');
+      expect(result.selected).toBe(true);
+    });
 
-  it('should return undefined when no filter is selected', () => {
-    const stateWithNoSelection = {
-      filters: [
-        { id: 'SHOW_ALL', label: 'All', selected: false },
-        { id: 'SHOW_COMPLETED', label: 'Completed', selected: false },
-      ],
-    };
-    const result = getSelectedFilter(stateWithNoSelection);
-    expect(result).toBeUndefined();
+    it('returns undefined when no filter is selected', () => {
+      // In normal usage, one filter should always be selected
+      // But we test this edge case for 100% coverage
+      const state = {
+        filters: [
+          { id: 'all', label: 'All', selected: false },
+          { id: 'active', label: 'Active', selected: false },
+        ],
+      };
+
+      expect(getSelectedFilter(state)).toBeUndefined();
+    });
+
+    it('returns undefined when no filters are provided', () => {
+      const state = { filters: [] };
+      const result = getSelectedFilter(state);
+      expect(result).toBeUndefined();
+    });
   });
 });

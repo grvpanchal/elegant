@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.loading {
+  display: grid;
+  gap: var(--spacer-5);
+  padding: var(--spacer-5) 0;
+}

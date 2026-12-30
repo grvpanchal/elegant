@@ -66,6 +66,17 @@ To start working to build component with atomic design approach
 npm run storybook
 ```
 
+## Changing the boilerplates
+
+A boilerplate is three modules: a [UI](./packages/ui), a [state](./packages/state) and the [server](./packages/server) that joins them. `chota-react-saga` is `ui/chota-react`, `state/saga` and `server/chota-react-saga`. Change a module there, not in `templates/`:
+
+```sh
+npm install
+npm run storybook -- --filter=chota-react-saga
+```
+
+See the [packages README](./packages/README.md) for the rules that keep the modules apart.
+
 ## Agent Skills
 
 This repo ships 45 [Agent Skills](https://agentskills.io) under [`skills/`](./skills/README.md)

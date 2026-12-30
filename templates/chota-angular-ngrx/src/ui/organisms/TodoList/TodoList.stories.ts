@@ -1,6 +1,4 @@
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular';
-import { provideStore } from '@ngrx/store';
-import { reducers } from 'src/app/state/index';
+import type { Meta, StoryObj } from '@storybook/angular';
 import TodoListComponent from './TodoList.component';
 
 type Story = StoryObj<TodoListComponent>;
@@ -16,11 +14,6 @@ const events = {
 export default {
   title: 'Organisms/TodoList',
   component: TodoListComponent,
-  decorators: [
-    applicationConfig({
-      providers: [provideStore(reducers)],
-    }),
-  ],
 } satisfies Meta<TodoListComponent>;
 
 export const Default: Story = {

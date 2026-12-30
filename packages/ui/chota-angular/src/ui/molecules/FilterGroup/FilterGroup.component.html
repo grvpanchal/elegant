@@ -1,0 +1,11 @@
+<div class="grouped" role="group">
+  @for (filterItem of filterItems; track filterItem.id) {
+    <app-link
+      [isActive]="filterItem.selected"
+      (onClick)="onFilterClick.emit(filterItem.id)"
+    >
+      {{ filterItem.label }}
+    </app-link>
+  }
+</div>
+

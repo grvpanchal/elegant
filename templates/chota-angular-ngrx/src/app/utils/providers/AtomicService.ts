@@ -1,16 +1,15 @@
-import { Injectable, Optional } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Store } from '@ngrx/store';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { AppState } from '../../state/index';
 import { getTheme } from '../../state/config/config.selectors';
+import { AtomicContext } from '../atomicContext';
 
 @Injectable({ providedIn: 'root' })
-export class AtomicService {
+export class AtomicService implements AtomicContext {
   theme$: Observable<string>;
 
-  constructor(@Optional() private store: Store<AppState>) {
-    this.theme$ = this.store
-      ? this.store.select(getTheme)
-      : of('light');
+  constructor(store: Store<AppState>) {
+    this.theme$ = store.select(getTheme);
   }
 }

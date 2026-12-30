@@ -1,10 +1,10 @@
 # stencil-wc-saga: agent guide
 
-Stencil 4 web components drawn with Ionic 9, Redux Saga state, TypeScript. It follows the Elegant architecture, whose rules are the Agent Skills at https://github.com/grvpanchal/elegant/tree/master/skills. The `skills/<name>` paths below are relative to that repository. Read the skill before you write the file.
+Stencil 4 web components drawn with Ionic 9, Redux Saga state. The components are TypeScript, the state is JavaScript with JSDoc types. It follows the Elegant architecture, whose rules are the Agent Skills at https://github.com/grvpanchal/elegant/tree/master/skills. The `skills/<name>` paths below are relative to that repository. Read the skill before you write the file.
 
 ## Architecture
 
-Data flows one way: `state` → `containers` → `ui`. Events flow back the same way. `ui/` never imports the store; it may import types from `state/`.
+Data flows one way: `state` → `containers` → `ui`. Events flow back the same way. `ui/` imports nothing from `state/`, not even a type: a component has its own in `<Name>.type.ts`. `state/` imports nothing from `ui/` or from Stencil.
 
 | Layer | Where | Files |
 |---|---|---|
@@ -14,7 +14,7 @@ Data flows one way: `state` → `containers` → `ui`. Events flow back the same
 | Ionic | `src/utils/ionic.ts` | registers every `ion-*` element in use |
 | Containers | `src/containers/<Name>Container.tsx` | connects in `connectedCallback`, disconnects in `disconnectedCallback` |
 | Pages | `src/pages/<name>-page.tsx` | composes `app-layout` and containers, no logic |
-| State | `src/state/<domain>/` | `<domain>.type.ts`, `.actions.ts`, `.initial.ts`, `.reducer.ts`, `.selectors.ts`, `.operations.ts` (sagas), tests beside them |
+| State | `src/state/<domain>/` | `<domain>.type.js` (constants and JSDoc types), `.actions.js`, `.initial.js`, `.reducer.js`, `.selectors.js`, `.operations.js` (sagas), tests beside them |
 
 Stencil rules this template depends on:
 
@@ -51,7 +51,7 @@ A change is done when `npm run build`, `npm test` and `npm run build-storybook` 
 
 This template already contains the result. Follow the same order for any other list you can create, read, update and delete.
 
-1. **State** (`skills/state-crud`): in `src/state/todo/`, write `todo.type.ts` (constants and the `Todo` type), `todo.actions.ts` (request, success and error for each operation), `todo.initial.ts`, `todo.reducer.ts` (toggle and delete are optimistic and keep the previous list), `todo.selectors.ts`, and `todo.operations.ts` (one saga per operation, each with try/catch). Add the reducer to `rootReducer.ts` and the watcher to `rootSagas.ts`.
+1. **State** (`skills/state-crud`): in `src/state/todo/`, write `todo.type.js` (constants and the `Todo` type), `todo.actions.js` (request, success and error for each operation), `todo.initial.js`, `todo.reducer.js` (toggle and delete are optimistic and keep the previous list), `todo.selectors.js`, and `todo.operations.js` (one saga per operation, each with try/catch). Add the reducer to `rootReducer.js` and the watcher to `rootSagas.js`.
 2. **Filters** (`skills/state-selectors`): `src/state/filters/`, and `getVisibleTodos` in the todo selectors.
 3. **Atoms** (`skills/ui-atom`): `Button`, `IconButton`, `Image`, `Input`, `Link`, `Loader`, `Alert`, `TodoItem`.
 4. **Molecules** (`skills/ui-molecule`): `AddTodoForm` (adds, or updates when it has a `todoValue`), `FilterGroup`, `TodoItems`.

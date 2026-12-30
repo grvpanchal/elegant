@@ -1,0 +1,13 @@
+{
+  "name": "@elegant/state-saga",
+  "description": "Redux Saga: the API calls of a Redux store as sagas",
+  "private": true,
+  "dependencies": {
+    "@redux-devtools/extension": "^4.0.1",
+    "redux": "^5.0.1",
+    "redux-saga": "^1.4.2"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.4"
+  }
+}

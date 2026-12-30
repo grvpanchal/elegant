@@ -15,7 +15,3 @@ export const Default = {
     events,
   },
 };
-
-
-
-

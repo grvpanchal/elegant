@@ -189,7 +189,7 @@ export default Object.entries(higher).map(([level, folders]) => ({
 
 With this config, `npx eslint src/ui` passes in `chota-wc-saga` on ESLint 10. Import `FilterGroup` into its `Button` and the run fails on that line, with your message in the output. An agent that runs the linter then reads the rule at the moment it breaks it.
 
-In a TypeScript project, use the typescript-eslint version of the rule. Its `allowTypeImports` option permits `import type { TodoState }` from `state/`. Angular and Stencil components such as `TodoList` import types that way today, without the `type` keyword, so add it first.
+In a TypeScript project, use the typescript-eslint version of the rule. It has an `allowTypeImports` option, and we leave it off. In the Angular and Stencil templates `TodoList` describes its data in `TodoList.type.ts`, next to the component. TypeScript still compares that type with the store's, in the container, where the two meet.
 
 ## Context Engineering
 
@@ -214,7 +214,7 @@ What an agent needs here is a map, and the map is small: every template has sixt
 - Order, lowest first: atoms, molecules, organisms.
 - Import from the same level or a lower one, never a higher one. Skipping a level is fine.
 - templates/ is layout with slots and imports no component.
-- Nothing in src/ui imports from containers/ or pages/. From state/, types only.
+- Nothing in src/ui imports from state/, containers/ or pages/, not even a type.
 - Run `ls src/ui/*` before adding a component. Reuse what is there.
 - Add no other folder: no src/components, no src/ui/common.
 - No screen names in src/ui: TodoList, not HomeTodoList.

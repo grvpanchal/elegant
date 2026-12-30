@@ -1,5 +1,5 @@
 import { Component, Event, EventEmitter, Prop, h } from '@stencil/core';
-import { Todo } from '../../../state/todo/todo.type';
+import { Todo } from '../../atoms/TodoItem/TodoItem.type';
 import '../../../utils/ionic';
 
 @Component({

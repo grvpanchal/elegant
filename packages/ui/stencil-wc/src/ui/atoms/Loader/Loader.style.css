@@ -1,0 +1,7 @@
+:host {
+  display: inline-flex;
+}
+
+ion-spinner {
+  --color: currentColor;
+}

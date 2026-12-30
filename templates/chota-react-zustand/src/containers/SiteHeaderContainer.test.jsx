@@ -8,7 +8,7 @@ vi.mock('../state', () => ({ default: vi.fn(), createAppStore: vi.fn() }));
 const setup = (theme = 'light') => {
   const updateConfig = vi.fn();
   const state = {
-    config: { name: 'Todo App', lang: 'en', theme, themeMode: theme },
+    config: { name: 'Todo App', lang: 'en', theme },
     updateConfig,
   };
   useStore.mockImplementation((selector) => selector(state));

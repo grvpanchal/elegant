@@ -1,8 +1,8 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, inject } from '@angular/core';
 import { Subscription } from 'rxjs';
 import ButtonComponent from '../Button/Button.component';
 import ImageComponent from '../Image/Image.component';
-import { AtomicService } from '../../../app/utils/providers/AtomicService';
+import { ATOMIC_CONTEXT } from '../../../app/utils/atomicContext';
 import { iconSrc } from '../../../app/utils/icons';
 
 @Component({
@@ -14,6 +14,7 @@ import { iconSrc } from '../../../app/utils/icons';
 })
 export default class IconButtonComponent implements OnInit, OnDestroy {
   themeColor = '000000';
+  private context = inject(ATOMIC_CONTEXT);
   private sub?: Subscription;
 
   @Input() variant?: string;
@@ -32,10 +33,8 @@ export default class IconButtonComponent implements OnInit, OnDestroy {
 
   @Output() onClick = new EventEmitter<Event>();
 
-  constructor(private atomicService: AtomicService) {}
-
   ngOnInit() {
-    this.sub = this.atomicService.theme$.subscribe((theme) => {
+    this.sub = this.context.theme$.subscribe((theme) => {
       this.themeColor = theme === 'dark' ? 'ffffff' : '000000';
     });
   }

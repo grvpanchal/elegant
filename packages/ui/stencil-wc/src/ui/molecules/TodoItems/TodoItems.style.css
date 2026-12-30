@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  margin: var(--spacer-4) 0;
+}
+
+.empty {
+  padding: var(--spacer-5) 0;
+  text-align: center;
+}

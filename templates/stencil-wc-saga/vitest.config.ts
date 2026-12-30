@@ -17,7 +17,8 @@ export default defineVitestConfig({
   // The API tests make it fail on purpose, and it logs that.
   server: { forwardConsole: false },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{js,ts,tsx}'],
+    globals: true,
     onConsoleLog: (log) => !/unable to (get items|modify item)/i.test(log),
     clearMocks: true,
     restoreMocks: true,
@@ -32,8 +33,8 @@ export default defineVitestConfig({
     },
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.stories.tsx', 'src/**/*.test.{ts,tsx}', 'src/**/*.type.ts', 'src/components.d.ts', 'src/index.ts'],
+      include: ['src/**/*.{js,ts,tsx}'],
+      exclude: ['src/**/*.stories.tsx', 'src/**/*.test.{js,ts,tsx}', 'src/**/*.type.{js,ts}', 'src/components.d.ts', 'src/index.ts'],
     },
   },
 });

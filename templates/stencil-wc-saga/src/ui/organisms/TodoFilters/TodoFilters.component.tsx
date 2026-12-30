@@ -1,5 +1,5 @@
 import { Component, Prop, h } from '@stencil/core';
-import { Filter } from '../../../state/filters/filters.type';
+import { Filter } from '../../molecules/FilterGroup/FilterGroup.type';
 import { TodoFiltersEvents } from './TodoFilters.type';
 
 @Component({

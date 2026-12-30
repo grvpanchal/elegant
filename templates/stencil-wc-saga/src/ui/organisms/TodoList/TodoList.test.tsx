@@ -10,10 +10,10 @@ import '../../atoms/TodoItem/TodoItem.component';
 import '../../molecules/AddTodoForm/AddTodoForm.component';
 import '../../molecules/TodoItems/TodoItems.component';
 import '../../skeletons/Skeleton/Skeleton.component';
-import initialTodoState from '../../../state/todo/todo.initial';
 import './TodoList.component';
 
 const apple = { id: '1', text: 'apple', completed: false };
+const idle = { isActionLoading: false, isContentLoading: false, error: '', currentTodoItem: { text: '' } };
 
 const setup = async (todoData = {}) => {
   const events = {
@@ -24,7 +24,7 @@ const setup = async (todoData = {}) => {
     onTodoDelete: vi.fn(),
   };
   const result = await render(
-    <app-todo-list todoData={{ ...initialTodoState, todoItems: [apple], ...todoData }} events={events}></app-todo-list>,
+    <app-todo-list todoData={{ ...idle, todoItems: [apple], ...todoData }} events={events}></app-todo-list>,
   );
   return { ...result, events };
 };

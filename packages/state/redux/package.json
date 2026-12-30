@@ -1,0 +1,11 @@
+{
+  "name": "@elegant/state-redux",
+  "description": "Redux: actions, reducers and selectors",
+  "private": true,
+  "dependencies": {
+    "redux": "^5.0.1"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.4"
+  }
+}

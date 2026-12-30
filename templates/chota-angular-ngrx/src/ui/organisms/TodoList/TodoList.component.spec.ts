@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import TodoListComponent from './TodoList.component';
-import { TodoState } from '../../../app/state/todo/todo.initial';
+import { TodoListData } from './TodoList.type';
 
 @Component({
   standalone: true,
@@ -13,7 +13,7 @@ import { TodoState } from '../../../app/state/todo/todo.initial';
   ></app-todo-list>`,
 })
 class TestHostComponent {
-  todoData: TodoState = {
+  todoData: TodoListData = {
     isLoading: false,
     isActionLoading: false,
     isContentLoading: false,

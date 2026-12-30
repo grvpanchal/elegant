@@ -1,3 +1,4 @@
+/** @type {import("./todo.type").TodoState} */
 const intialTodoState = {
   isLoading: false,
   isActionLoading: false,

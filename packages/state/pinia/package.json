@@ -1,0 +1,11 @@
+{
+  "name": "@elegant/state-pinia",
+  "description": "Pinia: one store for each domain",
+  "private": true,
+  "dependencies": {
+    "pinia": "^3.0.4"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.4"
+  }
+}

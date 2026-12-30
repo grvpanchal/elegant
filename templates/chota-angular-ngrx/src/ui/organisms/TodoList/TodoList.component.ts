@@ -3,7 +3,7 @@ import AlertComponent from '../../atoms/Alert/Alert.component';
 import AddTodoFormComponent from '../../molecules/AddTodoForm/AddTodoForm.component';
 import TodoItemsComponent from '../../molecules/TodoItems/TodoItems.component';
 import SkeletonComponent from '../../skeletons/Skeleton/Skeleton.component';
-import { TodoState } from '../../../app/state/todo/todo.initial';
+import { TodoListData } from './TodoList.type';
 
 @Component({
   selector: 'app-todo-list',
@@ -13,7 +13,7 @@ import { TodoState } from '../../../app/state/todo/todo.initial';
   styleUrls: ['./TodoList.style.css'],
 })
 export default class TodoListComponent {
-  @Input() todoData: TodoState = {
+  @Input() todoData: TodoListData = {
     isLoading: false,
     isActionLoading: false,
     isContentLoading: false,

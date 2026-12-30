@@ -1,19 +1,54 @@
-import { expect } from '@open-wc/testing';
 import rootReducer from './rootReducer';
-import { createTodoSuccess } from './todo/todo.actions';
+import initialTodoState from './todo/todo.initial';
+import initialFiltersState from './filters/filters.initial';
+import initialConfigState from './config/config.initial';
 
-describe('rootReducer', () => {
-  it('combines all reducers', () => {
-    const state = rootReducer(undefined, { type: 'INIT' });
-    expect(state).to.have.property('todo');
-    expect(state).to.have.property('filters');
-    expect(state).to.have.property('config');
+describe('Root Reducer', () => {
+  it('returns combined state with all slices on undefined input', () => {
+    const action = { type: '@@INIT' };
+    const result = rootReducer(undefined, action);
+
+    expect(result).toBeDefined();
+    expect(result.todo).toBeDefined();
+    expect(result.filters).toBeDefined();
+    expect(result.config).toBeDefined();
   });
 
-  it('delegates actions to correct reducers', () => {
-    const state = rootReducer(undefined, createTodoSuccess({ id: '1', text: 'Test', completed: false }));
-    expect(state.todo.todoItems).to.have.lengthOf(1);
-    expect(state.filters).to.be.an('array');
-    expect(state.config).to.be.an('object');
+  it('combines todo slice correctly', () => {
+    const initialState = { todo: initialTodoState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.todo).toBe(initialTodoState);
+  });
+
+  it('combines filters slice correctly', () => {
+    const initialState = { filters: initialFiltersState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.filters).toBe(initialFiltersState);
+  });
+
+  it('combines config slice correctly', () => {
+    const initialState = { config: initialConfigState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.config).toBe(initialConfigState);
+  });
+
+  it('maintains separate state for each slice', () => {
+    const initialState = {
+      todo: initialTodoState,
+      filters: initialFiltersState,
+      config: initialConfigState,
+    };
+
+    const action = { type: '@@INIT' };
+    const result = rootReducer(initialState, action);
+
+    expect(result.todo).not.toBe(result.filters);
+    expect(result.config).not.toBe(result.todo);
   });
 });

@@ -1,4 +1,12 @@
-import { Todo } from '../../../state/todo/todo.type';
+import { Todo } from '../../atoms/TodoItem/TodoItem.type';
+
+export interface TodoListData {
+  isActionLoading: boolean;
+  isContentLoading: boolean;
+  error: string;
+  todoItems: Todo[];
+  currentTodoItem: Partial<Todo>;
+}
 
 export interface TodoListEvents {
   onTodoCreate: (text: string) => void;

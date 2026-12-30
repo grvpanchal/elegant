@@ -29,7 +29,7 @@ describe('todo selectors', () => {
   it('should return only active todos for SHOW_ACTIVE filter', () => {
     const result = getVisibleTodos(mockTodoState, SHOW_ACTIVE);
     expect(result.todoItems).toHaveLength(2);
-    expect(result.todoItems.every(t => !t.completed)).toBe(true);
+    expect(result.todoItems.every((t) => !t.completed)).toBe(true);
   });
 
   it('should throw error for unknown filter', () => {
@@ -41,5 +41,12 @@ describe('todo selectors', () => {
     expect(result.isLoading).toBe(false);
     expect(result.error).toBe('');
     expect(result.currentTodoItem).toEqual(mockTodoState.currentTodoItem);
+  });
+
+  it('should return an empty list when no todo matches the filter', () => {
+    const allActive = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: false }] };
+    const allCompleted = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: true }] };
+    expect(getVisibleTodos(allActive, SHOW_COMPLETED).todoItems).toEqual([]);
+    expect(getVisibleTodos(allCompleted, SHOW_ACTIVE).todoItems).toEqual([]);
   });
 });

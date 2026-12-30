@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import TodoItem from './TodoItem.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<TodoItem />', () => {
   const defaultProps = {
@@ -14,50 +13,30 @@ describe('<TodoItem />', () => {
   };
 
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <TodoItem {...defaultProps} />
-      </TestProvider>,
-    );
+    const { container } = render(<TodoItem {...defaultProps} />);
     expect(container).toBeTruthy();
   });
 
   it('Displays the todo text', () => {
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} />);
     expect(screen.getByText('Test todo')).toBeInTheDocument();
   });
 
   it('Applies line-through when completed', () => {
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} completed={true} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} completed={true} />);
     const li = screen.getByText('Test todo').closest('li');
     expect(li).toHaveStyle('text-decoration: line-through');
   });
 
   it('Does not apply line-through when not completed', () => {
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} completed={false} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} completed={false} />);
     const li = screen.getByText('Test todo').closest('li');
     expect(li).toHaveStyle('text-decoration: none');
   });
 
   it('Calls onToggleClick when checkbox is clicked', () => {
     const onToggleClick = vi.fn();
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} onToggleClick={onToggleClick} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} onToggleClick={onToggleClick} />);
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);
     expect(onToggleClick).toHaveBeenCalled();
@@ -65,11 +44,7 @@ describe('<TodoItem />', () => {
 
   it('Calls onEditClick when edit button is clicked', () => {
     const onEditClick = vi.fn();
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} onEditClick={onEditClick} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} onEditClick={onEditClick} />);
     const editButtons = screen.getAllByRole('button');
     fireEvent.click(editButtons[0]);
     expect(onEditClick).toHaveBeenCalled();
@@ -77,23 +52,21 @@ describe('<TodoItem />', () => {
 
   it('Calls onDeleteClick when delete button is clicked', () => {
     const onDeleteClick = vi.fn();
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} onDeleteClick={onDeleteClick} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} onDeleteClick={onDeleteClick} />);
     const deleteButtons = screen.getAllByRole('button');
     fireEvent.click(deleteButtons[1]);
     expect(onDeleteClick).toHaveBeenCalled();
   });
 
   it('Renders with correct checkbox id', () => {
-    render(
-      <TestProvider>
-        <TodoItem {...defaultProps} id={5} />
-      </TestProvider>,
-    );
+    render(<TodoItem {...defaultProps} id={5} />);
     const checkbox = screen.getByRole('checkbox');
     expect(checkbox).toHaveAttribute('id', 'checkbox5');
+  });
+
+  it('Names the edit and delete buttons', () => {
+    const { container } = render(<TodoItem {...defaultProps} />);
+    expect(container.querySelector('[alt="edit"]')).toBeInTheDocument();
+    expect(container.querySelector('[alt="remove"]')).toBeInTheDocument();
   });
 });

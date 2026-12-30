@@ -1,0 +1,29 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Radii" />
+
+# Radii
+
+The **R** in SCARFS. The corner of a field in Ionic's iOS look. Ionic rounds its other components itself.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('base-radius').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '4em', background: 'var(--ion-color-primary)', borderRadius: `var(${name})` }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```css
+ion-input.ios {
+  border-radius: var(--base-radius);
+}
+```

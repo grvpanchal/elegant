@@ -6,7 +6,7 @@ import ConfigContainer from './ConfigContainer';
 vi.mock('../state', () => ({ default: vi.fn(), createAppStore: vi.fn() }));
 
 const mkState = (theme = 'light') => ({
-  config: { name: 'Todo App', lang: 'en', theme, themeMode: theme },
+  config: { name: 'Todo App', lang: 'en', theme },
 });
 
 describe('<ConfigContainer />', () => {

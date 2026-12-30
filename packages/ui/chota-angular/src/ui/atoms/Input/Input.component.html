@@ -1,0 +1,11 @@
+<label [for]="id" class="sr-only">{{ name || 'Some Label' }}</label>
+<input
+  [id]="id"
+  [type]="type"
+  [value]="value"
+  [checked]="checked"
+  [disabled]="disabled"
+  [placeholder]="placeholder"
+  (input)="onInput($event)"
+/>
+

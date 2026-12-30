@@ -24,6 +24,11 @@ sass:
     - src/ui
   style: compressed
 
+# Jekyll skips a name that starts with an underscore, and the Vue template's
+# Storybook has such a file under demos/. None of its stories open without it.
+include:
+  - _*.js
+
 # src/ is served as it is written, except its tests and stories. The rest is for
 # Storybook, which is a project of its own in this folder (package.json).
 exclude:

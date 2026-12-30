@@ -91,7 +91,7 @@ const SearchBar = ({ query, onQueryChange, onSearch }) => (
 
 - [ ] Composed of existing atoms (not recreating): no raw `input`, `button`, `select`, `textarea` or `a`
 - [ ] Single cohesive purpose
-- [ ] No state management connections: nothing imported from `state/`, `containers/` or `organisms/` except types
+- [ ] No state management connections: nothing imported from `state/`, `containers/` or `organisms/`, not even a type
 - [ ] No data fetching
 - [ ] Handles layout between child atoms
 - [ ] Uses callbacks for communication

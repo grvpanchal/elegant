@@ -1,42 +1,41 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import Link from './Link.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<Link />', () => {
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <Link>Hello</Link>
-      </TestProvider>,
-    );
+    const { container } = render(<Link isActive={false} onClick={() => {}}>Hello</Link>);
     expect(container).toBeTruthy();
   });
 
+  it('Renders with primary class when isActive is true', () => {
+    render(<Link isActive={true} onClick={() => {}}>Active Link</Link>);
+    const link = screen.getByText('Active Link');
+    expect(link).toHaveClass('primary');
+    expect(link).not.toHaveClass('outline');
+  });
+
+  it('Renders with outline class when isActive is false', () => {
+    render(<Link isActive={false} onClick={() => {}}>Inactive Link</Link>);
+    const link = screen.getByText('Inactive Link');
+    expect(link).toHaveClass('outline');
+    expect(link).not.toHaveClass('primary');
+  });
+
+  it('Calls onClick when clicked', () => {
+    const onClick = vi.fn();
+    render(<Link isActive={false} onClick={onClick}>Click Me</Link>);
+    fireEvent.click(screen.getByText('Click Me'));
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it('Renders with role="button"', () => {
+    render(<Link isActive={false} onClick={() => {}}>Button Link</Link>);
+    expect(screen.getByRole('button', { name: 'Button Link' })).toBeInTheDocument();
+  });
+
   it('Renders children content', () => {
-    render(
-      <TestProvider>
-        <Link>Test Link</Link>
-      </TestProvider>,
-    );
-    expect(document.body).toHaveTextContent('Test Link');
-  });
-
-  it('Renders with isActive prop', () => {
-    render(
-      <TestProvider>
-        <Link isActive={true}>Active Link</Link>
-      </TestProvider>,
-    );
-    expect(document.body).toHaveTextContent('Active Link');
-  });
-
-  it('Renders without isActive prop', () => {
-    render(
-      <TestProvider>
-        <Link isActive={false}>Inactive Link</Link>
-      </TestProvider>,
-    );
-    expect(document.body).toHaveTextContent('Inactive Link');
+    render(<Link isActive={false} onClick={() => {}}>Child Content</Link>);
+    expect(screen.getByText('Child Content')).toBeInTheDocument();
   });
 });

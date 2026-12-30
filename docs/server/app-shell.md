@@ -63,7 +63,7 @@ Neither inner boundary catches an error in the header itself. Keep one more arou
 
 ### What belongs in a provider
 
-Put a value in a shell provider when every page can use it and it changes rarely: the store, the theme, the language, the user. `AtomicProvider` carries the theme, and one [atom](../ui/atom.html), `IconButton`, reads it. A draft, a filter or an open panel belongs to a page.
+Put a value in a shell provider when every page can use it and it changes rarely: the store, the theme, the language, the user. `AtomicProvider` carries the theme, and one [atom](../ui/atom.html), `IconButton`, reads it through `atomicContext`. A draft, a filter or an open panel belongs to a page.
 
 A provider also has to draw its children at once. "We do not know the user yet" is a value to pass down, not a reason to wait.
 
@@ -135,6 +135,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     provideStore(reducers),
     provideEffects([TodoEffects]),
+    { provide: ATOMIC_CONTEXT, useExisting: AtomicService },
     // ... devtools
     { provide: 'API_URL', useValue: environment.api },
   ],

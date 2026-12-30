@@ -1,0 +1,11 @@
+:host {
+  display: block;
+}
+
+ion-segment-button.md {
+  --color-checked: var(--app-accent);
+  --indicator-color: var(--app-accent);
+  /* Room for "Completed" on a phone. */
+  --padding-start: var(--spacer-1);
+  --padding-end: var(--spacer-1);
+}

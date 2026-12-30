@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { provideMockStore, MockStore } from '@ngrx/store/testing';
-import { getTheme } from '../../../app/state/config/config.selectors';
+import { BehaviorSubject } from 'rxjs';
 import IconButtonComponent from './IconButton.component';
+import { ATOMIC_CONTEXT } from '../../../app/utils/atomicContext';
 import { iconSrc } from '../../../app/utils/icons';
 
 // The icon is an inlined SVG (app/utils/icons.ts); read what it draws.
@@ -33,15 +33,13 @@ class TestHostComponent {
 describe('IconButtonComponent', () => {
   let component: TestHostComponent;
   let fixture: ComponentFixture<TestHostComponent>;
+  let theme$: BehaviorSubject<string>;
 
   beforeEach(async () => {
+    theme$ = new BehaviorSubject('light');
     await TestBed.configureTestingModule({
       imports: [TestHostComponent],
-      providers: [
-        provideMockStore({
-          selectors: [{ selector: getTheme, value: 'light' }],
-        }),
-      ],
+      providers: [{ provide: ATOMIC_CONTEXT, useValue: { theme$ } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TestHostComponent);
@@ -75,9 +73,7 @@ describe('IconButtonComponent', () => {
   });
 
   it('should generate correct src with dark theme color', () => {
-    const store = TestBed.inject(MockStore);
-    store.overrideSelector(getTheme, 'dark');
-    store.refreshState();
+    theme$.next('dark');
     fixture.detectChanges();
 
     const iconButton = fixture.debugElement.query(By.directive(IconButtonComponent)).componentInstance;

@@ -84,7 +84,7 @@ describe('todo saga generators', () => {
       
       const mockResponse = { json: () => mockTodos };
       const jsonResult = generator.next(mockResponse);
-      expect(jsonResult.value).toEqual(mockTodos);
+      expect(jsonResult.value).toEqual(call([mockResponse, 'json']));
       
       const putResult = generator.next(mockTodos);
       const mappedData = mapTodoData(mockTodos);

@@ -10,7 +10,7 @@ describe('Filters Reducer', () => {
       { id: 'completed', label: 'Completed', selected: false },
     ];
     const action = { type: 'UNKNOWN_ACTION' };
-    
+
     const result = filters(initialState, action);
     expect(result).toBe(initialState);
   });
@@ -29,12 +29,12 @@ describe('Filters Reducer', () => {
         { id: 'active', label: 'Active', selected: false },
         { id: 'completed', label: 'Completed', selected: true },
       ];
-      
+
       const action = {
         type: SET_VISIBILITY_FILTER,
         filter: 'all',
       };
-      
+
       const result = filters(initialState, action);
       expect(result[0].selected).toBe(true);
       expect(result[1].selected).toBe(false);
@@ -47,12 +47,12 @@ describe('Filters Reducer', () => {
         { id: 'active', label: 'Active', selected: false },
         { id: 'completed', label: 'Completed', selected: false },
       ];
-      
+
       const action = {
         type: SET_VISIBILITY_FILTER,
         filter: 'active',
       };
-      
+
       const result = filters(initialState, action);
       expect(result[0].selected).toBe(false);
       expect(result[1].selected).toBe(true);
@@ -65,12 +65,12 @@ describe('Filters Reducer', () => {
         { id: 'active', label: 'Active', selected: true },
         { id: 'completed', label: 'Completed', selected: false },
       ];
-      
+
       const action = {
         type: SET_VISIBILITY_FILTER,
         filter: 'completed',
       };
-      
+
       const result = filters(initialState, action);
       expect(result[0].selected).toBe(false);
       expect(result[1].selected).toBe(false);
@@ -82,12 +82,12 @@ describe('Filters Reducer', () => {
         { id: 'all', label: 'All Items', selected: false },
         { id: 'active', label: 'Active Only', selected: false },
       ];
-      
+
       const action = {
         type: SET_VISIBILITY_FILTER,
         filter: 'all',
       };
-      
+
       const result = filters(initialState, action);
       expect(result[0].id).toBe('all');
       expect(result[0].label).toBe('All Items');

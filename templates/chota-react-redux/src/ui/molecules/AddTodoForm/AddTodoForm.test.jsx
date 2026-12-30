@@ -1,147 +1,111 @@
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AddTodoForm from './AddTodoForm.component';
 
 describe('<AddTodoForm />', () => {
-  const mockOnTodoAdd = vi.fn();
-  const mockOnTodoUpdate = vi.fn();
+  const defaultProps = {
+    buttonInfo: { label: 'Add', variant: 'primary' },
+    placeholder: 'Add your task',
+    isLoading: false,
+    onTodoAdd: vi.fn(),
+    onTodoUpdate: vi.fn(),
+    todoValue: '',
+  };
 
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
+    const { container } = render(<AddTodoForm {...defaultProps} />);
     expect(container).toBeTruthy();
   });
 
-  it('Initializes with empty value when todoValue is not provided', () => {
-    const { getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    const input = getByPlaceholderText('What needs to be done?');
+  it('Renders with default props', () => {
+    const { container } = render(<AddTodoForm />);
+    expect(container).toBeTruthy();
+    expect(screen.getByRole('button')).toHaveTextContent('Add');
+  });
+
+  it('Calls onTodoAdd when form is submitted with text', () => {
+    const onTodoAdd = vi.fn();
+    render(<AddTodoForm {...defaultProps} onTodoAdd={onTodoAdd} />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'New todo' } });
+    fireEvent.submit(input.closest('form'));
+    expect(onTodoAdd).toHaveBeenCalledWith('New todo');
+  });
+
+  it('Does not call onTodoAdd when form is submitted with empty text', () => {
+    const onTodoAdd = vi.fn();
+    render(<AddTodoForm {...defaultProps} onTodoAdd={onTodoAdd} />);
+    const form = screen.getByRole('textbox').closest('form');
+    fireEvent.submit(form);
+    expect(onTodoAdd).not.toHaveBeenCalled();
+  });
+
+  it('Does not call onTodoAdd when form is submitted with whitespace only', () => {
+    const onTodoAdd = vi.fn();
+    render(<AddTodoForm {...defaultProps} onTodoAdd={onTodoAdd} />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: '   ' } });
+    fireEvent.submit(input.closest('form'));
+    expect(onTodoAdd).not.toHaveBeenCalled();
+  });
+
+  it('Calls onTodoUpdate when todoValue is provided', () => {
+    const onTodoUpdate = vi.fn();
+    render(<AddTodoForm {...defaultProps} onTodoUpdate={onTodoUpdate} todoValue="Existing todo" />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'Updated text' } });
+    fireEvent.submit(input.closest('form'));
+    expect(onTodoUpdate).toHaveBeenCalledWith('Updated text');
+  });
+
+  it('Clears input after submission', () => {
+    render(<AddTodoForm {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'New todo' } });
+    fireEvent.submit(input.closest('form'));
     expect(input.value).toBe('');
   });
 
-  it('Renders with default button info when not provided', () => {
-    const { getByRole } = render(
-      <AddTodoForm 
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    expect(getByRole('button')).toHaveTextContent('Add');
+  it('Disables input when isLoading is true', () => {
+    render(<AddTodoForm {...defaultProps} isLoading={true} />);
+    const input = screen.getByRole('textbox');
+    expect(input).toBeDisabled();
+  });
+
+  it('Updates input value when todoValue prop changes', () => {
+    const { rerender } = render(<AddTodoForm {...defaultProps} todoValue="Initial" />);
+    expect(screen.getByRole('textbox').value).toBe('Initial');
+
+    rerender(<AddTodoForm {...defaultProps} todoValue="Updated" />);
+    expect(screen.getByRole('textbox').value).toBe('Updated');
+  });
+
+  it('Displays button label correctly', () => {
+    render(<AddTodoForm {...defaultProps} buttonInfo={{ label: 'Save', variant: 'primary' }} />);
+    expect(screen.getByRole('button')).toHaveTextContent('Save');
   });
 
   it('Displays the placeholder text', () => {
-    const { getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    expect(getByPlaceholderText('What needs to be done?')).toBeInTheDocument();
-  });
-
-  it('Calls onTodoAdd when form is submitted with valid input', () => {
-    const { getByRole, getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    const input = getByPlaceholderText('What needs to be done?');
-    fireEvent.change(input, { target: { value: 'New Task' } });
-    fireEvent.submit(getByRole('form'));
-    expect(mockOnTodoAdd).toHaveBeenCalledWith('New Task');
-  });
-
-  it('Does not call onTodoAdd when input is empty', () => {
-    const { getByPlaceholderText, getByRole } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    fireEvent.submit(getByRole('form'));
-    expect(mockOnTodoAdd).not.toHaveBeenCalled();
+    render(<AddTodoForm {...defaultProps} />);
+    expect(screen.getByPlaceholderText('Add your task')).toBeInTheDocument();
   });
 
   it('Updates input value when typed', () => {
-    const { getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    const input = getByPlaceholderText('What needs to be done?');
+    render(<AddTodoForm {...defaultProps} />);
+    const input = screen.getByRole('textbox');
+    expect(input.value).toBe('');
     fireEvent.change(input, { target: { value: 'Typing text' } });
     expect(input.value).toBe('Typing text');
   });
 
-  it('Calls onTodoUpdate when editing and form is submitted', () => {
-    const { getByRole, getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Update', variant: 'secondary' }}
-        placeholder="Edit task"
-        onTodoAdd={mockOnTodoAdd}
-        onTodoUpdate={mockOnTodoUpdate}
-        todoValue="Existing Task"
-      />
-    );
-    const input = getByPlaceholderText('Edit task');
-    fireEvent.change(input, { target: { value: 'Updated Task' } });
-    fireEvent.submit(getByRole('form'));
-    expect(mockOnTodoUpdate).toHaveBeenCalledWith('Updated Task');
-  });
-
-  it('Preloads todoValue in input when provided', () => {
-    const { getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Update', variant: 'secondary' }}
-        placeholder="Edit task"
-        onTodoAdd={mockOnTodoAdd}
-        todoValue="Existing Task"
-      />
-    );
-    const input = getByPlaceholderText('Edit task');
-    expect(input.value).toBe('Existing Task');
-  });
-
-  it('Sets isLoading state correctly', () => {
-    const { container } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Saving...', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-        isLoading={true}
-      />
-    );
-    const input = container.querySelector('input');
-    expect(input).toHaveAttribute('disabled');
-  });
-
-  it('Resets input value after successful add', () => {
-    const { getByRole, getByPlaceholderText } = render(
-      <AddTodoForm 
-        buttonInfo={{ label: 'Add', variant: 'primary' }}
-        placeholder="What needs to be done?"
-        onTodoAdd={mockOnTodoAdd}
-      />
-    );
-    const input = getByPlaceholderText('What needs to be done?');
-    fireEvent.change(input, { target: { value: 'New Task' } });
-    expect(input.value).toBe('New Task');
-    fireEvent.click(getByRole('button'));
+  it.each([undefined, null])('Works when todoValue is %s', (todoValue) => {
+    const onTodoAdd = vi.fn();
+    const onError = vi.fn((e) => e.preventDefault());
+    window.addEventListener('error', onError);
+    const { container } = render(<AddTodoForm onTodoAdd={onTodoAdd} todoValue={todoValue} />);
+    fireEvent.submit(container.querySelector('form'));
+    window.removeEventListener('error', onError);
+    expect(onError).not.toHaveBeenCalled();
+    expect(onTodoAdd).not.toHaveBeenCalled();
   });
 });

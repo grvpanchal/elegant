@@ -1,35 +1,42 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import Layout from './Layout.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<Layout />', () => {
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <Layout />
-      </TestProvider>,
-    );
+    const { container } = render(<Layout />);
     expect(container).toBeTruthy();
   });
 
   it('Renders children', () => {
     render(
-      <TestProvider>
-        <Layout>
-          <div>Child Content</div>
-        </Layout>
-      </TestProvider>,
+      <Layout>
+        <div>Child Content</div>
+      </Layout>,
     );
-    expect(document.body).toHaveTextContent('Child Content');
+    expect(screen.getByText('Child Content')).toBeInTheDocument();
   });
 
   it('Renders with container and layout classes', () => {
     const { container } = render(
-      <TestProvider>
-        <Layout />
-      </TestProvider>,
+      <Layout>
+        <div>Test</div>
+      </Layout>,
     );
-    expect(container.querySelector('.container.layout')).toBeInTheDocument();
+    const layoutDiv = container.querySelector('.container.layout');
+    expect(layoutDiv).toBeInTheDocument();
+  });
+
+  it('Renders multiple children', () => {
+    render(
+      <Layout>
+        <div>First</div>
+        <div>Second</div>
+        <div>Third</div>
+      </Layout>,
+    );
+    expect(screen.getByText('First')).toBeInTheDocument();
+    expect(screen.getByText('Second')).toBeInTheDocument();
+    expect(screen.getByText('Third')).toBeInTheDocument();
   });
 });

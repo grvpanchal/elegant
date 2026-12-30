@@ -4,7 +4,7 @@ import ConfigContainer from './ConfigContainer.vue'
 
 vi.mock('../state/config', () => ({
   useConfigStore: () => ({
-    config: { name: 'Todo App', lang: 'en', theme: 'light', themeMode: 'light' },
+    config: { name: 'Todo App', lang: 'en', theme: 'light' },
     theme: 'light',
   }),
 }))

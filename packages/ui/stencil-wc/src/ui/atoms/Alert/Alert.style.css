@@ -1,0 +1,8 @@
+:host {
+  display: contents;
+}
+
+/* Ionic's iOS look has no shadow here. */
+ion-toast.md {
+  --box-shadow: var(--elevation-1);
+}

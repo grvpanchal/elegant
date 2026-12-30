@@ -1,0 +1,11 @@
+{
+  "name": "@elegant/state-rtk",
+  "description": "Redux Toolkit: a slice for the todos",
+  "private": true,
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.11.2"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.4"
+  }
+}

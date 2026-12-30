@@ -124,14 +124,13 @@ window.MyWidget = {
 
 **No template ships an embeddable widget build** — each one mounts into its own `index.html`, and `ConfigContainer` and `theme.css` write to the page's `body` or `html` and `:root`, so keep both out of a widget bundle. Two facts are still directly relevant.
 
-First, the Redux-based React templates already have the extension seam a host-injectable UI needs. `src/utils/providers/AtomicProvider.jsx` accepts `components` and `modules` props and exposes them (plus `theme`) via context:
+First, the Redux-based React templates already have the extension seam a host-injectable UI needs. `src/utils/providers/AtomicProvider.jsx` accepts `components` and `modules` props and exposes them (plus `theme`) through `src/utils/atomicContext.js`:
 
 ```jsx
 const AtomicProvider = ({ children, components, modules }) => {
   const theme = useSelector((state) => state.config.theme);
   return <atomicContext.Provider value={{ components, modules, children, theme }}>{children}</atomicContext.Provider>;
 };
-export const useAtomicContext = () => { /* returns { theme, components, modules } */ };
 ```
 
 `App.jsx` passes `components={{}} modules={{}}` today, and `IconButton.component.jsx` consumes only `theme` — so the injection points exist but are unused. That is the hook for swapping in host-supplied UI without touching `src/ui/**`, which stays purely presentational (props in, events out).

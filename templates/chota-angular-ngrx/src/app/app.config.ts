@@ -8,6 +8,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { routes } from './app.routes';
 import { reducers } from './state';
 import { TodoEffects } from './state/todo/todo.effects';
+import { ATOMIC_CONTEXT } from './utils/atomicContext';
+import { AtomicService } from './utils/providers/AtomicService';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -17,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     provideStore(reducers),
     provideEffects([TodoEffects]),
+    { provide: ATOMIC_CONTEXT, useExisting: AtomicService },
     provideStoreDevtools({
       maxAge: 25,
       logOnly: environment.production,

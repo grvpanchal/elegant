@@ -1,0 +1,9 @@
+.filter-loading {
+  display: flex;
+  gap: var(--spacer-2);
+}
+
+.filter-loading > * {
+  display: block;
+  width: 100%;
+}

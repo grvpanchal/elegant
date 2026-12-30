@@ -34,7 +34,7 @@ Do not argue long about molecule or organism. The dependency rule is the same fo
 
 An organism lives in `src/ui/organisms/<Name>/`. In the templates, one container renders it, and the page places that container in a layout.
 
-- **It may use** molecules, atoms, skeletons, other organisms and its own stylesheet. In the typed templates it also imports types from `state/`, which are gone after the build.
+- **It may use** molecules, atoms, skeletons, other organisms and its own stylesheet. In the typed templates its types are its own too, in the component file or a `.type.ts` file beside it.
 - **It may not use** the store, the API client or anything in `containers/`.
 
 It arranges its own children, and the template decides where the section goes. So it sets no page width and no column. If its children must rearrange when space is short, a container query is a better fit than a media query, because the same section may end up in a sidebar. See [Responsive Web Design](rwd.html).
@@ -140,7 +140,7 @@ Angular
 ```ts
 // templates/chota-angular-ngrx/src/ui/organisms/TodoList/TodoList.component.ts
 // ...
-import { TodoState } from '../../../app/state/todo/todo.initial';
+import { TodoListData } from './TodoList.type';
 // ... the other imports
 
 @Component({
@@ -151,7 +151,7 @@ import { TodoState } from '../../../app/state/todo/todo.initial';
   styleUrls: ['./TodoList.style.css'],
 })
 export default class TodoListComponent {
-  @Input() todoData: TodoState = {
+  @Input() todoData: TodoListData = {
     // ... the empty state
   };
 
@@ -291,15 +291,23 @@ export default function TodoList({ todoData, events }) {
 
 {::nomarkdown}</div>{:/}
 
-Look at what the four files share. The data and the callbacks come in under the same names, whichever store sits behind them. The one import from `state/` is a type. And the form is outside the loading branch in every version, so it is there whatever the request is doing.
+Look at what the four files share. The data and the callbacks come in under the same names, whichever store sits behind them. None of them imports anything from `state/`: the Angular one describes its data in a type of its own. And the form is outside the loading branch in every version, so it is there whatever the request is doing.
 
-### Advanced Example: the events contract as a type
+### Advanced Example: the contract as a type
 
-The Stencil template writes the second prop down in a file of its own:
+The Stencil template writes both props down in a file of its own:
 
 ```ts
 // templates/stencil-wc-saga/src/ui/organisms/TodoList/TodoList.type.ts
-import { Todo } from '../../../state/todo/todo.type';
+import { Todo } from '../../atoms/TodoItem/TodoItem.type';
+
+export interface TodoListData {
+  isActionLoading: boolean;
+  isContentLoading: boolean;
+  error: string;
+  todoItems: Todo[];
+  currentTodoItem: Partial<Todo>;
+}
 
 export interface TodoListEvents {
   onTodoCreate: (text: string) => void;
@@ -333,7 +341,7 @@ An organism sits between the molecules it draws and the container that feeds it.
 ```markdown
 ## Organisms (src/ui/organisms)
 - Props are `<name>Data` and `events`, plus children when it has a slot.
-- No store hook, dispatch or fetch. From state/, import types only.
+- No store hook, dispatch or fetch. Import nothing from state/, not even a type.
 - Never import from containers/. A new value is added in the container first.
 - Loading, failed and empty change the results area, never the whole section.
 - Never show the empty text while `error` is set.
@@ -344,7 +352,7 @@ An organism sits between the molecules it draws and the container that feeds it.
 
 ### How to check the result
 
-- **Imports.** Run this in the template. The React, Vue and Lit templates print nothing. Angular prints one line and Stencil two, and all three are type imports:
+- **Imports.** Run this in the template. All eight print nothing:
 
   ```bash
   grep -rnE "useSelector|useDispatch|useStore|@ngrx/store|fetch\(|(containers|state)/" \

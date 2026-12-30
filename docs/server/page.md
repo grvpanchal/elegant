@@ -301,7 +301,7 @@ export default function TodoPage() {
 }
 ```
 
-**Why it matters:** Add a rename to this page and the list still shows the old text. Logic in a page also outlives its reason. In `chota-wc-saga`, `todo-view.js` renders five elements and still carries a store subscription and six handlers from an earlier version. Nothing on the screen uses them, and they talk to a second store that no container knows. Do not offer that file as an example.
+**Why it matters:** Add a rename to this page and the list still shows the old text. Logic in a page also outlives its reason. In `chota-wc-saga`, `todo-view.js` renders five elements. Until December 2026 it also carried a store subscription and six handlers from an earlier version. Nothing on the screen used them, and they talked to a second store that no container knew. An agent given such a file as an example is likely to copy all of it.
 
 ### 2. Loading once for an address that changes
 **Mistake:** The home page's load-on-init is copied to a page with a parameter.

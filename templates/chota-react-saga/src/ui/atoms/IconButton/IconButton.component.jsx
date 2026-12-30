@@ -1,4 +1,4 @@
-import { useAtomicContext } from "../../../utils/providers/AtomicProvider";
+import { useAtomicContext } from "../../../utils/atomicContext";
 import { iconSrc } from "../../../utils/icons";
 import Button from "../Button/Button.component";
 import Image from "../Image/Image.component";

@@ -3,7 +3,7 @@
 Thank you for helping. This repository holds four things:
 
 - the `elegant` CLI (`index.js`), which copies a template into a new project;
-- eight templates under `templates/`: interchangeable React, Vue, Angular, Web Components and Stencil shells over one UI / Server / State architecture;
+- eight templates: interchangeable React, Vue, Angular, Web Components and Stencil shells over one UI / Server / State architecture. Their source is in `packages/ui`, `packages/server` and `packages/state`, and `templates/` is compiled from it;
 - 45 Agent Skills under `skills/`, one for each term;
 - the training site [elegantfrontend.training](https://elegantfrontend.training), a Jekyll site under `docs/`.
 
@@ -49,7 +49,7 @@ Content rules:
 - **Keep the shape of a terminology doc.** A doc under `docs/{ui,server,state}/` keeps its sections: Key Insight, Detailed Description, Code Examples, Common Mistakes, Quick Quiz and References. A term and its Agent Skill must agree. If you change one, check the other. The maintainers run the doc reviewer on every terminology doc a pull request touches.
 - **Keep the front matter.** It is a contract. Questions need `format`, `difficulty`, `layer`, `topics`, `skill` and `minutes`. Lessons need `term`, `skill`, `practice`, `description` and `insight`, and their body is 300–600 words.
 - **Company interview guides keep their provenance note.** The note says the process is commonly reported, not sourced from the company, and subject to change. Soften a claim rather than delete the note.
-- **Do not edit generated files.** These are `docs/_data/questions.yml`, `docs/_data/book.yml` and the PDF under `docs/assets/book/`. A maintainer regenerates them.
+- **Do not edit generated files.** These are everything under `templates/`, `docs/_data/questions.yml`, `docs/_data/book.yml` and the PDF under `docs/assets/book/`. `npm run compile` writes the first, and a maintainer regenerates the others.
 
 To report a mistake without fixing it yourself, use the [content correction form](https://github.com/grvpanchal/elegant/issues/new?template=content-correction.yml).
 
@@ -57,11 +57,13 @@ To report a mistake without fixing it yourself, use the [content correction form
 
 Clone the repository, make a branch, and run the checks for the part you changed.
 
-- **A template** (`templates/<name>/`). Each template is a standalone project with its own `package.json`. Work inside it with `npm install`, `npm test`, `npm run build` and `npm run storybook`.
+- **A template** (`packages/`, not `templates/`). A template is one UI module, one state module and a server module that joins them. [`packages/README.md`](packages/README.md) explains it.
+  - Run `npm install`, then `npm run storybook -- --filter=<name>` (or `dev`, `test`, `build`). It compiles again when you save.
+  - Run `npm run compile` before you commit, and commit what it changes in `templates/`. CI fails if `templates/` does not match `packages/`.
+  - UI and state modules import only their own files and the packages they name. What needs both belongs in `packages/server`. The compiler checks this.
   - Keep the shared atomic layout: `src/ui/{atoms,molecules,organisms,templates,skeletons}`, `src/containers`, `src/state`.
   - Keep the file suffixes: `.component.*`, `.style.*`, `.stories.*` and `.type.*`.
-  - The eight templates are meant to be interchangeable, so a structural change in one usually belongs in all of them.
-  - A new template needs a folder, an entry in `demos.sh` and an entry in `.github/workflows/ci.yml`.
+  - CI opens every story of every template, and one that shows an error fails the build.
 - **The CLI** (`index.js`). It stays a thin CLI with three runtime dependencies. Do not add a bundler, TypeScript or a lint config at the repository root.
 - **The site** (`docs/`). It uses plain Jekyll and vanilla JavaScript: no framework, no CDN script, no build step.
   - After you change a question, run `python3 scripts/sync-questions-registry.py`.

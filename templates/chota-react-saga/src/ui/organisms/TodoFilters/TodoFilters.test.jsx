@@ -1,7 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import TodoFilters from './TodoFilters.component';
-import TestProvider from '../../../utils/providers/TestProvider';
 
 describe('<TodoFilters />', () => {
   const filtersData = [
@@ -15,20 +14,12 @@ describe('<TodoFilters />', () => {
   };
 
   it('Renders successfully without error', () => {
-    const { container } = render(
-      <TestProvider>
-        <TodoFilters filtersData={filtersData} events={events} />
-      </TestProvider>,
-    );
+    const { container } = render(<TodoFilters filtersData={filtersData} events={events} />);
     expect(container).toBeTruthy();
   });
 
   it('Renders filter items', () => {
-    render(
-      <TestProvider>
-        <TodoFilters filtersData={filtersData} events={events} />
-      </TestProvider>,
-    );
+    render(<TodoFilters filtersData={filtersData} events={events} />);
     expect(screen.getByText('All')).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByText('Active')).toBeInTheDocument();
@@ -36,21 +27,13 @@ describe('<TodoFilters />', () => {
 
   it('Renders Skeleton when isContentLoading is true', () => {
     const loadingFiltersData = { isContentLoading: true };
-    render(
-      <TestProvider>
-        <TodoFilters filtersData={loadingFiltersData} events={events} />
-      </TestProvider>,
-    );
+    render(<TodoFilters filtersData={loadingFiltersData} events={events} />);
     const skeletons = document.querySelectorAll('.skeleton');
     expect(skeletons.length).toBe(3);
   });
 
   it('Renders FilterGroup when isContentLoading is false', () => {
-    render(
-      <TestProvider>
-        <TodoFilters filtersData={filtersData} events={events} />
-      </TestProvider>,
-    );
+    render(<TodoFilters filtersData={filtersData} events={events} />);
     const skeletons = document.querySelectorAll('.skeleton');
     expect(skeletons.length).toBe(0);
     expect(screen.getByRole('group')).toBeInTheDocument();

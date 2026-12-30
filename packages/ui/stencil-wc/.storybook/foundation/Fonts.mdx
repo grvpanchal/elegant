@@ -1,0 +1,29 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Fonts" />
+
+# Fonts
+
+The **F** in SCARFS. Every Ionic component reads this one. By default it is the platform's own font.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('ion-font').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><span style={{ fontFamily: `var(${name})` }}>UI, Server, State</span></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```css
+body {
+  font-family: var(--ion-font-family);
+}
+```
