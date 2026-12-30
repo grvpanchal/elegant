@@ -39,7 +39,7 @@ Cut along the business: search, checkout, account. A "components team" and a "da
 
 Module Federation is a bundler plugin, for webpack, Rspack and Vite among others. It loads modules from another build at runtime and settles which copy of a shared package is used. Plain ES modules work too, and the Code Examples section uses those.
 
-The live demos on this site use the first row: eight apps under `/demos/`, each built alone, none aware of the others. The third row needs the most care, and the rest of this page is about it. There, the [app shell](app-shell.html) hosts the other parts, which are called remotes. It owns the top of the [route table](router.html) and gives each remote a path prefix.
+The live demos on this site use the first row: eleven apps under `/demos/`, each built alone, none aware of the others. The third row needs the most care, and the rest of this page is about it. There, the [app shell](app-shell.html) hosts the other parts, which are called remotes. It owns the top of the [route table](router.html) and gives each remote a path prefix.
 
 ### The contract is four lists
 

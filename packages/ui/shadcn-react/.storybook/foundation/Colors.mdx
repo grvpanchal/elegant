@@ -1,0 +1,27 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Colors" />
+
+# Colors
+
+The **C** in SCARFS. The names are the ones shadcn/ui reads. A name says what a colour is for, `-foreground` is the text on it, and the dark theme gives the same names a second set of values.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('background', 'foreground', 'card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive', 'border', 'input', 'ring').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '2em', background: `var(${name})`, border: '1px solid rgb(0 0 0 / 15%)' }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<div className="bg-card text-card-foreground">
+```

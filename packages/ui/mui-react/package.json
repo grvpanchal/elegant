@@ -1,0 +1,22 @@
+{
+  "name": "@elegant/ui-mui-react",
+  "description": "React components made of Material UI",
+  "private": true,
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@fontsource-variable/roboto": "^6.0.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "react": "^19.2.5"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^10.3.5",
+    "@storybook/addon-docs": "^10.3.5",
+    "@storybook/addon-links": "^10.3.5",
+    "@storybook/react-vite": "^10.3.5",
+    "@testing-library/react": "^16.3.2",
+    "storybook": "^10.3.5",
+    "vitest": "^4.1.4"
+  }
+}

@@ -21,7 +21,7 @@ That makes it the largest piece of real interface you can give an agent and stil
 
 ### What makes a section an organism
 
-Brad Frost builds organisms from molecules, atoms and other organisms, and calls them distinct sections of an interface. Size does not decide it: `SiteHeader` in the React templates is 18 lines long. Two questions do, and one yes is enough:
+Brad Frost builds organisms from molecules, atoms and other organisms, and calls them distinct sections of an interface. Size does not decide it: `SiteHeader` in the `chota-react-*` templates is 18 lines long. Two questions do, and one yes is enough:
 
 - **Would someone ask for a change to it by name?** "Move the filters above the list" is a sentence about an organism.
 - **Must it say something when its data is missing?** A [molecule](molecule.html) does one job with the values it was given. An organism has to choose between a skeleton, an error and a result.
@@ -352,7 +352,7 @@ An organism sits between the molecules it draws and the container that feeds it.
 
 ### How to check the result
 
-- **Imports.** Run this in the template. All eight print nothing:
+- **Imports.** Run this in the template. All eleven print nothing:
 
   ```bash
   grep -rnE "useSelector|useDispatch|useStore|@ngrx/store|fetch\(|(containers|state)/" \
@@ -453,7 +453,7 @@ export default function SiteHeader({ headerData, children }) {
 **Why it matters:** One import makes the whole header connected, and the line looks like ordinary composition. Use a slot when the inner part has its own events and states. When you only need a number, pass it in the data prop as in mistake 1.
 
 ### 4. Drawing a control by hand
-**Mistake:** Writing the markup of a control instead of using the atom, because the section is the only place that needs it. `SiteHeader` in the React templates does this today with its theme toggle.
+**Mistake:** Writing the markup of a control instead of using the atom, because the section is the only place that needs it. `SiteHeader` in the `chota-react-*` templates does this today with its theme toggle.
 
 ```jsx
 // ❌ BAD: Tab skips it, and its name is an emoji

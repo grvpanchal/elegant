@@ -29,7 +29,7 @@ A form molecule usually has four of them:
 - **Lock.** While `isLoading` is true, the form cannot be sent a second time.
 - **Message.** One call such as `onTodoAdd(text)` goes up, in place of the raw change and click events.
 
-The templates show what a missing connection costs. The React `Input` draws a hidden label from its `name` prop. `AddTodoForm` passes a placeholder and no `name`, so a screen reader announces the fallback, "Some Label". In the Lit version the native input sits in its own shadow root and cannot find the form around it, so pressing Enter does nothing.
+The templates show what a missing connection costs. The `chota-react-*` `Input` draws a hidden label from its `name` prop. `AddTodoForm` passes a placeholder and no `name`, so a screen reader announces the fallback, "Some Label". In the Lit version the native input sits in its own shadow root and cannot find the form around it, so pressing Enter does nothing.
 
 The Stencil `Input` repairs the second fault by finding its form through `ElementInternals`. Each atom works alone, so faults like these only show once the molecule puts them together. Test for them there.
 
@@ -411,7 +411,7 @@ The task for a molecule is mostly an interface: one job, the values that come in
 
 ### How to check the result
 
-- **Imports.** This prints nothing in all eight templates:
+- **Imports.** This prints nothing in all eleven templates:
 
   ```bash
   grep -rnE "(state|containers|organisms)/" src/ui/molecules \
@@ -509,7 +509,7 @@ const FormField = ({ label, error, ...input }) => {
 };
 ```
 
-**Why it matters:** Both versions give the same screenshot. In the first, a click on the label does nothing and the error is never announced with the field. No atom can fix that, because no atom can see the other two. The React templates' `Input` also draws a hidden label of its own, so take that out first, or the field has two. Practise it in [Build an accessible form field](../practice/form-field-molecule.html).
+**Why it matters:** Both versions give the same screenshot. In the first, a click on the label does nothing and the error is never announced with the field. No atom can fix that, because no atom can see the other two. The `chota-react-*` `Input` also draws a hidden label of its own, so take that out first, or the field has two. Practise it in [Build an accessible form field](../practice/form-field-molecule.html).
 
 ### 4. Passing the DOM event up
 **Mistake:** Forwarding `onSubmit` and leaving the caller to dig out the value.

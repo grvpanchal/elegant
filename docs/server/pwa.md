@@ -25,7 +25,7 @@ The service worker does the second job, and nothing else you ship behaves like i
 
 **Working offline** needs a service worker. It sits between the page and the network, receives a `fetch` event for each request, and answers from a cache or from the network. It also needs HTTPS, or localhost.
 
-You can have one without the other. The React templates pass Chromium's install check today, and they contain no worker at all.
+You can have one without the other. The `chota-react-*` templates pass Chromium's install check today, and they contain no worker at all.
 
 ### Where the two files live
 
@@ -67,7 +67,7 @@ Only the build knows the file names, so let it produce the list. You keep the de
 | Angular | `ng add @angular/pwa` | `SwUpdate.versionUpdates` |
 | Stencil | `serviceWorker` in `stencil.config.ts`, now `null` | `swUpdate` on `window` |
 
-The precache list covers your own build and nothing else. The Vue and Lit templates link their base stylesheet, chota, from unpkg, so offline they would lose those styles. Import the npm package first, as the React templates do; the Vue template has to install it.
+The precache list covers your own build and nothing else. The Vue and Lit templates link their base stylesheet, chota, from unpkg, so offline they would lose those styles. Import the npm package first, as the `chota-react-*` templates do; the Vue template has to install it.
 
 ### Extras, each with a catch
 
@@ -86,7 +86,7 @@ Two facts were missing. The agent saw `src/` and not the build output, so its li
 
 ### Basic Example: the half the templates already have
 
-The four React templates link a manifest and ship it from `public/`. These two files are enough to install the app.
+The four `chota-react-*` templates link a manifest and ship it from `public/`. These two files are enough to install the app.
 
 ```html
 <!-- templates/chota-react-saga/index.html -->

@@ -25,7 +25,7 @@ The two halves of a component follow different rules.
 - **The contract** is its name, its [props](props.html), its slots or children, and the [events](events.html) it sends. A change here is a change to every caller.
 - **The insides** are its markup, class names, styles, local state and the components it draws with. A change here should be nobody else's business.
 
-`Alert` in the templates shows the difference in size. Its contract is four names: `variant`, `show`, `message` and `onCloseClick`. Behind them sit a 50-line file and a stylesheet: an icon, a close button, some CSS and a boolean called `showAlert`. The `TodoList` organism draws an `Alert` by writing one tag and never needs to open the file.
+`Alert` in the `chota-*` templates shows the difference in size. Its contract is four names: `variant`, `show`, `message` and `onCloseClick`. Behind them sit a 50-line file and a stylesheet: an icon, a close button, some CSS and a boolean called `showAlert`. The `TodoList` organism draws an `Alert` by writing one tag and never needs to open the file.
 
 Each component lives in `src/ui/<level>/<Name>/`. Other files import `<Name>.component.*`, which is the front door. The stylesheet, story and test beside it belong to the component. Which level it sits at, and so what it may import, is the subject of [Atomic Design](atomic-design.html). Its data comes from a [container](../server/container.html).
 
@@ -33,7 +33,7 @@ Each component lives in `src/ui/<level>/<Name>/`. Other files import `<Name>.com
 
 A caller does not reach local state by accident in any framework. Styles are easier to reach.
 
-- **React templates.** `Alert.style.css` is an ordinary stylesheet kept beside the component. Its `.alert` rule applies to the whole page, and only convention keeps other files away from it.
+- **The `chota-react-*` templates.** `Alert.style.css` is an ordinary stylesheet kept beside the component. Its `.alert` rule applies to the whole page, and only convention keeps other files away from it.
 - **Vue and Angular.** `<style scoped>` and Angular's default encapsulation mark each selector, so a rule stops at the component's own elements.
 - **Lit and Stencil.** The markup sits in a shadow root, which selectors from outside do not reach.
 
@@ -305,7 +305,7 @@ A contract is a summary of the code behind it: `Alert` takes 50 lines to write a
 | `Alert.stories.js`, when `Alert` is only used | Correct calls, without the code behind them |
 | [`ui-component`](/skills/ui-component/SKILL.md) skill | The rules for contract, ownership and splitting |
 
-**Leave out** the bodies and stylesheets of components it only calls. An agent that has read `Button.style.css` can restyle `.loading-button` from another folder, and in the React templates that works. The next change to `Button` can then break that component.
+**Leave out** the bodies and stylesheets of components it only calls. An agent that has read `Button.style.css` can restyle `.loading-button` from another folder, and in the `chota-react-*` templates that works. The next change to `Button` can then break that component.
 
 ### A rule worth writing down
 

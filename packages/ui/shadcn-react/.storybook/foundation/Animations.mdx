@@ -1,0 +1,29 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Animations" />
+
+# Animations
+
+The **A** in SCARFS. What moves on its own: the loader spins and the skeleton pulses.
+
+<style>{`@keyframes spin { to { transform: rotate(1turn); } } @keyframes pulse { 50% { opacity: 0.5; } }`}</style>
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('animate').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '2em', height: '2em', background: 'var(--primary)', animation: `var(${name})` }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<div className="animate-pulse bg-muted" />
+```

@@ -18,8 +18,8 @@ navigation, the loading and error boundaries. The **page** is what changes, and
 it asks for its own data. The test of a shell is to hold every request and look
 at what is left on the screen.
 
-In the React templates the shell is `src/App.jsx`. They have one screen, so the
-page still places the header, and no template has an error boundary. Add one
+In the React templates the shell is `src/App.jsx`, and with Next.js
+`src/app/layout.jsx`. They have one screen, so the page still places the header, and no template has an error boundary. Add one
 together with your second route, around the page and below the header. Then a
 page that crashes leaves the navigation standing.
 

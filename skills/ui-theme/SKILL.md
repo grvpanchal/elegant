@@ -17,7 +17,7 @@ Themes are systematic design languages implemented through CSS—design tokens c
 
 ## Key Principles
 
-1. **Design Tokens**: Use named tokens (`--color-primary`) not raw values, and only names the project's theme file defines (`src/ui/theme.css` in the templates). Names are case sensitive. An undefined name fails silently: no error, just the initial or inherited value.
+1. **Design Tokens**: Use named tokens (`--color-primary`) not raw values, and only names the project's theme file defines (`src/ui/theme.css` in the templates, `src/ui/theme.js` with Material UI). Names are case sensitive. An undefined name fails silently: no error, just the initial or inherited value.
 
 2. **CSS Custom Properties**: Prefer CSS variables over preprocessor variables for runtime flexibility (dark mode, user preferences) without recompilation.
 

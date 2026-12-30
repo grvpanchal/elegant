@@ -33,7 +33,7 @@ In all four, the shell is the part you can show while the rest is still on its w
 
 ### Where it sits
 
-In the React templates the shell is `src/App.jsx`. It wraps the page in the store's `Provider` and in `AtomicProvider`, which carries the theme. It mounts `ConfigContainer` and imports the two global stylesheets. Angular splits the job between `app.config.ts` and `app.component.ts`, and Vue between `main.ts` and `App.vue`.
+In the React templates built with Vite the shell is `src/App.jsx`. It mounts `ConfigContainer`, sets up the theme and, with Redux, wraps the page in the store's `Provider`. In `shadcn-next-zustand` it is two files: `src/app/layout.jsx`, which writes `<html>` and `<body>` on the server, and `providers.jsx`. Angular splits the job between `app.config.ts` and `app.component.ts`, and Vue between `main.ts` and `App.vue`.
 
 The shell may import the store, the routes, global CSS and the [containers](container.html) that every page needs. Only the entry file and the shell's own test import the shell.
 
@@ -57,7 +57,7 @@ An error boundary handles a page that crashes. A `Suspense` boundary handles a p
 | The whole app | Message, no header | Placeholder, no header |
 | The page only | Header and message | Header and placeholder |
 
-The first row is what the React templates do today. In `chota-react-saga`, run `localStorage.setItem("todo", "[null]")` in the console and reload. The header shows for half a second, the todos arrive, and React removes the whole tree. The Lit and Stencil templates keep their header with the same bad record, because each custom element renders on its own.
+The first row is what the React templates built with Vite do today. In `chota-react-saga`, run `localStorage.setItem("todo", "[null]")` in the console and reload. The header shows for half a second, the todos arrive, and React removes the whole tree. The Lit and Stencil templates keep their header with the same bad record, because each custom element renders on its own.
 
 Neither inner boundary catches an error in the header itself. Keep one more around the whole app, with a plain message that needs no provider. On a server, React has no HTML to send when the shell throws, so `onShellError` has to answer with a static page.
 
@@ -296,7 +296,7 @@ The risky tasks for a shell are the ones about something else. So this context h
 
 ### How to check the result
 
-- **Waiting.** This prints nothing in the four React templates. A session request is a fair reason for a line. An early return after it is not:
+- **Waiting.** This prints nothing in the React templates that have an `App.jsx`. A session request is a fair reason for a line. An early return after it is not:
 
   ```bash
   grep -rnE "fetch\(|await |[lL]oading" src/App.jsx src/utils/providers

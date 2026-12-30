@@ -66,15 +66,15 @@ A custom hook such as `useTodoList()` can hold the wiring, but some component ha
 
 ### Who asks for the data
 
-In five templates `TodoListContainer` asks when it appears. Angular asks in the page, and the other two have no API to ask. Either place works while one section needs the data. When a second container needs the same list, both will ask, so move the request up to the page.
+In seven templates `TodoListContainer` asks when it appears. Angular asks in the page, and the other three have no API to ask. Either place works while one section needs the data. When a second container needs the same list, both will ask, so move the request up to the page.
 
-React's `<StrictMode>` runs effects twice in development. The templates do not turn it on. With it on and the Saga template's container, we saw two `READ_TODO` actions. That is harmless, because `takeLatest` keeps only the newest. Do not let an agent hide it with a `useRef` flag: the [React documentation advises against that](https://react.dev/learn/synchronizing-with-effects#dont-use-refs-to-prevent-effects-from-firing).
+React's `<StrictMode>` runs effects twice in development. Next.js turns it on for you, so `shadcn-next-zustand` reads its todos twice there. The other templates do not. With it on and the Saga template's container, we saw two `READ_TODO` actions. That is harmless, because `takeLatest` keeps only the newest. Do not let an agent hide it with a `useRef` flag: the [React documentation advises against that](https://react.dev/learn/synchronizing-with-effects#dont-use-refs-to-prevent-effects-from-firing).
 
 ### What an agent gets wrong here
 
 Ask it to stop people adding the same todo twice, and the check lands in `onTodoCreate`. The text, the list and `dispatch` meet there and nowhere else, so it is the shortest diff. It is also a bug, as the first mistake below shows.
 
-The React templates set a second trap. In `onTodoToggleUpdate: (id) => dispatch(toggleTodo(id))` the argument is the whole todo, whatever its name says. In the Redux template we made the edit that the name invites, `toggleTodo({ id })`. The checkbox stops working, and no error says why. Only the organism and the molecule below it show what is really sent.
+The `chota-react-*` templates set a second trap. In `onTodoToggleUpdate: (id) => dispatch(toggleTodo(id))` the argument is the whole todo, whatever its name says. In the Redux template we made the edit that the name invites, `toggleTodo({ id })`. The checkbox stops working, and no error says why. Only the organism and the molecule below it show what is really sent.
 
 ## Code Examples
 
@@ -306,9 +306,9 @@ Write the file name in the request, not "the container". In these templates `.co
     | grep -vE "^src/(containers|state)/"
   ```
 
-- **No markup.** `grep -nE "className|<[a-z]" src/containers/*Container.js*` prints nothing in any of the four React templates.
+- **No markup.** `grep -nE "className|<[a-z]" src/containers/*Container.js*` prints nothing in any of the React templates.
 - **The wiring.** `npx vitest run src/pages` in `stencil-wc-saga` passes 3 tests that click through all four containers on the real store. They never tick a checkbox, so an empty toggle handler would still pass. To see what your own tests check, empty one handler at a time and run them. One has to fail.
-- **Size.** The longest of the 32 containers in the templates has 57 lines, and in React 37. Past 60, take the extra lines to the table under Three jobs.
+- **Size.** The longest of the 44 containers in the templates has 57 lines, and in React 37. Past 60, take the extra lines to the table under Three jobs.
 
 ## Common Mistakes
 

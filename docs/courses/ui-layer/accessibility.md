@@ -29,7 +29,7 @@ Understandable and Robust.
 
 ## Presence is not meaning
 
-The todo field looks the same in every template, and its name does not. In
+The todo field looks the same in every `chota-*` template, and its name does not. In
 `templates/chota-react-redux/src/ui/atoms/Input/Input.component.jsx` a
 screen-reader-only `<label>` is tied to the input. Its text is
 `props.name || "Some Label"`, and the todo form passes no `name`, so a screen

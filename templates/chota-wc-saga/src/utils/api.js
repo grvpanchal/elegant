@@ -4,10 +4,6 @@
 
 const TODO = "todo";
 
-if (!localStorage.getItem(TODO)) {
-  localStorage.setItem(TODO, '[]');
-}
-
 export default function fetchApi(
   path = "",
   options = { method: "GET", body: {} }
@@ -30,7 +26,7 @@ const wait = (callback, t) =>
 export const getTodo = async (mockError) => {
   try {
     if (mockError) throw new Error();
-    const todoResponse = await wait(() => localStorage.getItem(TODO), 500);
+    const todoResponse = await wait(() => localStorage.getItem(TODO) ?? "[]", 500);
     return { json: async () => JSON.parse(todoResponse) };
   } catch (e) {
     const message = "Unable to get Items";

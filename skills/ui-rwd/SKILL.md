@@ -109,14 +109,14 @@ The slot is a separate element because a container cannot match its own query. A
 
 ### In the elegant templates
 
-The templates are fluid rather than breakpoint-driven, and it is worth knowing exactly how far that goes before you add CSS:
+The templates are fluid rather than breakpoint-driven, and it is worth knowing exactly how far that goes before you add CSS. In `chota-react-saga`:
 
 - `index.html` ships `<meta name="viewport" content="width=device-width, initial-scale=1" />`.
 - `src/App.jsx` imports `chota/dist/chota.css`, so the base reset, the `.container` wrapper and chota's flexbox grid/utility classes come from the framework.
 - `src/ui/theme.css` defines the design tokens on `:root` in relative units — `--spacer-1: 0.5rem` to `--spacer-5: 5rem`, `--grid-maxWidth: 120rem`, `--grid-gutter: 2rem`, `--font-size: 1.6rem` — plus colour tokens overridden under `body.dark` and an `.sr-only` utility.
 - Per-component `*.style.css` files are tiny and use flexbox, e.g. `ui/organisms/SiteHeader/SiteHeader.style.css` is just `.header { padding: var(--spacer-5) 0 var(--spacer-2) 0; }` and `.header-block { display: flex; justify-content: space-between; }`.
 
-There are **no `@media` or `@container` rules anywhere under the templates' `src/ui`** — the todo app is a single narrow column (`ui/templates/Layout/Layout.style.css` caps it with `.layout.container { max-width: 370px; }`), so it has not needed a breakpoint. It is not finished at 320px, though: the filter row (`FilterGroup`, chota's `.grouped`) does not wrap and needs 357px, so the page scrolls sideways. Treat the breakpoint guidance above as the pattern to follow when you add a layout that does. Two rules to keep: put the media/container query in the **organism or template** stylesheet that owns the layout (atoms and molecules wrap, stretch and shrink in the space they get), and express new spacing and font sizes as tokens in `theme.css`. Query widths stay literal.
+There are **no `@media` or `@container` rules anywhere under the templates' `src/ui`** — the todo app is a single narrow column (`ui/templates/Layout/Layout.style.css` caps it with `.layout.container { max-width: 370px; }`), so it has not needed a breakpoint. It is not finished at 320px, though: the filter row (`FilterGroup`, chota's `.grouped`) does not wrap and needs 357px, so the page scrolls sideways. The shadcn, Material UI and Stencil templates fit. Treat the breakpoint guidance above as the pattern to follow when you add a layout that does. Two rules to keep: put the media/container query in the **organism or template** stylesheet that owns the layout (atoms and molecules wrap, stretch and shrink in the space they get), and express new spacing and font sizes as tokens in `theme.css`. Query widths stay literal.
 
 ## Related Terminologies
 

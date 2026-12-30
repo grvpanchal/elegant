@@ -3,7 +3,7 @@
 Thank you for helping. This repository holds four things:
 
 - the `elegant` CLI (`index.js`), which copies a template into a new project;
-- eight templates: interchangeable React, Vue, Angular, Web Components and Stencil shells over one UI / Server / State architecture. Their source is in `packages/ui`, `packages/server` and `packages/state`, and `templates/` is compiled from it;
+- eleven templates: interchangeable React, Next.js, Vue, Angular, Web Components and Stencil shells over one UI / Server / State architecture. Their source is in `packages/ui`, `packages/server` and `packages/state`, and `templates/` is compiled from it;
 - 45 Agent Skills under `skills/`, one for each term;
 - the training site [elegantfrontend.training](https://elegantfrontend.training), a Jekyll site under `docs/`.
 

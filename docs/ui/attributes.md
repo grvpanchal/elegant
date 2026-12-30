@@ -161,7 +161,7 @@ The defaults matter as well. If `isActive` were undefined, React would drop `ari
 
 ### Practical Example: one line, three results
 
-The `Link` atom in the templates passes `isActive` to `disabled` on an `<a>`. Read the source first.
+The `Link` atom in the `chota-*` templates passes `isActive` to `disabled` on an `<a>`. Read the source first.
 
 {::nomarkdown}<div class="code-tabs">{:/}
 
@@ -283,14 +283,14 @@ This one is for the Lit template. Swap the two spelling lines for your own frame
 
 ### How to check the result
 
-- **Known bad spellings.** Run the search below inside a template. On the review date it printed three lines across the eight templates, and all three are faults: `Link` in Angular, and the labels of `Input` and `TodoItem` in Lit. It misses Vue's `Link`, where the fault depends on the element.
+- **Known bad spellings.** Run the search below inside a template. On the review date it printed three lines across the eleven templates, and all three are faults: `Link` in Angular, and the labels of `Input` and `TodoItem` in Lit. It misses Vue's `Link`, where the fault depends on the element.
 
   ```bash
   grep -rnE '\[attr\.(disabled|checked|required)\]|htmlFor=\$|(disabled|checked|required)="(true|false)"' src
   ```
 
 - **The markup.** Select the element in DevTools and run `$0.outerHTML` in each state. A boolean attribute appears in one of them, an ARIA state in both.
-- **The state, by role.** In Testing Library, `getAllByRole("button", { pressed: true })` should find exactly one filter. With the templates' `Link` it finds none.
+- **The state, by role.** In Testing Library, `getAllByRole("button", { pressed: true })` should find exactly one filter. With the chota templates' `Link` it finds none.
 - **The label.** `$0.labels.length` on an input is at least 1. In the Lit template's `Input` it is 0.
 
 ## Common Mistakes
@@ -385,7 +385,7 @@ html`<label for=${id}>New todo</label><input id=${id} />`;
    question="An agent has added a selected state to a tab. Which check would fail if the attribute were wrong?"
    options="A|A test that finds the tab by role and selected state;;B|A screenshot of both states;;C|A type check of the component's props;;D|A test that the class name contains primary"
    correct="A"
-   explanation="A query by role and state reads what assistive technology reads. The class, the colour and the types can all be right while the attribute is missing, as they are in the templates' Link." %}
+   explanation="A query by role and state reads what assistive technology reads. The class, the colour and the types can all be right while the attribute is missing, as they are in the chota templates' Link." %}
 
 ## References
 

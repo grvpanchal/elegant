@@ -7,6 +7,13 @@ The record starts on 2026-09-20, the day the practice site went live. The seven 
 ## 2026-12-30
 
 ### Product
+- **Three new boilerplates, on shadcn/ui, Next.js and Material UI.** Pick them on the [home page](/) to open their demos and Storybooks.
+  - `npx elegant shadcn-react-zustand` is React with [shadcn/ui](https://ui.shadcn.com), Tailwind and Zustand. `npx shadcn add` works in it from the start.
+  - `npx elegant shadcn-next-zustand` is the same UI and the same store in [Next.js](https://nextjs.org). It is the first template that sends real HTML, with skeletons where the todos will be. Compare the two to see what a server changes: see [SSR](/server/ssr.html) and [SSG](/server/ssg.html).
+  - `npx elegant mui-react-rtk` is React with [Material UI](https://mui.com/material-ui/) and Redux Toolkit, for a company that already works with both.
+  - Each has an `AGENTS.md`, so your coding agent knows the layers, the commands and the Agent Skills to read.
+- **`npx elegant <name>` now starts with the template you name.** It used to show the whole list anyway.
+- **The term pages now cover all eleven templates.** Where a new one works differently, the page says so.
 - **Every boilerplate is now three modules.** `chota-react-saga` is the `chota-react` UI, the `saga` state and a server that joins them, each in [its own folder](https://github.com/grvpanchal/elegant/tree/master/packages). The UI does not know the store and the store does not know the UI, and a check keeps it so. Open `packages/state` to read Redux, Redux Toolkit, Redux Saga, Zustand, Pinia and NgRx side by side. You still get one complete project from `npx elegant`.
 - **One Redux Saga module, three frameworks.** The React, Lit and Stencil templates now use the same state files and the same tests.
 - **A fix now reaches every template that needs it.** The four React templates had drifted apart. They now share the same components, and each project is named after its template.

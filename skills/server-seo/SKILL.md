@@ -157,7 +157,7 @@ INP is mostly a JS problem: split routes with `import()`, break long tasks, and 
 
 ### In the elegant templates
 
-The templates are client-rendered Vite SPAs, so they carry a **single static set of metadata** and no per-route SEO. `templates/chota-react-saga/index.html` has one `<title>Todo App</title>`, one `<meta name="description" content="Elegant React + Redux Saga todo app" />`, viewport, and `theme-color`; `public/robots.txt` is the permissive stock file:
+All the templates but one are client-rendered SPAs, so they carry a **single static set of metadata** and no per-route SEO. `shadcn-next-zustand` sends real HTML and takes its title and description from the `metadata` export in `src/app/layout.jsx`; add `generateMetadata` to each new page there. The rest of this section is about the others. `templates/chota-react-saga/index.html` has one `<title>Todo App</title>`, one `<meta name="description" content="Elegant React + Redux Saga todo app" />`, viewport, and `theme-color`; `public/robots.txt` is the permissive stock file:
 
 ```txt
 User-agent: *

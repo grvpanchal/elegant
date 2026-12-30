@@ -2,10 +2,10 @@
 file: /assets/book/elegant-frontend.pdf
 cover: /assets/book/cover.jpg
 pages: 348
-size_mb: 4.1
+size_mb: 4.2
 chapters: 45
 built: 2026-12-30
-source_sha256: 2502bf943d6f8c3bf39096730bb8a50744bc01a2d66869cdf9ae0f2547ce94ba
+source_sha256: 6efa73ca4146971e7d47a4c6da1e58dd3e9daa73280f004a2b1350be3017d407
 parts:
   - { layer: ui, title: "The UI Side", terms: 16, logo: organism, page: 6 }
   - { layer: server, title: "The Server Side", terms: 20, logo: container, page: 127 }

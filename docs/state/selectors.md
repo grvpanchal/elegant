@@ -38,7 +38,7 @@ If a value can be computed from the state, it is not state. An open-todo count k
 
 The templates show two signatures, and you should pick one on purpose.
 
-- **A slice and an argument.** `getVisibleTodos(todo, filter)` knows nothing about the store around it, which is why the same file ships unchanged in six templates. The price is that each container must know `state.todo` and look the filter up first.
+- **A slice and an argument.** `getVisibleTodos(todo, filter)` knows nothing about the store around it, which is why the same file ships unchanged in nine templates. The price is that each container must know `state.todo` and look the filter up first.
 - **The root state.** The NgRx version is `getVisibleTodos(state)`. The container names it and is done.
 
 Inside one application, take the root state. Redux Toolkit gives you both: selectors listed in `createSlice({ selectors })` are written against the slice and exported against the root.

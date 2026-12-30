@@ -23,7 +23,7 @@ A static build does three things for each route: it lists the paths that exist, 
 
 ### Static hosting is not static generation
 
-Every Elegant template builds to plain files, and none of them is statically generated. The body of the built `chota-react-redux` page is an empty `<div id="root">`, and the browser does the rendering.
+One Elegant template is statically generated: in `shadcn-next-zustand`, `next build` writes `/` to HTML, with skeletons where the todos will be. The others build to plain files too, but those hold no page. The body of the built `chota-react-redux` page is an empty `<div id="root">`, and the browser does the rendering.
 
 This site shows both kinds on one host. The page you are reading was written by Jekyll during the build, so its text is in the file. The [template demo](https://elegantfrontend.training/demos/chota-react-redux/) next to it is an empty shell until its script has run. The test is what the file contains, not where it is hosted.
 

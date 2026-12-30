@@ -20,13 +20,13 @@ For an agent, that list of names is an API, and there are two ways to break it. 
 
 ### Where it lives
 
-In every template the theme is `src/ui/theme.css`. It follows the [SCARFS pattern](https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000): the names stand in six groups, always in the order **s**pacing, **c**olours, **a**nimations, **r**adii, **f**onts, **s**hadows. So you know where to look for a value and where to add one, and each group has a page under **Foundation** in the template's Storybook.
+In every template the theme is one file: `src/ui/theme.css`, or `theme.js` for Material UI, which writes the CSS variables itself. It follows the [SCARFS pattern](https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000): the names stand in six groups, always in the order **s**pacing, **c**olours, **a**nimations, **r**adii, **f**onts, **s**hadows. So you know where to look for a value and where to add one, and each group has a page under **Foundation** in the template's Storybook.
 
 Fourteen of the names in the seven chota templates belong to [chota](https://jenil.github.io/chota/), whose stylesheet reads them: nine colours, two grid sizes, a font size and two font families. Chota declares the same names on `:root` with its own values, so `theme.css` has to load after it. Sass variables would not do here: they are gone after the build, and nothing can switch them in the browser.
 
 The theme sits below the [atoms](atom.html). Everything in `ui/` may use its names, and it depends on nothing in the app. The [store](../state/store.html) knows which theme is active, as the string `light` or `dark`. It never knows what a theme looks like.
 
-Where Ionic reads a variable, the Stencil template uses Ionic's name for it. If you use Tailwind, its [`@theme` variables](https://tailwindcss.com/docs/theme) are this same list with a different spelling. The rule survives the tool: names in components, values in one place.
+Where Ionic reads a variable, the Stencil template uses Ionic's name for it. The shadcn templates use Tailwind, whose [`@theme` variables](https://tailwindcss.com/docs/theme) are this same list with a different spelling. The rule survives the tool: names in components, values in one place.
 
 ### Name the role, not the look
 
@@ -48,7 +48,7 @@ A saved choice also has to be applied before the first paint, by a small inline 
 
 ### What an agent gets wrong here
 
-Many design systems have a `--color-border` and a `--spacing-md`, so an agent that has not read your file will write them. Neither exists in these templates: a border is `--color-lightGrey`, and the spacing steps are `--spacer-1` to `--spacer-5`. If your rule says "use spacing tokens" and the file has none, you have asked for invention.
+Many design systems have a `--color-border` and a `--spacing-md`, so an agent that has not read your file will write them. Neither exists in the chota templates: a border is `--color-lightGrey`, and the spacing steps are `--spacer-1` to `--spacer-5`. If your rule says "use spacing tokens" and the file has none, you have asked for invention.
 
 Alice Moore [describes this happening](https://www.builder.io/blog/how-to-make-ai-agents-follow-your-design-system): with a spacing check switched on before the spacing tokens were finished, agents made up token names. So complete the list for one category, colour first, and only then enforce it.
 

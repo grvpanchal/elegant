@@ -1,10 +1,11 @@
 // What makes packages/ modular, checked each time the templates are compiled:
 //
-//   - a template is one ui module and one state module, and is named after them: <ui>-<state>
+//   - a template is named <look>-<server>-<state>. It is the ui module <look>-<framework> and the
+//     state module <state>. The server is the framework itself, or is built on it: Next.js on React
 //   - a file of a template is in one of its three modules, so nothing is overridden
 //   - a ui or a state module stands on its own. It imports its own files and the npm packages that
 //     its own package.json names. Only packages/server knows both, so only it brings them together
-//   - a state module does not know what draws it
+//   - a state module does not know what draws it, and neither knows what serves it
 //   - modules are interchangeable: every ui has the same components, every state the same domains
 //   - the chota modules look the same: one theme, one set of Foundation pages
 //   - an npm package has one version in all of packages/
@@ -14,7 +15,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const FRAMEWORKS = ["react", "react-dom", "react-redux", "vue", "lit", "haunted", "@stencil/core", "@ionic/core", "@angular/platform-browser"];
+const BUILT_ON = { next: "react" };
+const FRAMEWORKS = ["react", "react-dom", "react-redux", "vue", "lit", "haunted", "@stencil/core", "@ionic/core", "@angular/platform-browser", "@base-ui/react", "@mui/material"];
 const LOOK = /^(src\/ui\/theme\.css|\.storybook\/(foundation\/|preview-head\.html))/;
 const ENDINGS = ["", ".js", ".jsx", ".ts", ".tsx", ".vue", "/index.js", "/index.ts"];
 
@@ -81,10 +83,12 @@ export function problemsIn(names) {
   for (const name of names) {
     const modules = modulesOf(name);
     for (const dir of modules) used.add(dir);
-    const parts = [ui, state].map((dirs) => modules.filter((dir) => dirs.includes(dir)).map((dir) => path.basename(dir)));
-    if (modules.length !== 2 || parts.flat().length !== 2 || name !== parts.flat().join("-")) {
-      problems.push(`packages/server/${name} has to depend on one ui and one state module and be named <ui>-<state>, and it depends on ${modules.join(" and ") || "none"}`);
+    const [look, server, ...rest] = name.split("-");
+    const wanted = [`packages/ui/${look}-${BUILT_ON[server] ?? server}`, `packages/state/${rest.join("-")}`];
+    if (modules.length !== 2 || !wanted.every((dir) => modules.includes(dir))) {
+      problems.push(`packages/server/${name} is named <look>-<server>-<state>, so it has to depend on ${wanted.join(" and ")}, and it depends on ${modules.join(" and ") || "none"}`);
     }
+    for (const dir of wanted.filter((dir) => ![...ui, ...state].includes(dir))) problems.push(`packages/server/${name} needs ${dir}, which does not exist`);
     const from = new Map();
     for (const dir of [`packages/server/${name}`, ...modules].filter((dir) => fs.existsSync(at(dir)))) {
       for (const file of files(dir).filter((f) => f !== "package.json")) {
@@ -106,7 +110,9 @@ export function problemsIn(names) {
     if (name !== `@elegant/${dir.slice("packages/".length).replace("/", "-")}`) problems.push(`${dir}/package.json has the wrong name: ${name}`);
     if (!used.has(dir)) problems.push(`${dir} is in no template`);
     problems.push(...strayImports(dir));
-    if (state.includes(dir)) problems.push(...FRAMEWORKS.filter((dep) => dependencies[dep] ?? devDependencies[dep]).map((dep) => `${dir} depends on ${dep}: state does not know what draws it`));
+    const known = (list, why) => problems.push(...list.filter((dep) => dependencies[dep] ?? devDependencies[dep]).map((dep) => `${dir} depends on ${dep}: ${why}`));
+    known(Object.keys(BUILT_ON), "only packages/server knows what serves the app");
+    if (state.includes(dir)) known(FRAMEWORKS, "state does not know what draws it");
   }
 
   problems.push(...differences(ui, (dir) => files(dir).map((file) => /^src\/ui\/(\w+\/\w+)\//.exec(file)?.[1]).filter(Boolean), (part) => part));

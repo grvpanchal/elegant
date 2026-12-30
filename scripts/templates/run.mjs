@@ -13,10 +13,16 @@ const here = process.cwd();
 const name = path.basename(here);
 const template = path.join(here, "../../templates", name);
 const task = process.argv[2];
-const OUTPUT = { build: { from: ["build", "dist"], to: "dist" }, "build-storybook": { from: ["storybook-static"], to: "storybook-static" } }[task];
+const OUTPUT = { build: { from: ["build", "dist", "out"], to: "dist" }, "build-storybook": { from: ["storybook-static"], to: "storybook-static" } }[task];
+
+const has = (file) => fs.existsSync(path.join(template, file));
+const env = { ...process.env };
+if (task === "test") env.CI = "true";
+// The demos are files in a folder of the site. Next.js makes a server unless it is told that.
+if (task === "build" && has("next.config.mjs")) Object.assign(env, { NEXT_OUTPUT: "export", NEXT_BASE_PATH: `/demos/${name}` });
 
 function npm(...params) {
-  const { status } = spawnSync("npm", params, { cwd: template, stdio: "inherit", env: task === "test" ? { ...process.env, CI: "true" } : process.env });
+  const { status } = spawnSync("npm", params, { cwd: template, stdio: "inherit", env });
   if (status !== 0) process.exit(status ?? 1);
 }
 
@@ -51,8 +57,9 @@ async function install() {
 await install();
 for (const dir of OUTPUT?.from ?? []) fs.rmSync(path.join(template, dir), { recursive: true, force: true });
 // Every template's test script runs once and ends, except Angular's, which waits for changes.
-const once = task === "test" && fs.existsSync(path.join(template, "angular.json")) ? ["--", "--watch=false", "--browsers=ChromeHeadless"] : [];
-npm("run", task === "dev" ? "start" : task, ...once);
+const once = task === "test" && has("angular.json") ? ["--", "--watch=false", "--browsers=ChromeHeadless"] : [];
+const { scripts } = JSON.parse(fs.readFileSync(path.join(template, "package.json"), "utf8"));
+npm("run", scripts[task] ? task : "start", ...once);
 if (OUTPUT) {
   const built = OUTPUT.from.map((dir) => path.join(template, dir)).find((dir) => fs.existsSync(dir));
   if (!built) throw new Error(`${name}: ${task} wrote none of ${OUTPUT.from.join(", ")}`);

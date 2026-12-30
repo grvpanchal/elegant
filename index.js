@@ -9,25 +9,31 @@ const NO_CHOICE_MADE = -1;
 const CURR_DIR = process.cwd();
 const templatesDir = path.join(__dirname, "templates");
 const templates = fse.readdirSync(templatesDir);
-let selectedTemplate = '';
 let index;
 
+// In a Next.js project "npm start" serves a build, and "npm run dev" is where you begin.
+const devCommand = (projectName) => {
+  const { scripts } = fse.readJsonSync(path.join(CURR_DIR, projectName, "package.json"));
+  return scripts.dev ? "npm run dev" : "npm start";
+};
+
 const installSuccessMessage = (projectName) => {
+  const start = devCommand(projectName).cyan;
   console.log(`
   ${"Success!".green} Created ${projectName} at ${CURR_DIR}/${projectName}
   Inside that directory, you can run several commands:
 
-  ${"npm start".cyan}
+  ${start}
     Starts the development server.
 
   ${"npm run build".cyan}
-    Bundles the app into static files for production.
+    Builds the app for production.
 
   We suggest that you begin by typing:
 
     ${"cd".cyan} ${projectName}
     ${"npm install".cyan}
-    ${"npm start".cyan}
+    ${start}
   
   To run the Storybook:
     ${"npm run storybook".cyan}
@@ -39,16 +45,13 @@ if (!templates.length) {
   process.exit(0);
 }
 
-process.argv.forEach(function (val, index) {
-  if(val.includes('index.js')) {
-    const nextVal = process.argv[index + 1];
-    if(nextVal && nextVal === '-v') {
-      console.log(`v${pkg.version}`);
-      process.exit(0);
-    }
-    selectedTemplate = templates.find(t => t === nextVal);
-  }
-});
+// What follows the script: index.js here, and node_modules/.bin/elegant through npx.
+const [firstArgument] = process.argv.slice(2);
+if (firstArgument === '-v') {
+  console.log(`v${pkg.version}`);
+  process.exit(0);
+}
+const selectedTemplate = templates.find((t) => t === firstArgument);
 
 if(!selectedTemplate) {
   index = readLineSync.keyInSelect(templates);

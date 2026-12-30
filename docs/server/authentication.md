@@ -67,7 +67,7 @@ When you do call other APIs, the same guidance puts the backend-for-frontend fir
 
 Ask for "admins can delete projects" and you get a prop, a condition around the button and perhaps a guarded route. All of it is visible, so all of it gets written. The missing check is on a server that the agent was not shown, and nothing on the screen says it is missing.
 
-In the Elegant templates the gap is wider, because there is no server. `src/utils/api.js`, where a template has one, imitates it with `localStorage` inside the browser. An agent told to "add login" has nowhere else to compare a password, so it does it there. The demo works, the test passes, and nothing is protected.
+In the Elegant templates the gap is wider, because there is no back end. `src/utils/api.js`, where a template has one, imitates it with `localStorage` inside the browser. An agent told to "add login" has nowhere else to compare a password, so it does it there. The demo works, the test passes, and nothing is protected.
 
 ### Lines a person must read
 

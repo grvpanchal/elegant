@@ -1,0 +1,31 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Spacing" />
+
+# Spacing
+
+The **S** in SCARFS. There is one variable, and `sx` multiplies it: `gap: 2` is two of it, `py: 3` is three.
+
+{tokens('spacing').map(({ name, value }) => (
+  <p key={name}><code>{name}</code> is {value}</p>
+))}
+
+<table style={{ width: '100%' }}>
+  <thead>
+    <tr><th>Step</th><th>In sx</th><th style={{ width: '60%' }}>Sample</th></tr>
+  </thead>
+  <tbody>
+    {[0.5, 1, 2, 3, 4, 6, 8].map((step) => (
+      <tr key={step}>
+        <td>{step}</td>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{`p: ${step}, gap: ${step}`}</code></td>
+        <td><div style={{ width: `calc(var(--mui-spacing) * ${step})`, height: '1em', background: 'var(--mui-palette-primary-main)' }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<Stack direction="row" sx={{ gap: 1 }}>
+```

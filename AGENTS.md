@@ -3,7 +3,7 @@
 This document provides guidelines for agentic coding tools operating in this repository.
 
 ## Project Overview
-Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga, Zustand), Angular (NgRx), Vue (Pinia), and Web Components (Lit or Stencil, with Redux Saga).
+Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga, Zustand; with chota, shadcn/ui or Material UI), Next.js (shadcn/ui, Zustand), Angular (NgRx), Vue (Pinia), and Web Components (Lit or Stencil, with Redux Saga).
 
 ## Build/Lint/Test Commands
 
@@ -51,6 +51,14 @@ Elegant is a CLI tool that generates front-end boilerplate applications using at
 - **Storybook dev**: `npm run storybook`
 - **Storybook build**: `npm run build-storybook`
 - Its own guide is `templates/stencil-wc-saga/AGENTS.md`
+
+### Generated Templates - shadcn/ui and Material UI (shadcn-react-zustand, shadcn-next-zustand, mui-react-rtk)
+- **Start dev server**: `npm run dev` (Vite, or Next.js on port 3000)
+- **Build production**: `npm run build`; with Next.js, `npm start` then serves it
+- **Run tests**: `npm test` (Vitest in jsdom)
+- **Storybook dev**: `npm run storybook`
+- **Storybook build**: `npm run build-storybook`
+- Each has its own guide, `templates/<name>/AGENTS.md`
 
 ## Code Style Guidelines
 

@@ -40,7 +40,7 @@ This is `src` in the [chota-react-saga](https://github.com/grvpanchal/elegant/tr
 - **`utils/api.js`** is the only file that sends a request, so there is one place for the base URL, errors and headers.
 - **`App.jsx`** is the [app shell](app-shell.html). A change here reaches every page.
 
-The template is a client-rendered application. A framework such as Next.js or Nuxt replaces `index.html`, the entry file and the router, and leaves `ui/`, `state/` and `containers/` where they are.
+This template is a client-rendered application. A framework such as Next.js or Nuxt replaces `index.html`, the entry file and the router, and leaves `ui/`, `state/` and `containers/` where they are. Compare `shadcn-react-zustand` with `shadcn-next-zustand` to see it: `src/ui` and `src/state` are the same files.
 
 ## How the parts fit together
 

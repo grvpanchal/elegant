@@ -75,7 +75,7 @@ One gap has closed. A search too large for a URL used to go out as a `POST`. In 
 
 HTTPS is HTTP inside TLS. Nobody on the network can read or change a message, and a certificate proves which server sent it. An HTTPS page upgrades `http://` images and blocks `http://` scripts and API calls.
 
-It is also a feature switch. Many browser APIs exist only in a secure context, which means `https://` or `localhost`. Service workers, the clipboard and `crypto.randomUUID` are among them. Five of the templates call `randomUUID` to add a todo.
+It is also a feature switch. Many browser APIs exist only in a secure context, which means `https://` or `localhost`. Service workers, the clipboard and `crypto.randomUUID` are among them. Seven of the templates call `randomUUID` to add a todo.
 
 We built `chota-wc-saga` and opened it over `http://` on a network address, as you would from a phone. Adding a todo failed with `window.crypto.randomUUID is not a function`. On `localhost` it worked. To test on a device, use a certificate from `mkcert` and install its root on that device.
 

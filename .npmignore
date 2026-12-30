@@ -13,3 +13,5 @@ node_modules/
 /templates/*/coverage/
 /templates/*/.angular/
 /templates/*/.stencil/
+/templates/*/.next/
+/templates/*/out/

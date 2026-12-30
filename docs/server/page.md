@@ -21,7 +21,7 @@ What a page does own is everything that is true of the address: which parameter 
 
 ### Where the boundary sits
 
-Pages live in `src/pages/` in the React, Angular and Stencil templates, and in `src/views/` in `chota-wc-saga`. The Vue template has one URL and no pages folder, so `App.vue` is the page and the shell at once.
+Pages live in `src/pages/` in the React, Angular and Stencil templates, in `src/views/` in `chota-wc-saga`, and in `src/app/` in `shadcn-next-zustand`, where the folder is the URL. The Vue template has one URL and no pages folder, so `App.vue` is the page and the shell at once.
 
 - **A page may import** one [template](../ui/template.html), any number of [containers](container.html), and the router's hooks.
 - **It may not import** organisms, actions, selectors or the API client. Those stay behind a container.
@@ -47,13 +47,13 @@ Two facts about that id are easy to miss:
 | Fills one region | The container in that region |
 | Needed at every address | The app shell |
 
-The templates never meet the first row, because a todo list always exists. In five of them `TodoListContainer` asks for the todos as it starts. Redux and RTK keep theirs in memory. Angular is the exception to the import rule above: `HomePage` dispatches `loadTodosRequest` itself, so `TodoListContainer` stays empty on any other page that forgets to.
+The templates never meet the first row, because a todo list always exists. In seven of them `TodoListContainer` asks for the todos as it starts. Redux and RTK keep theirs in memory. Angular is the exception to the import rule above: `HomePage` dispatches `loadTodosRequest` itself, so `TodoListContainer` stays empty on any other page that forgets to.
 
 On a server the page can wait for data before it answers. Let it wait for that first record only. Every further `await` at the top of a page holds back all the regions for the sake of one.
 
 ### The title
 
-Every template sets one static `<title>` in its [index file](index-file.html). With a second page that stops being enough, because history, bookmarks and tabs all show the same words. A title that describes the page is a [WCAG Level A](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) requirement.
+Every template sets one static `<title>`: in its [index file](index-file.html), or in `src/app/layout.jsx` for Next.js. With a second page that stops being enough, because history, bookmarks and tabs all show the same words. A title that describes the page is a [WCAG Level A](https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html) requirement.
 
 In React 19 you render `<title>` anywhere and React moves it to the head, in front of the static one. Angular takes a `title` on the route, and Next.js a `metadata` export. If the title needs loaded data, a client-rendered page does not have it. Place a small container that renders the title and nothing else.
 
@@ -67,7 +67,7 @@ The Angular template sends every unknown path to the home page. That suits a dem
 
 "Add a page that shows one todo" puts a route, a request and a screen in one sentence, so all three tend to land in one file. The page works. It also ignores the store, the header container and the row that already exist.
 
-The same sentence hides a decision. Only the Angular template has a router. In the React ones `App.jsx` renders `HomePage` directly, so the second page brings a dependency with it. Choose that yourself, before you ask for the page.
+The same sentence hides a decision. Only the Angular and Next.js templates have a router. In the other React ones `App.jsx` renders `HomePage` directly, so the second page brings a dependency with it. Choose that yourself, before you ask for the page.
 
 ## Code Examples
 
@@ -255,7 +255,7 @@ A page is quick to write and quick to specify. The specification is the part tha
 
 ### How to check the result
 
-- **No logic.** This prints nothing in all four React templates:
+- **No logic.** This prints nothing in all the React templates that have `src/pages`:
 
   ```bash
   grep -rnE "use(State|Effect|Selector|Dispatch)|fetch\(" src/pages
@@ -371,7 +371,7 @@ if (error) return <Alert variant="error" show message={error} />;
 return hasLoaded ? <NotFound /> : <Skeleton height="24px" />;
 ```
 
-**Why it matters:** The flash is short on a fast machine, so it gets past a demo. The templates cannot tell the cases apart yet. Their initial state is `isContentLoading: false` with an empty list, and "loaded, nothing there" looks the same. Add a flag such as `hasLoaded`, set by the success action, before you build a page on an id.
+**Why it matters:** The flash is short on a fast machine, so it gets past a demo. Most templates cannot tell the cases apart yet. Their initial state is `isContentLoading: false` with an empty list, and "loaded, nothing there" looks the same. `shadcn-next-zustand` starts with `true`, because the server answers before anybody has read the todos. Add a flag such as `hasLoaded`, set by the success action, before you build a page on an id.
 
 ## Quick Quiz
 

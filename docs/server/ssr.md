@@ -19,7 +19,7 @@ So the work is mostly sorting. The request, the cookies and the database belong 
 
 ## Detailed Description
 
-No Elegant template renders on the server. In the React ones, `index.html` ships an empty `#root` and `src/index.jsx` fills it. They still show what the change costs, because of where the obstacles sit. In `chota-react-redux` the pages, the containers and almost all of `src/ui` render under Node as they are. One line in the store and one line in an atom do not.
+One Elegant template renders on the server: `shadcn-next-zustand`. It has the components of `shadcn-react-zustand`, and sharing them took two changes: a store for each visit, and a mock API that no longer reads `localStorage` while its module loads. In the other React templates, `index.html` ships an empty `#root` and `src/index.jsx` fills it. They still show what the change costs, because of where the obstacles sit. In `chota-react-redux` the pages, the containers and almost all of `src/ui` render under Node as they are. One line in the store and one line in an atom do not.
 
 ### Three places for a line of code
 
@@ -77,7 +77,7 @@ The second favourite is adding `"use client"`. The crash stays, because that com
 
 ### Basic Example: one app, two entry points
 
-This is how the React templates start today. Everything happens in the browser:
+This is how the React templates built with Vite start. Everything happens in the browser:
 
 ```jsx
 // templates/chota-react-rtk/src/index.jsx

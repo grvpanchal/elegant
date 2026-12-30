@@ -21,7 +21,7 @@ So the work comes down to one question per route: what does the server send when
 
 ### Who reads a URL without running it
 
-The React templates send a title, a description and an empty `<div id="root">`. A person sees a todo list a moment later. What a crawler sees depends on the crawler.
+The React templates built with Vite send a title, a description and an empty `<div id="root">`. A person sees a todo list a moment later. What a crawler sees depends on the crawler.
 
 - **Google** renders. It queues every page that answers 200 and runs it in Chromium, after a few seconds or longer. A page that answers with an error code may never be rendered.
 - **Link previews** do not. Bots such as `facebookexternalhit` take the title and picture from the Open Graph tags in the HTML (`og:title`, `og:image`) and stop.
