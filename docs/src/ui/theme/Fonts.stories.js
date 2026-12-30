@@ -5,7 +5,7 @@
 import { html } from "lit-html";
 import { tokenTable } from "#storybook/tokens.js";
 
-const text = "One architecture, eight boilerplates";
+const text = "One architecture, eleven boilerplates";
 
 export default { title: "Foundation/Fonts" };
 

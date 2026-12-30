@@ -32,7 +32,7 @@ Only [operations](../state/operations.html) call the endpoints, and the client i
 
 The server's shape changes when the server team decides. Yours changes when you decide. Keep both, and translate in one function per direction. Names, date formats, missing values and wrappers such as `{ items, next }` belong in that function. Filtering, sorting and totals do not. They are [selectors](../state/selectors.html).
 
-The templates reserve the place: `mapTodoData`. In the five JavaScript and Stencil templates with an API layer, it returns its input unchanged. The Angular service does translate, because it is the only one that calls a real server. React Redux and React RTK keep their todos in memory and have no API layer.
+The templates reserve the place: `mapTodoData`. In the seven JavaScript and Stencil templates with an API layer, it returns its input unchanged. The Angular service does translate, because it is the only one that calls a real server. The Redux and Redux Toolkit templates keep their todos in memory and have no API layer.
 
 ### A type is a claim
 
@@ -66,7 +66,7 @@ Then pick one layer. TanStack Query retries a failed query three times by defaul
 
 ### What an agent gets wrong here
 
-Nothing in the repository says what the server does, and the templates make that easy to forget. Five of them ship with a stand-in written over `localStorage`, and like any mock it agrees with every guess. We ran a copy of the `chota-react-saga` state layer, first on the stand-in and then on a small HTTP server, to see what slips through:
+Nothing in the repository says what the server does, and the templates make that easy to forget. Seven of them ship with a stand-in written over `localStorage`, and like any mock it agrees with every guess. We ran a copy of the `chota-react-saga` state layer, first on the stand-in and then on a small HTTP server, to see what slips through:
 
 - **Paths.** The stand-in returns `undefined` for a path it does not know. We misspelled the one that saves, and the save counted as a success. The todo appeared, and nothing was stored.
 - **Field names.** The server said `title`. The read succeeded, `error` stayed empty, and `text` was `undefined`, which draws a checkbox with no words.

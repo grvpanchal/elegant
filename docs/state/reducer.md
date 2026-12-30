@@ -276,7 +276,7 @@ The contract of a reducer fits in two short files: what can happen, and what the
 
 ### How to check the result
 
-- **Purity.** This prints nothing in five of the six templates that have reducers. In `chota-react-rtk` it prints one line, `id: nextTodoId++`, and that line is a defect:
+- **Purity.** This prints nothing in five of the seven templates that have reducers. In the two built on Redux Toolkit it prints one line, `id: nextTodoId++`, and that line is a defect:
 
   ```bash
   grep -rnE "Date|Math\.random|randomUUID|fetch\(|Storage|await |\+\+" \

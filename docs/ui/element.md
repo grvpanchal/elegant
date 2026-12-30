@@ -45,7 +45,7 @@ Ask what the user does with it. The answer usually names the tag.
 | Pick one of a few | radio inputs sharing a `name` | Arrow keys, one tab stop |
 | See things laid out | `div`, `span` | Nothing, which is correct here |
 
-In the templates the interactive elements are chosen once, in the bottom layer. `Button` and `Input` in `src/ui/atoms` hold the control, native or, in `stencil-wc-saga`, Ionic's. A [molecule](molecule.html) imports them and chooses only what goes around them, such as a `form` or a `ul`. A wrong tag in an [atom](atom.html) is therefore wrong on every screen.
+In the templates the interactive elements are chosen once, in the bottom layer. `Button` and `Input` in `src/ui/atoms` hold the control. In the `chota-*` templates it is native, in the others it comes from the kit: Ionic, shadcn/ui or Material UI. A [molecule](molecule.html) imports them and chooses only what goes around them, such as a `form` or a `ul`. A wrong tag in an [atom](atom.html) is therefore wrong on every screen.
 
 ### A role is a promise
 

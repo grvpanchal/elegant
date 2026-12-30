@@ -1,0 +1,31 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Spacing" />
+
+# Spacing
+
+The **S** in SCARFS. There is one variable, and Tailwind multiplies it: `gap-2` is two of it, `py-12` is twelve.
+
+{tokens('spacing').map(({ name, value }) => (
+  <p key={name}><code>{name}</code> is {value}</p>
+))}
+
+<table style={{ width: '100%' }}>
+  <thead>
+    <tr><th>Step</th><th>Classes</th><th style={{ width: '60%' }}>Sample</th></tr>
+  </thead>
+  <tbody>
+    {[1, 2, 3, 4, 6, 8, 12].map((step) => (
+      <tr key={step}>
+        <td>{step}</td>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{`p-${step} gap-${step}`}</code></td>
+        <td><div style={{ width: `calc(var(--spacing) * ${step})`, height: '1em', background: 'var(--primary)' }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<form className="flex gap-2">
+```

@@ -76,7 +76,7 @@ A path built from a variable, such as `` import(`./translations/${lang}.js`) ``,
 
 Ask for an empty state and you get an English sentence between two tags. The templates teach it. `TodoItems` contains "Nothing to display here. Carry on." and `TodoList` contains "Save" and "Add". `EN.js` has "Save" and "Add" as well, but only its own test imports it, so every example in use says: type the word.
 
-Ask for a language switch and the second trap opens. Seven of the eight templates keep `lang: "en"` in their config state, and in `chota-react-saga` a passing test already sets it to `es`. An agent can wire a button to that, see green tests and report success. No component reads the value, so the screen stays English.
+Ask for a language switch and the second trap opens. Ten of the eleven templates keep `lang: "en"` in their config state, and in `chota-react-saga` a passing test already sets it to `es`. An agent can wire a button to that, see green tests and report success. No component reads the value, so the screen stays English.
 
 ## Code Examples
 

@@ -32,7 +32,7 @@ Browsers now offer the Navigation API: one `navigate` event for links, forms, Ba
 
 ### Where the router sits
 
-Only the Angular template has a router. The others have a single page and draw it directly. That is right until a second screen arrives, or a state somebody wants to share.
+Only two templates have a router: Angular, and `shadcn-next-zustand`, where the folders in `src/app` are the table. The others have a single page and draw it directly. That is right until a second screen arrives, or a state somebody wants to share.
 
 - **The table** names components from `src/pages` and nothing deeper. A route that points at an organism has skipped the [page](page.html), the place where containers are put together.
 - **A page** reads the parts of the path and hands them down as plain props.

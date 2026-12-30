@@ -65,10 +65,10 @@ No template contains a hand-written middleware. What they start with differs, an
 | Template | In the chain |
 | --- | --- |
 | `chota-react-redux` | Nothing. Dispatching a function throws |
-| `chota-react-rtk` | Thunk, plus three checks in development |
+| The two Redux Toolkit templates | Thunk, plus three checks in development |
 | The three saga templates | Redux Saga only. Dispatching a function throws |
 | `chota-angular-ngrx` | No chain. Effects run after the reducer, meta-reducers wrap it |
-| `chota-react-zustand` | `devtools`, wrapped around `set` |
+| The three Zustand templates | `devtools`, wrapped around `set` |
 | `chota-vue-pinia` | No chain. A plugin can watch store actions |
 
 ### What an agent gets wrong here
@@ -251,7 +251,7 @@ The whole chain fits in one short file, so it costs little to show. Leaving it o
 | Context | Why it earns its place |
 | --- | --- |
 | `src/state/index.js` | What is installed, and in which order |
-| `src/utils/providers/TestProvider.jsx` | In the three React templates built on Redux, it builds a second store. A middleware added only to the app's store never runs in these tests |
+| `src/utils/providers/TestProvider.jsx` | In the `chota-react-*` templates built on Redux, it builds a second store. A middleware added only to the app's store never runs in these tests |
 | `src/state/todo/todo.operations.js`, where the template has one | Shows where one feature's requests already live |
 | The action types to watch, from `todo.type.js` or the slice | The exact strings. A mistyped one matches nothing and reports no error |
 | [`state-middleware`](/skills/state-middleware/SKILL.md) skill | The `next` contract and the order |

@@ -1,0 +1,27 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Colors" />
+
+# Colors
+
+The **C** in SCARFS. The theme gives each colour a `main`, and Material UI works out a `light`, a `dark` and the `contrastText` to write on it. The dark theme gives the same names a second set of values.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('palette-primary', 'palette-secondary', 'palette-error', 'palette-warning', 'palette-info', 'palette-success', 'palette-text', 'palette-background', 'palette-divider').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '2em', background: `var(${name})`, border: '1px solid rgb(0 0 0 / 15%)' }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<Typography sx={{ color: 'text.secondary' }}>
+```

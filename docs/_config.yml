@@ -28,6 +28,7 @@ sass:
 # Storybook has such a file under demos/. None of its stories open without it.
 include:
   - _*.js
+  - _next # what Next.js names the assets of its demo
 
 # src/ is served as it is written, except its tests and stories. The rest is for
 # Storybook, which is a project of its own in this folder (package.json).

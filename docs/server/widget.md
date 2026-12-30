@@ -72,7 +72,7 @@ Ask for "an embeddable version of the todo list" and an agent mounts `App.jsx` i
 
 ### Basic Example: a feature behind one tag
 
-A React feature packaged as a custom element. `TodoWidget` is a `Provider` with a store of its own around `TodoListContainer`. The React templates create their store once, in a module, and two widgets on a page would share it.
+A React feature packaged as a custom element. `TodoWidget` is a `Provider` with a store of its own around `TodoListContainer`. The React templates built with Vite create their store once, in a module, and two widgets on a page would share it.
 
 ```jsx
 // src/widget.jsx: a second entry, beside src/index.jsx

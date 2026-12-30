@@ -1,0 +1,27 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Shadows" />
+
+# Shadows
+
+The second **S** in SCARFS. A number for each step a surface is lifted off the page.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('elevation').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '4em', margin: '1em', background: 'var(--card)', boxShadow: `var(${name})` }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<div className="shadow-sm">
+```

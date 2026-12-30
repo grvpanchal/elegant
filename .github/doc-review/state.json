@@ -52,8 +52,8 @@
     },
     "ui/molecule": {
       "doc": "ui/molecule",
-      "last_sha": "29bb66f88cd7425e1e71d950f61f4c6c860da7e4",
-      "last_reviewed_at": "2026-12-30T16:01:08Z",
+      "last_sha": "55f750ba3552f1d0916b5524972bffe9e18723f3",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -74,8 +74,8 @@
     },
     "state/store": {
       "doc": "state/store",
-      "last_sha": "9221ea19109f3fd505dea3567f52425acee8b3a4",
-      "last_reviewed_at": "2026-12-30T16:03:04Z",
+      "last_sha": "ebf428a2e26140f7c47fd5aaaba65ed451efb5f4",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -100,8 +100,8 @@
     },
     "ui/organism": {
       "doc": "ui/organism",
-      "last_sha": "a47a1b2d37517fdf10273ca22c2880573cfa2450",
-      "last_reviewed_at": "2026-12-30T15:58:58Z",
+      "last_sha": "8f676fe70e9f59593c8fbecf756d7bd30c245b82",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -121,8 +121,8 @@
     },
     "ui/component": {
       "doc": "ui/component",
-      "last_sha": "9c90db40ba05122413e0e469a32a36c8592488a0",
-      "last_reviewed_at": "2026-12-24T23:22:48Z",
+      "last_sha": "1d5fbd3a5797c831b1f47ac8fc8dc463669e0c1f",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -146,8 +146,8 @@
     },
     "ui/props": {
       "doc": "ui/props",
-      "last_sha": "fa29f15430f992877dced6ad8a1cc7de6b171135",
-      "last_reviewed_at": "2026-12-30T16:01:47Z",
+      "last_sha": "c7b9ca7e17926b291b9badfff579f45eddd278b5",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -195,8 +195,8 @@
     },
     "server/container": {
       "doc": "server/container",
-      "last_sha": "6f3c68bbb856b718f2f23e698edff03bee2b5119",
-      "last_reviewed_at": "2026-12-30T16:07:02Z",
+      "last_sha": "02aba6b98d93b9b515ab39d6449d94e45a04da2e",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -218,8 +218,8 @@
     },
     "ui/atomic-design": {
       "doc": "ui/atomic-design",
-      "last_sha": "6344d8598845dd9364cb1360cdba0ce3359e1937",
-      "last_reviewed_at": "2026-12-30T16:02:16Z",
+      "last_sha": "e482044841c77413acc9fed2e7e73fac2a72f70d",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -235,14 +235,15 @@
         "Follow-up after the review: L168-185 vs L214-215: lint rule does not enforce the written rule for pages/views or templates/",
         "Follow-up after the review: L48-51 vs L57: checklist files TodoItem as a molecule, templates keep it in atoms/",
         "Follow-up after the review: L360-364: quiz 5 has three options and two weak distractors",
-        "Re-check of L192 and L217 (src/ui imports nothing from state/, not even a type) against templates/: accurate, no edit needed"
+        "Re-check of L192 and L217 (src/ui imports nothing from state/, not even a type) against templates/: accurate, no edit needed",
+        "Template-change check: noted that the Material UI template has theme.js, not theme.css, in src/ui"
       ],
       "issues_reported": []
     },
     "ui/attributes": {
       "doc": "ui/attributes",
-      "last_sha": "a2397d3184ebb8e3ee5d0f46b76e8060ddb8999a",
-      "last_reviewed_at": "2026-12-24T23:17:53Z",
+      "last_sha": "99571ff0af5445920739242e318fa8f2126dbe94",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -286,8 +287,8 @@
     },
     "ui/element": {
       "doc": "ui/element",
-      "last_sha": "8470da686cdabb2cbf43b7fa1527a5d54b15b360",
-      "last_reviewed_at": "2026-12-24T23:17:40Z",
+      "last_sha": "ef1e2cac53dc69923fe46bba3cde23645c7dc931",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -308,8 +309,8 @@
     },
     "ui/rwd": {
       "doc": "ui/rwd",
-      "last_sha": "0236912a10c6287abd30d2a9ddca8435f129aa39",
-      "last_reviewed_at": "2026-12-29T20:58:46Z",
+      "last_sha": "212baf8177c3f0c1fd53e128c2eaadaa81ecdd2f",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 22,
       "axes": {
         "hook": 4,
@@ -325,12 +326,15 @@
         "Follow-up after the review: rwd-3 distractor B (analytics phone widths) is still weak",
         "Basic Example intro: said what --spacer-3 is and that it is 12px in the Stencil template",
         "Mistake 1 GOOD snippet: gap 1rem became var(--spacer-2), the same 10px in chota, as the templates now write it",
-        "Front matter: reviewed 2026-12-29"
+        "Front matter: reviewed 2026-12-29",
+        "Template-change check: 'contains no @media/@container rule' now says none is written; shadcn parts carry two md: text classes",
+        "Template-change check: the Tailwind search hint now looks for class names and says what it finds today"
       ],
       "issues_reported": [
         "Rules block does not tell the agent to use the --spacer steps for spacing",
         "Quiz rwd-1 and rwd-5 still have distractors that are easy to dismiss",
-        "Book PDF needs rebuilding (npm run build-book)"
+        "Book PDF needs rebuilding (npm run build-book)",
+        "check-widths results for the shadcn and Material UI templates were not reproduced by the template-change check (unverified)"
       ]
     },
     "ui/skeleton": {
@@ -354,8 +358,8 @@
     },
     "ui/story": {
       "doc": "ui/story",
-      "last_sha": "62092936cf97b7124ec60a480089a1c5acd846fa",
-      "last_reviewed_at": "2026-12-30T16:00:16Z",
+      "last_sha": "98f7418c5e3177b19681cb56f5736e79827fa275",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 26,
       "axes": {
         "hook": 4,
@@ -417,8 +421,8 @@
     },
     "state/reducer": {
       "doc": "state/reducer",
-      "last_sha": "cef818042e5fd5b110960ab3b68aba43765309e5",
-      "last_reviewed_at": "2026-12-24T23:17:49Z",
+      "last_sha": "147f9a1a83a58ab8e4a7c727005eca34f51273a2",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 26,
       "axes": {
         "hook": 4,
@@ -439,8 +443,8 @@
     },
     "state/selectors": {
       "doc": "state/selectors",
-      "last_sha": "2617f4fde43b2271a96792217c3afee8b6e7cccc",
-      "last_reviewed_at": "2026-12-30T16:04:07Z",
+      "last_sha": "13a2b4c721a228c5d7a123a56f36d4dfcc65cdc4",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -463,8 +467,8 @@
     },
     "state/middleware": {
       "doc": "state/middleware",
-      "last_sha": "bf57ccdcfaa2afab6993724fbb4cb792310d921f",
-      "last_reviewed_at": "2026-12-24T23:17:49Z",
+      "last_sha": "f36208a17c25754606e13293f28ec6cc0939e977",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 22,
       "axes": {
         "hook": 4,
@@ -487,8 +491,8 @@
     },
     "state/state": {
       "doc": "state/state",
-      "last_sha": "7e6993b94e331b376501cc87a032bdaa2812f23b",
-      "last_reviewed_at": "2026-12-24T23:17:53Z",
+      "last_sha": "593707914c95ed4226dd0af7506532b2301a95c2",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -582,8 +586,8 @@
     },
     "server/api": {
       "doc": "server/api",
-      "last_sha": "bbd2cf18f1d45bf37576964f0a66e8b856874226",
-      "last_reviewed_at": "2026-12-24T23:17:43Z",
+      "last_sha": "e648cfd12b1ffec2a9a4bb0ba5ad7e1b7aaaf951",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -607,8 +611,8 @@
     },
     "server/router": {
       "doc": "server/router",
-      "last_sha": "871cb678515defcb34400b16f88e11d8f78c70f6",
-      "last_reviewed_at": "2026-12-24T23:17:29Z",
+      "last_sha": "142c7fa462c7dc1d37e1080f231e3836bdb7494e",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -630,8 +634,8 @@
     },
     "server/app-shell": {
       "doc": "server/app-shell",
-      "last_sha": "e1e728b97c6fad96e5fb5e1026c201e28fd910b7",
-      "last_reviewed_at": "2026-12-30T16:07:56Z",
+      "last_sha": "6853fd7cf4e4bf039a0e570742f1f11393fbb83c",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 3,
@@ -644,7 +648,8 @@
       "issues_fixed": [
         "L204: Shell example now says react-error-boundary must be installed and Layout needs a header region (shipped Layout takes only children)",
         "L275: context table row on Layout/ no longer reads as if shipped Layout has several regions",
-        "Angular app.config.ts snippet now lists the ATOMIC_CONTEXT provider, as the template does"
+        "Angular app.config.ts snippet now lists the ATOMIC_CONTEXT provider, as the template does",
+        "Template-change check: limited two 'the React templates' sentences to the ones built with Vite (Next.js has no App.jsx and shows its own error screen)"
       ],
       "issues_reported": [
         "L52-58, L60, L262, L304, L334: browser and test results not reproduced by this review (unverified)"
@@ -652,8 +657,8 @@
     },
     "server/authentication": {
       "doc": "server/authentication",
-      "last_sha": "7cae1245cf9695f8b9e441edba6ae92abd8c5ccd",
-      "last_reviewed_at": "2026-12-24T23:17:40Z",
+      "last_sha": "9bcfc6a59d5aa2532874fd3f1d067e2637bd3cb5",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -674,8 +679,8 @@
     },
     "server/forms": {
       "doc": "server/forms",
-      "last_sha": "d2802aee8740b767b882b4f530eb3dc37ad21795",
-      "last_reviewed_at": "2026-12-24T23:17:59Z",
+      "last_sha": "0d6dd1524e2512cf2b8ebaa8b2a4ce8cbb3c8675",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -698,8 +703,8 @@
     },
     "server/images": {
       "doc": "server/images",
-      "last_sha": "319a8ce105b1a7ed3b2ab1e7e08870cfc814b57a",
-      "last_reviewed_at": "2026-12-24T23:17:50Z",
+      "last_sha": "4bd3940957e5852ed7e61d012c7f84897a87e8b7",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -719,8 +724,8 @@
     },
     "server/links": {
       "doc": "server/links",
-      "last_sha": "15ec3581f09ed37d3cbe0189051fafb7fee92542",
-      "last_reviewed_at": "2026-12-24T23:17:44Z",
+      "last_sha": "2c000026ec38ae0fec5a583b778e0bed66c38f37",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 26,
       "axes": {
         "hook": 4,
@@ -746,8 +751,8 @@
     },
     "server/localization": {
       "doc": "server/localization",
-      "last_sha": "0559396c61c6d7eb5ebfc8c6503d718400bc69c6",
-      "last_reviewed_at": "2026-12-29T20:58:46Z",
+      "last_sha": "8893b809ce1ee74d9599eff62aca6714510cedec",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -770,8 +775,8 @@
     },
     "server/mfe": {
       "doc": "server/mfe",
-      "last_sha": "5d11c2294b21b4e324721bfb2b902a6611a078d9",
-      "last_reviewed_at": "2026-12-30T16:07:31Z",
+      "last_sha": "dbdd75d44ab80c48493814e2b0a5cc768274e1d1",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -790,13 +795,14 @@
         "Checked the api.ts to api.js change and the page's claims against stencil-wc-saga; no further edits needed"
       ],
       "issues_reported": [
-        "Unverified: sizes L61, Chromium error L98, globalStyle L99, L135, L166, L204 and L211 outputs (no build or browser run)"
+        "Unverified: sizes L61, Chromium error L98, globalStyle L99, L135, L166, L204 and L211 outputs (no build or browser run)",
+        "'eleven apps under /demos/' checked against demos.sh only; the local docs/demos is an older build with eight (unverified on the live site)"
       ]
     },
     "server/page": {
       "doc": "server/page",
-      "last_sha": "63b831ef4ef5ebd11fb1e6cf4a5c48475be2430e",
-      "last_reviewed_at": "2026-12-30T16:06:37Z",
+      "last_sha": "61c3e6fcd34bdc12428b5ad0626d7d89f72728be",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -818,8 +824,8 @@
     },
     "server/protocol": {
       "doc": "server/protocol",
-      "last_sha": "10c9885bf706f0906d5f1b79cdb0a0ad78bc3bff",
-      "last_reviewed_at": "2026-12-24T23:17:50Z",
+      "last_sha": "603601d45efec2ee345a2e70028c77aae0b65835",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 22,
       "axes": {
         "hook": 4,
@@ -867,8 +873,8 @@
     },
     "server/pwa": {
       "doc": "server/pwa",
-      "last_sha": "114441ba4d54e5213bcb12298ad3b15a08027cc3",
-      "last_reviewed_at": "2026-12-24T23:17:30Z",
+      "last_sha": "1adcfc752c277d9624ba4e4e1f6f1418f00613f7",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -883,14 +889,15 @@
         "Unpkg offline note: clarified 'precache list' and added the Lit template",
         "Reordered cause and effect in 'What an agent gets wrong here'",
         "Replaced ambiguous 'It' before ConfigContainer sentence",
-        "Follow-up after the review: Line 204 rule says dev servers share localhost:3000; Vue (no port set) and Angular do not"
+        "Follow-up after the review: Line 204 rule says dev servers share localhost:3000; Vue (no port set) and Angular do not",
+        "Template-change check: 'as the React templates do' (chota npm import) narrowed to chota-react-*"
       ],
       "issues_reported": []
     },
     "server/seo": {
       "doc": "server/seo",
-      "last_sha": "1e77dd710a7c9386cafd77c4610226e58682e2c6",
-      "last_reviewed_at": "2026-12-24T23:17:39Z",
+      "last_sha": "09612ac12175d91c5f4e43710bb72f9c87cef31c",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -911,8 +918,8 @@
     },
     "server/session": {
       "doc": "server/session",
-      "last_sha": "89a9310a940bfcf852b08767dc077122ba88fb85",
-      "last_reviewed_at": "2026-12-24T23:17:47Z",
+      "last_sha": "299fb014c52d4b6ccbbe57e0151b9c1d6160173a",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -937,8 +944,8 @@
     },
     "server/ssg": {
       "doc": "server/ssg",
-      "last_sha": "63b939c32d60ac9c9ad9d9bdbf763d41c0209104",
-      "last_reviewed_at": "2026-12-24T23:17:37Z",
+      "last_sha": "648e2ccc12631106a2df4e9d4dbb9fb0544572f0",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -961,8 +968,8 @@
     },
     "server/ssr": {
       "doc": "server/ssr",
-      "last_sha": "3ec8c637f5c497c9816d6254d1da6ac15968e560",
-      "last_reviewed_at": "2026-12-24T23:18:11Z",
+      "last_sha": "c016f5b8bbb052c42f6968c2bce6cf97db89dda6",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 26,
       "axes": {
         "hook": 4,
@@ -983,8 +990,8 @@
     },
     "server/widget": {
       "doc": "server/widget",
-      "last_sha": "38cb37976f9f09716af49c1b481729a570710372",
-      "last_reviewed_at": "2026-12-24T23:17:41Z",
+      "last_sha": "97a1efab0a033ac5b35abe30725e80f53dd9adbe",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -1008,8 +1015,8 @@
     },
     "server/index-file": {
       "doc": "server/index-file",
-      "last_sha": "67d113c92392bc329b9765e9c18b9cd614507f02",
-      "last_reviewed_at": "2026-12-24T23:17:29Z",
+      "last_sha": "6aa3edbf37830c2ec406cb55be21383dbc89ba3f",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -1020,14 +1027,15 @@
         "engagement_glue": 3
       },
       "issues_fixed": [
-        "Line 41: mount node row no longer claims one console error for every framework (a mistyped custom element is silent)"
+        "Line 41: mount node row no longer claims one console error for every framework (a mistyped custom element is silent)",
+        "Template-change check: added a Next.js row to the Where it lives table and limited the React row to Vite"
       ],
       "issues_reported": []
     },
     "ui/theme": {
       "doc": "ui/theme",
-      "last_sha": "aefa54b701449467151ec6910c8c6b7929d5aea2",
-      "last_reviewed_at": "2026-12-29T20:56:55Z",
+      "last_sha": "ecda2965c4d9dc0bb5b5f0fa31e410b89d7319f1",
+      "last_reviewed_at": "2026-12-30T20:56:14Z",
       "score": 24,
       "axes": {
         "hook": 4,

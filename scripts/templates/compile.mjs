@@ -57,6 +57,19 @@ function lockIsStale(name, out) {
   return ["name", "dependencies", "devDependencies"].some((key) => JSON.stringify(root[key]) !== JSON.stringify(wanted[key]));
 }
 
+/** Writes the template's lock file. A new template starts from that of the one it shares most packages with, so both have the same versions. */
+function writeLock(name, out) {
+  const dir = `templates/${name}`;
+  if (!fs.existsSync(at(dir, LOCK))) {
+    const packages = (pkg) => Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    const wanted = new Set(packages(JSON.parse(out.get("package.json").content)));
+    const shared = (other) => packages(json(`templates/${other}/package.json`)).filter((dep) => wanted.has(dep)).length;
+    const [closest] = folders("templates").filter((other) => fs.existsSync(at("templates", other, LOCK))).sort((a, b) => shared(b) - shared(a));
+    if (closest) fs.copyFileSync(at("templates", closest, LOCK), at(dir, LOCK));
+  }
+  execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", at(dir)], { stdio: "inherit" });
+}
+
 /** build/ is what Turborepo works in: a package for each template, with hashes that tell it what changed. */
 function writeTurborepo(names, templates) {
   fs.mkdirSync(at("build"), { recursive: true });
@@ -123,7 +136,7 @@ function compile({ check, force, lock }) {
     }
 
     if (lockIsStale(name, out)) {
-      if (lock && !check) execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", at(dir)], { stdio: "inherit" });
+      if (lock && !check) writeLock(name, out);
       else problems.push(`${dir}/${LOCK} is older than its package.json: npm run compile -- --lock`);
     }
     templates.set(name, out);

@@ -124,7 +124,7 @@ One feature, three answers: shared, local, derived. A stored `isEditing` would n
 
 ### Practical Example: move the filter to the URL
 
-In every template a reload puts the filter back to "All". If your users share filtered views, [the URL is the better home](/blog/the-url-is-state-too.html). This is not template code: it is the same container with React Router's `useSearchParams`. The React templates have no router, so install `react-router` and wrap the app in one first.
+In every template a reload puts the filter back to "All". If your users share filtered views, [the URL is the better home](/blog/the-url-is-state-too.html). This is not template code: it is the same container with React Router's `useSearchParams`. The React templates built with Vite have no router, so install `react-router` and wrap the app in one first.
 
 ```jsx
 // containers/TodoFiltersContainer.jsx, with the filter in the URL

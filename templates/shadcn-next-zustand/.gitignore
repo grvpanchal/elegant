@@ -1,0 +1,13 @@
+# dependencies
+/node_modules
+
+# what building, testing and Storybook write
+/.next
+/out
+/coverage
+/storybook-static
+
+# misc
+.DS_Store
+.env*.local
+*.log

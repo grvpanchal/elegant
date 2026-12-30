@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `elegant` is a tiny Node.js CLI (`index.js`, published as the `elegant` bin) whose only job is to copy one of the sub-directories under `templates/` into the user's `cwd` as a new project. The CLI itself has no build step, bundler, or framework — `index.js` uses `readline-sync` to pick a template and `fs-extra` to copy it.
 
-Each directory under `templates/` (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`, `chota-angular-ngrx`, `chota-vue-pinia`, `chota-wc-saga`, `stencil-wc-saga`) is a **standalone front-end project** with its own `package.json`, lock file, tooling and test runner. They are the CLI's payload.
+Each directory under `templates/` (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`, `chota-angular-ngrx`, `chota-vue-pinia`, `chota-wc-saga`, `stencil-wc-saga`, `shadcn-react-zustand`, `shadcn-next-zustand`, `mui-react-rtk`) is a **standalone front-end project** with its own `package.json`, lock file, tooling and test runner. They are the CLI's payload.
 
 **`templates/` is compiled. Never edit it.** A template is three modules put together: one of `packages/ui`, one of `packages/state` and its own in `packages/server`. `npm run compile` writes the templates, and they are committed, because the CLI, the npm package, links from the docs and the checks read them there. See [The templates' source](#the-templates-source-packages).
 
@@ -25,7 +25,7 @@ From the repo root:
 Working inside a single template (`cd templates/<name>`), as someone who starts from it does. To change it, edit `packages/`:
 
 - Plain `npm install` works; `--legacy-peer-deps` is no longer required on any template.
-- React templates (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`) — Vite 8 + Vitest 4 + Storybook 10:
+- React templates (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`, `shadcn-react-zustand`, `mui-react-rtk`) — Vite 8 + Vitest 4 + Storybook 10:
   `npm start` / `npm run dev` for dev, `npm run build`, `npm test` (Vitest run), `npm run storybook`, `npm run build-storybook`.
 - `chota-vue-pinia` — Vite 8 + Vue 3.5 + Pinia 3 + Vitest 4 + Cypress 13:
   `npm run dev` (also `start`), `npm run build` (runs `vue-tsc --noEmit` first), `npm test` (Vitest), `npm run test:e2e` (Cypress), `npm run type-check`, Storybook as above.
@@ -35,6 +35,8 @@ Working inside a single template (`cd templates/<name>`), as someone who starts 
   `npm start` (Vite dev), `npm run build`, `npm test` (honours `CHROMIUM_PATH`), Storybook as above.
 - `stencil-wc-saga` — Stencil 4 (its own compiler, no Vite in the app build) + Ionic 9 components in place of chota + Redux Saga + Vitest 4 in a real Chromium + Storybook 10:
   `npm start` (Stencil dev server), `npm run build` (type-checks; `dist/` is the app, `dist-custom-elements/` the standalone components, which Storybook also compiles through), `npm test` (honours `CHROMIUM_PATH`), Storybook as above.
+- `shadcn-next-zustand` — Next.js 16 (App Router, Turbopack) + Vitest 4 + Storybook 10 on Vite, the only template with a server:
+  `npm run dev`, `npm run build`, `npm start` (serves the build), `npm test`, Storybook as above. This repository builds it as a static site for the demo: `run.mjs` sets `NEXT_OUTPUT=export` and `NEXT_BASE_PATH`, which its `next.config.mjs` reads.
 
 To run a single test file, use the template's native test runner directly:
 - `npx vitest run src/path/File.test.jsx` inside any template but the Angular one.
@@ -42,7 +44,7 @@ To run a single test file, use the template's native test runner directly:
 
 ## Architecture notes that span files
 
-**The CLI is argv-driven, not flag-parsed.** `index.js` iterates `process.argv` looking for the literal string `index.js` and then treats the next arg as either `-v` or a template name that must match a folder in `templates/`. There is no arg parser; adding new flags means editing that loop.
+**The CLI is argv-driven, not flag-parsed.** `index.js` reads the first argument, which is either `-v` or a template name that must match a folder in `templates/`; anything else shows the picker. There is no arg parser. The script's own name cannot be relied on: through `npx` it is `.bin/elegant`, not `index.js`.
 
 **Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered, and `demos.sh`, the compiler, Turborepo and CI all list folders too, so a new template needs only its folder in `packages/server`, the UI or state module that does not exist yet, and a line in `docs/_data/boilerplates.yml` for the home page picker. There each name is split on `-` to show `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
 
@@ -50,9 +52,11 @@ To run a single test file, use the template's native test runner directly:
 
 `packages/README.md` is the guide. In short:
 
-- A folder in `packages/{ui,state,server}` is a **module** that mirrors a template's paths. `packages/ui` has `chota-react`, `chota-vue`, `chota-angular`, `chota-wc` and `stencil-wc`; `packages/state` has `redux`, `rtk`, `saga`, `zustand`, `pinia` and `ngrx`; `packages/server` has one for each template, named `<ui>-<state>`. Its `package.json` is the template's main one and names the two modules (`@elegant/ui-*`, `@elegant/state-*`).
+- A folder in `packages/{ui,state,server}` is a **module** that mirrors a template's paths. `packages/ui` has `chota-react`, `chota-vue`, `chota-angular`, `chota-wc`, `stencil-wc`, `shadcn-react` and `mui-react`; `packages/state` has `redux`, `rtk`, `saga`, `zustand`, `pinia` and `ngrx`; `packages/server` has one for each template, named `<look>-<server>-<state>`. The server is the framework of the UI, or is built on it: `shadcn-next-zustand` uses `ui/shadcn-react` (`BUILT_ON` in `rules.mjs`). Its `package.json` is the template's main one and names the two modules (`@elegant/ui-*`, `@elegant/state-*`).
 - **Modules are whole.** No base, shared or tool folder, no inheritance, and a file is in one module of a template only. `package.json` is the only file that is merged.
 - **UI and state know nothing but themselves:** they import their own files and the npm packages they name. Only `packages/server` imports both. A component gets the store's data as props from a container, and the theme through `atomicContext`, which the server fills. State never depends on what draws it, so React, Lit and Stencil use one `state/saga`, in JavaScript with JSDoc types that TypeScript reads.
+- **UI and state also run on a server,** since Next.js imports them: nothing reads `window` or `localStorage` while a module loads, and a store that must not be shared between visitors comes from a function (`createAppStore`). They never depend on `next`.
+- `packages/ui/shadcn-react/src/ui/shadcn/` is what `npx shadcn add` writes. Do not edit it: the sixteen components are built from it, and `src/ui/theme.css` carries our colours.
 - `scripts/templates/rules.mjs` checks this, and that the modules stay interchangeable (the same components in every UI, the same domains in every state, one look in the four `chota-*`, one version of an npm package). When you add a rule of this kind, add it there.
 - **`build/` is generated,** ignored by git, and Turborepo's own root: a package for each template with the hashes of its compiled files (`.compiled.json`), which is the cache key. Its tasks (`scripts/templates/run.mjs`, `turbo.json` beside it) run `npm ci` and the script inside `templates/<name>`, so a template is built and tested on exactly what the public installs. The root has no npm `workspaces`: hoisted dependencies would hide one that a template forgot to declare. Start Turborepo through the npm scripts, which compile first.
 

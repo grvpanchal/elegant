@@ -38,11 +38,11 @@ Four properties separate a store from a variable that everyone imports:
 
 Angular creates the store in `app.config.ts`, and Vue in `main.ts`. The domain folders are the same.
 
-In the three React templates built on Redux, one file imports the store: `App.jsx`, which hands it to `<Provider>`. The web component and Zustand templates have no store provider, so their [containers](../server/container.html) import `../state` directly. In none of them does a component under `src/ui` import anything from `src/state`, not even a type.
+In the four React templates built on Redux, one file imports the store: `App.jsx`, which hands it to `<Provider>`. The web component templates and the Zustand ones built with Vite have no store provider, so their [containers](../server/container.html) import the store directly. In none of them does a component under `src/ui` import anything from `src/state`, not even a type.
 
 ### The shape is the contract
 
-All eight templates have the same three keys at the top: `todo`, `filters` and `config`. Because the tree did not move, the library could. `todo.initial.js` and `filters.selectors.js` hold the same code in all seven templates with JavaScript state, whether they run on Redux, Redux Toolkit, Zustand or Pinia.
+All eleven templates have the same three keys at the top: `todo`, `filters` and `config`. Because the tree did not move, the library could. `todo.initial.js` and `filters.selectors.js` hold the same code in all ten templates with JavaScript state, whether they run on Redux, Redux Toolkit, Zustand or Pinia.
 
 So the shape deserves the time that people spend on choosing a library:
 
@@ -53,9 +53,9 @@ So the shape deserves the time that people spend on choosing a library:
 
 ### One definition, one or more instances
 
-"One store per app" is advice about the browser, where one person uses the page. The templates are browser-only, so the store in `src/state/index.js` can be a plain module variable.
+"One store per app" is advice about the browser, where one person uses the page. All the templates but one run in the browser only, so the store in `src/state/index.js` can be a plain module variable.
 
-A server renders for many people from the same process, and a test wants a clean start. Both need a function that builds a new store from the same root reducer. The React templates already do this for tests in `TestProvider.jsx`. The definition stays single. Only the instances multiply.
+A server renders for many people from the same process, and a test wants a clean start. Both need a function that builds a new store from the same root reducer. The `chota-react-*` templates do this for tests in `TestProvider.jsx`, and `shadcn-next-zustand` does it for every visit in `StoreProvider.jsx`. The definition stays single. Only the instances multiply.
 
 ### Choosing the library
 
@@ -302,7 +302,7 @@ The store is large in use and small to describe. In `chota-react-saga` the root 
     --exclude='*.test.*' --exclude='*.spec.*' --exclude='*.stories.*' --exclude='TestProvider*'
   ```
 
-  It does in all eight templates. The Lit one used to print two: a store from an earlier version, with a different tree, that one view still subscribed to while the containers used the real one. Nothing on the screen looked wrong.
+  It does in all eleven templates. The Lit one used to print two: a store from an earlier version, with a different tree, that one view still subscribed to while the containers used the real one. Nothing on the screen looked wrong.
 - **Compare the keys exactly.** `npx vitest run src/state/rootReducer.test.js` in `stencil-wc-saga` reports 5 passed, but the tests only ask about the three keys, so a fourth would pass unseen. Make the list strict, and every new slice becomes a line you approve:
 
   ```js

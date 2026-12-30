@@ -46,7 +46,7 @@ Shape and meaning belong to the picture, so store them with it. Let the API or C
 
 The browser scans HTML as it arrives and requests every plain `<img>` it meets, without waiting for the stylesheet. Three things hide an image from that scan:
 
-- **JavaScript draws it.** The templates render in the browser, so no image is requested before the bundle has run.
+- **JavaScript draws it.** All the templates but `shadcn-next-zustand` render in the browser, so no image is requested before the bundle has run.
 - **It is a CSS background.** The stylesheet has to arrive first.
 - **It says `loading="lazy"`.** The browser needs the layout to know whether the image is near. In a Chromium test with a stylesheet delayed by 400 ms, the plain image was requested after 11 ms and the lazy one after 426 ms.
 

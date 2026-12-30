@@ -48,6 +48,21 @@ Stencil and Ionic Web Components with Redux Saga
 npx elegant stencil-wc-saga
 ```
 
+React with shadcn/ui and Zustand
+```sh
+npx elegant shadcn-react-zustand
+```
+
+Next.js with shadcn/ui and Zustand
+```sh
+npx elegant shadcn-next-zustand
+```
+
+React with Material UI and Redux Toolkit
+```sh
+npx elegant mui-react-rtk
+```
+
 ## Developing on Boilerplates
 All Boilerplates are equiped with Storybook. So to begin after cloning, you have to
 ```sh
@@ -55,6 +70,8 @@ cd {your-app-name}
 npm install
 npm start
 ```
+With Next.js the last one is `npm run dev`.
+
 To build a production build
 ```sh
 npm run build

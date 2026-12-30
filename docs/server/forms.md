@@ -66,7 +66,7 @@ Any shape works for the refusal if everybody uses the same one. The examples bel
 
 A `<form>` with no `method` sends a GET request to the current page, with every value in the URL. On a server-rendered page that is what happens when somebody submits before your handler is attached. A password then sits in the browser history and in the server's log. Write `method="post"` on every form that is not a search.
 
-A Server Function passed to React's `action` prop goes further: the form works before its JavaScript loads. The templates draw everything in the browser, so until the bundle runs there is no form to submit.
+A Server Function passed to React's `action` prop goes further: the form works before its JavaScript loads. All the templates but `shadcn-next-zustand` draw everything in the browser, so until the bundle runs there is no form to submit. In that one the form is in the HTML, but its handler still has to wait for the bundle.
 
 ### Long forms
 

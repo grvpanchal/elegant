@@ -37,7 +37,7 @@ The third row describes the templates today. Their filter lives in the store, so
 
 Give the `Link` [atom](../ui/atom.html) an `href` to draw, and let the [container](container.html) work that `href` out, because it knows the route and the current search params. Nothing in between needs a click callback.
 
-Let that one atom import the router's link, and let everything else import the atom. A change of router is then one file, and so is any rule about external addresses. The price is small: the atom's story needs a router around it. The templates have one page each and only Angular installs a router, so this is a decision for the app you build on them.
+Let that one atom import the router's link, and let everything else import the atom. A change of router is then one file, and so is any rule about external addresses. The price is small: the atom's story needs a router around it. The templates have one page each, and only Angular and Next.js bring a router, so this is a decision for the app you build on them.
 
 ### What the router takes over, and what it drops
 

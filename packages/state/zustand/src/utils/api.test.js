@@ -11,6 +11,12 @@ describe('api', () => {
     vi.restoreAllMocks();
   });
 
+  it('Has no todos in a browser that never stored any', async () => {
+    localStorage.clear();
+    const response = await getTodo();
+    expect(await response.json()).toEqual([]);
+  });
+
   describe('fetchApi', () => {
     it('should call getTodo for GET /todos', () => {
       const result = fetchApi('/todos', { method: 'GET' });

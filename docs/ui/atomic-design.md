@@ -29,7 +29,7 @@ For an agent, those folder names are the cheapest context in the repository. The
 | [Template](template.html) | Layout with slots | None |
 | [Page](../server/page.html) | One screen | A template and containers |
 
-The last column is what the import lists in the templates really say, and two rows surprise people. A template does not sit on top of the organisms: `Layout` receives its sections as children and names none of them. And a page lives outside `src/ui`: in `src/pages` as a rule, in `src/views` for Lit and in `App.vue` for Vue. It is the one place where the layout meets the [containers](../server/container.html).
+The last column is what the import lists in the templates really say, and two rows surprise people. A template does not sit on top of the organisms: `Layout` receives its sections as children and names none of them. And a page lives outside `src/ui`: in `src/pages` as a rule, in `src/views` for Lit, in `src/app` for Next.js and in `App.vue` for Vue. It is the one place where the layout meets the [containers](../server/container.html).
 
 `src/ui` holds two more things that are not levels. `skeletons/` has the [loading placeholders](skeleton.html) an organism shows while it waits. `theme.css` has the [design tokens](theme.html), which are values and not components.
 
@@ -54,7 +54,7 @@ Size is not on the list. In `chota-react-redux` the `SiteHeader` organism is 18 
 
 ### When the level is unclear
 
-`TodoItem` is the templates' own hard case. It draws one todo, which sounds like an atom, out of a checkbox and two icon buttons, which makes it a molecule by question 3. All eight templates keep it in `atoms/`, and the imports point down under either name.
+`TodoItem` is the templates' own hard case. It draws one todo, which sounds like an atom, out of a checkbox and two icon buttons, which makes it a molecule by question 3. All eleven templates keep it in `atoms/`, and the imports point down under either name.
 
 When both answers are defensible, take the lower level, write it down and carry on. A component filed too low announces itself: the day it needs a molecule, the import check fails and you promote it. A component filed too high raises no alarm, and the levels below it can never use it.
 
@@ -223,7 +223,7 @@ What an agent needs here is a map, and the map is small: every template has sixt
 
 ### How to check the result
 
-- **Direction.** From the root of a template, these print nothing in all eight, stories and tests included:
+- **Direction.** From the root of a template, these print nothing in all eleven, stories and tests included:
 
   ```bash
   grep -rnE "/(molecules|organisms|templates)/" src/ui/atoms
@@ -232,8 +232,8 @@ What an agent needs here is a map, and the map is small: every template has sixt
   ```
 
 - **Tags.** Stencil components name each other by tag, so an import search proves nothing there. Search for `<app-` in `src/ui/atoms/*/*.component.tsx`: the only hits are `app-loader` and `app-icon-button`, which are both atoms.
-- **Folders.** `ls src/ui` prints `atoms molecules organisms skeletons templates theme.css`. A new name in that line is a new layer that nobody agreed to.
-- **Drift.** `grep -lE "from ['\"]\.\./[A-Z]" src/ui/atoms/*/*.component.jsx` lists the atoms that draw other atoms. The React templates have four: `Alert`, `Button`, `IconButton` and `TodoItem`. When a change adds a fifth, ask whether it is a molecule.
+- **Folders.** `ls src/ui` prints `atoms molecules organisms skeletons templates theme.css`. The shadcn templates add `shadcn`, the parts their atoms are made of, and the Material UI one has `theme.js` in place of `theme.css`. Any other new name in that line is a new layer that nobody agreed to.
+- **Drift.** `grep -lE "from ['\"]\.\./[A-Z]" src/ui/atoms/*/*.component.jsx` lists the atoms that draw other atoms. The `chota-react-*` templates have four: `Alert`, `Button`, `IconButton` and `TodoItem`. When a change adds a fifth, ask whether it is a molecule.
 
 ## Common Mistakes
 

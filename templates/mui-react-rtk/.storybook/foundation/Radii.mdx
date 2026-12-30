@@ -1,0 +1,27 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+<Meta title="Foundation/Radii" />
+
+# Radii
+
+The **R** in SCARFS. One corner for buttons, fields and cards.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('shape').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><div style={{ width: '8em', height: '4em', background: 'var(--mui-palette-primary-main)', borderRadius: `var(${name})` }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<Box sx={{ borderRadius: 1 }}>
+```

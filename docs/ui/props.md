@@ -40,7 +40,7 @@ Keep these out:
 - **A raw API object.** The backend's field names become part of your interface, and a rename there breaks a component here. Map it in the [API](../server/api.html) layer first.
 - **A state setter.** With `setTodos`, the child works out the next state. With `onDelete(id)`, the owner does.
 
-When a value passes through three components that never read it, place a container nearer to the reader, or pass the finished element as children. React context suits the few values that many components read. The React templates use it for the theme, which `IconButton` reads from `atomicContext`. The app fills it, and without an app it says "light".
+When a value passes through three components that never read it, place a container nearer to the reader, or pass the finished element as children. React context suits the few values that many components read. The `chota-react-*` templates use it for the theme, which `IconButton` reads from `atomicContext`. The app fills it, and without an app it says "light".
 
 At a server/client boundary the list gets shorter again. Values must be serialisable, and an ordinary function cannot cross. See [SSR](../server/ssr.html).
 

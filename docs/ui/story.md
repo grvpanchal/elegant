@@ -26,7 +26,7 @@ The title repeats the atomic level, as in `Organisms/TodoList`, so the sidebar s
 
 A story imports its component and holds its own data. It does not fetch, and it does not render a [container](../server/container.html). The templates write stories for what is under `src/ui`, and none for containers or pages. The organism below the container takes the same data as props, so that is where the states get drawn.
 
-A provider wrapped around a story deserves a question. The stories for `TodoItem` and `TodoList` have an `IconButton` inside, and still no story in the templates sets up a store. In the React and Angular templates that atom asks for the theme through `atomicContext`, a context that belongs to the UI and says "light" until an app fills it. In Angular it is an `InjectionToken` with a default. If your story needs a store to render, change the component rather than the story.
+A provider wrapped around a story deserves a question. The stories for `TodoItem` and `TodoList` have an `IconButton` inside, and still no story in the templates sets up a store. In the chota templates for React and Angular that atom asks for the theme through `atomicContext`, a context that belongs to the UI and says "light" until an app fills it. In Angular it is an `InjectionToken` with a default. If your story needs a store to render, change the component rather than the story.
 
 ### Find the states before you write the stories
 

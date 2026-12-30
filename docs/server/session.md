@@ -29,7 +29,7 @@ This page is about the first. How you prove who you are is [Authentication](auth
 
 ### Where it sits
 
-The templates have no server, so none of them has a session. In five of the eight, `src/utils/api` stands in for a backend and keeps the todos in `localStorage`, in one list for everybody who uses that browser. When a real backend replaces it, the session touches few places:
+The templates have no backend, so none of them has a session. In seven of the eleven, `src/utils/api` stands in for one and keeps the todos in `localStorage`, in one list for everybody who uses that browser. When a real one replaces it, the session touches few places:
 
 - **The server** owns the record and the cookie.
 - **`src/utils/api.js`** is the only front-end file that knows what a 401 means.

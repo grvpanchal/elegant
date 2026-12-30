@@ -25,7 +25,8 @@ The name comes from web servers: ask for a folder, and you get the `index.html` 
 
 | Template | Source file | Who decides |
 | --- | --- | --- |
-| React, Vue, Lit | `index.html` in the project root | Vite's convention |
+| React with Vite, Vue, Lit | `index.html` in the project root | Vite's convention |
+| Next.js | No file: the layout writes the document | `src/app/layout.jsx` |
 | Angular | `src/index.html` | `angular.json` |
 | Stencil | `src/index.html` | `srcDir` in `stencil.config.ts` |
 
@@ -252,7 +253,7 @@ An agent can read all eighteen lines and still not know which of them another fi
   grep -cE '<script|rel="stylesheet"' index.html
   ```
 
-  This prints `1` in all four React templates. It prints `2` in `chota-vue-pinia`, and the extra tag is a stylesheet from a CDN.
+  This prints `1` in all the React templates that have the file. Next.js has none: it writes the document from `src/app/layout.jsx`. It prints `2` in `chota-vue-pinia`, and the extra tag is a stylesheet from a CDN.
 
 ## Common Mistakes
 
@@ -270,7 +271,7 @@ export default defineConfig({ base: './' });
 export default defineConfig({ base: '/' });
 ```
 
-**Why it matters:** The Vite dev server treats `./` as `/`, so this works until it is built. Then a refresh on `/products/42` gives a blank page. With a catch-all fallback every response is a 200: the script request receives HTML, and the browser refuses to run it. The React, Vue and Lit templates use `./` because they have a single page and are copied into a subfolder.
+**Why it matters:** The Vite dev server treats `./` as `/`, so this works until it is built. Then a refresh on `/products/42` gives a blank page. With a catch-all fallback every response is a 200: the script request receives HTML, and the browser refuses to run it. The Vite templates use `./` because they have a single page and are copied into a subfolder.
 
 ### 2. Installing a package with a tag
 **Mistake:** Pasting the CDN line from a library's README.

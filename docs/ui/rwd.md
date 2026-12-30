@@ -27,9 +27,9 @@ Work in this order, and stop when the layout holds:
 2. **Ask the container.** If a component needs a different arrangement when it has more room, use `@container`.
 3. **Ask the viewport.** If the page needs another column, use `@media`.
 
-The Elegant templates stop at step 1. No file under `src/ui` contains a `@media` or `@container` rule in any of them. The `Layout` template caps the column (370px in the chota templates, 600px in the Stencil one) and the rows inside stretch to fill it. One row does not fit at 320px, and it comes up again below. The first screen with two columns will need the other two steps.
+The Elegant templates stop at step 1. No file under `src/ui` writes a `@media` or `@container` rule in any of them. The `Layout` template caps the column (370px in the chota templates, 448px in the shadcn ones, 600px in Stencil and Material UI) and the rows inside stretch to fill it. One row does not fit at 320px, and it comes up again below. The first screen with two columns will need the other two steps.
 
-All of it depends on the viewport `<meta>` tag in `index.html`. Without it a phone lays the page out at a desktop width and shrinks the picture. Every template has the tag, so check it when somebody adds a second HTML file. Never let `maximum-scale` or `user-scalable=no` into it: they try to stop people zooming.
+All of it depends on the viewport `<meta>` tag in `index.html`. Without it a phone lays the page out at a desktop width and shrinks the picture. Every template has the tag, and Next.js writes it for you. Check it when somebody adds a second HTML file. Never let `maximum-scale` or `user-scalable=no` into it: they try to stop people zooming.
 
 ### Who asks which question
 
@@ -207,8 +207,8 @@ Everything that decides a responsive layout is outside the component's own file:
 
 ### How to check the result
 
-- **Sideways scroll.** Run `check-widths.mjs` from the example above. On the built apps in December 2026, `stencil-wc-saga` fits at all three widths. `chota-wc-saga` fails with `320 scrolls, needs 357px`, and the other chota templates fail at 320 as well.
-- **Who uses a query.** In December 2026 this prints nothing in any template, so each line it prints after a change is new. Check that it is in the right layer:
+- **Sideways scroll.** Run `check-widths.mjs` from the example above. On the built apps in December 2026, the Stencil, shadcn and Material UI templates fit at all three widths. `chota-wc-saga` fails with `320 scrolls, needs 357px`, and the other chota templates fail at 320 as well.
+- **Who uses a query.** In December 2026 this prints nothing in any template, so each line it prints after a change is new. In a Tailwind project, look for class names that start with `sm:`, `md:` or `lg:` as well, because there a query is part of the name. The shadcn templates have two, both about text, in `src/ui/shadcn`. Check that it is in the right layer:
 
   ```bash
   grep -rnE "@(media|container)" src/ui

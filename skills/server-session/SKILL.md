@@ -138,11 +138,11 @@ export async function logout() {
 
 ### In the elegant templates
 
-**The templates have no server session at all — no auth, no cookies, no session store.** They are client-side SPAs (Vite, no server runtime), and `src/utils/api.js` in `chota-react-saga` is a mock API backed by `localStorage` under a single key:
+**The templates have no server session at all — no auth, no cookies, no session store.** All but one are client-side SPAs with no server runtime, `shadcn-next-zustand` has a server but keeps no session on it, and `src/utils/api.js` in `chota-react-saga` is a mock API backed by `localStorage` under a single key:
 
 ```javascript
 const TODO = "todo";
-if (!localStorage.getItem(TODO)) localStorage.setItem(TODO, "[]");
+const getTodo = () => localStorage.getItem(TODO) ?? "[]"; // read per call, so a server can import the file
 // fetchApi("/todos", { method: "GET" }) → resolves from localStorage after a 500ms wait
 ```
 

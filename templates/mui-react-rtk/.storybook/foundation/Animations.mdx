@@ -1,0 +1,40 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import theme from '../../src/ui/theme';
+
+<Meta title="Foundation/Animations" />
+
+# Animations
+
+The **A** in SCARFS. How long a change takes, and how it speeds up and slows down. These are read in JavaScript, so Material UI makes no CSS variables of them.
+
+<style>{`@keyframes foundation-slide { to { transform: translateX(8em); } }`}</style>
+
+<table>
+  <thead>
+    <tr><th>Duration</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {Object.entries(theme.transitions.duration).map(([name, value]) => (
+      <tr key={name}>
+        <td><code>{name}</code></td>
+        <td>{value} ms</td>
+        <td style={{ width: '12em' }}><div style={{ width: '2em', height: '2em', background: 'var(--mui-palette-primary-main)', animation: `foundation-slide ${value}ms ${theme.transitions.easing.easeInOut} 1s infinite alternate` }} /></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr><th>Easing</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    {Object.entries(theme.transitions.easing).map(([name, value]) => (
+      <tr key={name}><td><code>{name}</code></td><td>{value}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+```jsx
+<Box sx={(theme) => ({ transition: theme.transitions.create('opacity', { duration: 'short' }) })}>
+```
