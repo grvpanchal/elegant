@@ -1,0 +1,32 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+import { tokens } from './tokens.js';
+
+export const property = (name) =>
+  name.includes('family') ? 'fontFamily' : name.includes('color') ? 'color' : 'fontSize';
+
+<Meta title="Foundation/Fonts" />
+
+# Fonts
+
+The **F** in SCARFS. The base size, the text colour and the two families.
+
+<table>
+  <thead>
+    <tr><th>Variable</th><th>Value</th><th>Sample</th></tr>
+  </thead>
+  <tbody>
+    {tokens('font').map(({ name, value }) => (
+      <tr key={name}>
+        <td><code style={{ whiteSpace: 'nowrap' }}>{name}</code></td>
+        <td>{value}</td>
+        <td><span style={{ [property(name)]: `var(${name})` }}>UI, Server, State</span></td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+```css
+body {
+  font-family: var(--font-family-sans);
+}
+```

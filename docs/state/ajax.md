@@ -76,7 +76,7 @@ export function getTodoApi() {
 export function* getTodos() {
   try {
     const todoResponse = yield call(getTodoApi);
-    const todoData = yield todoResponse.json();
+    const todoData = yield call([todoResponse, 'json']);
     const mappedTodoData = mapTodoData(todoData);
     yield put(readTodoSuccess(mappedTodoData));
   } catch (error) {
@@ -220,7 +220,7 @@ export function* searchTodos(action) {
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
   try {
     const response = yield call(searchTodosApi, action.payload, signal);
-    const todos = yield response.json();
+    const todos = yield call([response, "json"]);
     yield put(searchTodosSuccess(todos));
   } catch (error) {
     yield put(searchTodosError(error.toString()));

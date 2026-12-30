@@ -2,7 +2,6 @@ const intialConfigState = {
   config: {
     name: "Todo App",
     lang: "en",
-    themeMode: "light",
     theme: "light",
   }
 };

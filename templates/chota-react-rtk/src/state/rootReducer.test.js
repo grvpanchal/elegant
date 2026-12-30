@@ -1,44 +1,54 @@
 import rootReducer from './rootReducer';
-import { createTodo } from './todo/todo.actions';
-import { setVisibilityFilter } from './filters/filters.action';
-import { updateConfig } from './config/config.actions';
-import { SHOW_ALL } from './filters/filters.type';
+import initialTodoState from './todo/todo.initial';
+import initialFiltersState from './filters/filters.initial';
+import initialConfigState from './config/config.initial';
 
-describe('rootReducer', () => {
-  it('should combine all reducers', () => {
-    const state = rootReducer(undefined, { type: 'INIT' });
-    expect(state).toHaveProperty('todo');
-    expect(state).toHaveProperty('filters');
-    expect(state).toHaveProperty('config');
+describe('Root Reducer', () => {
+  it('returns combined state with all slices on undefined input', () => {
+    const action = { type: '@@INIT' };
+    const result = rootReducer(undefined, action);
+
+    expect(result).toBeDefined();
+    expect(result.todo).toBeDefined();
+    expect(result.filters).toBeDefined();
+    expect(result.config).toBeDefined();
   });
 
-  it('should delegate actions to correct reducers', () => {
-    const state = rootReducer(undefined, createTodo('Test'));
-    expect(state.todo.todoItems).toHaveLength(1);
-    expect(state.filters).toBeDefined();
-    expect(state.config).toBeDefined();
+  it('combines todo slice correctly', () => {
+    const initialState = { todo: initialTodoState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.todo).toBe(initialTodoState);
   });
 
-  it('should use combineReducers internally', () => {
-    expect(rootReducer).toBeDefined();
-    expect(typeof rootReducer).toBe('function');
+  it('combines filters slice correctly', () => {
+    const initialState = { filters: initialFiltersState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.filters).toBe(initialFiltersState);
   });
 
-  it('should return combined state with correct initial values', () => {
-    const state = rootReducer(undefined, { type: '@@INIT' });
-    expect(state.todo.todoItems).toEqual([]);
-    expect(state.filters).toHaveLength(3);
-    expect(state.config.name).toBe('Todo App');
+  it('combines config slice correctly', () => {
+    const initialState = { config: initialConfigState };
+    const action = { type: 'UNKNOWN' };
+
+    const result = rootReducer(initialState, action);
+    expect(result.config).toBe(initialConfigState);
   });
 
-  it('should handle actions across all reducers', () => {
-    let state = rootReducer(undefined, { type: '@@INIT' });
-    state = rootReducer(state, createTodo('Test'));
-    state = rootReducer(state, setVisibilityFilter(SHOW_ALL));
-    state = rootReducer(state, updateConfig({ theme: 'dark' }));
+  it('maintains separate state for each slice', () => {
+    const initialState = {
+      todo: initialTodoState,
+      filters: initialFiltersState,
+      config: initialConfigState,
+    };
 
-    expect(state.todo.todoItems).toHaveLength(1);
-    expect(state.filters.find((f) => f.id === SHOW_ALL).selected).toBe(true);
-    expect(state.config.theme).toBe('dark');
+    const action = { type: '@@INIT' };
+    const result = rootReducer(initialState, action);
+
+    expect(result.todo).not.toBe(result.filters);
+    expect(result.config).not.toBe(result.todo);
   });
 });

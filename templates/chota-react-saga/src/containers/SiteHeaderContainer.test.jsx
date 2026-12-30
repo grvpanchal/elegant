@@ -46,7 +46,7 @@ describe('<SiteHeaderContainer />', () => {
 
   it('Displays sun icon for dark theme', () => {
     const store = createTestStore({
-      config: { name: 'Todo App', lang: 'en', theme: 'dark', themeMode: 'dark' },
+      config: { name: 'Todo App', lang: 'en', theme: 'dark' },
     });
     render(
       <Provider store={store}>
@@ -71,7 +71,7 @@ describe('<SiteHeaderContainer />', () => {
 
   it('Dispatches updateConfig with light when theme is dark', () => {
     const store = createTestStore({
-      config: { name: 'Todo App', lang: 'en', theme: 'dark', themeMode: 'dark' },
+      config: { name: 'Todo App', lang: 'en', theme: 'dark' },
     });
     render(
       <Provider store={store}>

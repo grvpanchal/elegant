@@ -15,6 +15,9 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,6 +30,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: '**/package-lock.json'
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -36,18 +40,20 @@ jobs:
           working-directory: docs
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
-      - name: Install template dependencies
-        run: |
-          npm install --prefix templates/chota-angular-ngrx
-          npm install --prefix templates/chota-react-redux
-          npm install --prefix templates/chota-react-rtk
-          npm install --prefix templates/chota-react-saga
-          npm install --prefix templates/chota-react-zustand
-          npm install --prefix templates/chota-vue-pinia
-          npm install --prefix templates/chota-wc-saga
-          npm install --prefix templates/stencil-wc-saga
+      # templates/ is compiled from packages/. A change made only there would be
+      # lost the next time someone compiles.
+      - name: Check that the templates are compiled
+        run: npm run compile -- --check
+
+      # A template that did not change is not installed or built again.
+      - name: Restore Turborepo's cache
+        uses: actions/cache@v4
+        with:
+          path: build/.turbo/cache
+          key: turbo-${{ runner.os }}-node20-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-node20-
 
       - name: Install the site's Storybook
         run: npm install --prefix docs
@@ -57,6 +63,16 @@ jobs:
 
       - name: Build demos and docs
         run: npm run build-demos
+
+      # A Storybook builds even when its stories are broken, so open them all.
+      # The site is not deployed if one fails.
+      - name: Install a browser for the story check
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: docs
+
+      - name: Open every story of every template
+        run: npm run check-storybooks
+        timeout-minutes: 10
 
       - name: Upload Pages artifact
         if: github.event_name == 'push'

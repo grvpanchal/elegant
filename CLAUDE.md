@@ -4,60 +4,73 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-`elegant` is a tiny Node.js CLI (`index.js`, published as the `elegant` bin) whose only job is to copy one of the sub-directories under `templates/` into the user's `cwd` as a new project. There is no build step, bundler, or framework for the CLI itself — `index.js` uses `readline-sync` to pick a template and `fs-extra` to copy it.
+`elegant` is a tiny Node.js CLI (`index.js`, published as the `elegant` bin) whose only job is to copy one of the sub-directories under `templates/` into the user's `cwd` as a new project. The CLI itself has no build step, bundler, or framework — `index.js` uses `readline-sync` to pick a template and `fs-extra` to copy it.
 
-Each directory under `templates/` (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-angular-ngrx`, `chota-vue-pinia`, `chota-wc-saga`, `stencil-wc-saga`) is a **standalone, independently-versioned front-end project** with its own `package.json`, `node_modules`, tooling, and test runner. They are shipped as the CLI's payload, not as a workspace — there is no root `node_modules` linking, no monorepo tool, no shared dep graph. Treat each template as its own app.
+Each directory under `templates/` (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`, `chota-angular-ngrx`, `chota-vue-pinia`, `chota-wc-saga`, `stencil-wc-saga`) is a **standalone front-end project** with its own `package.json`, lock file, tooling and test runner. They are the CLI's payload.
 
-`skills/` contains Agent Skills (one folder per skill, each with a `SKILL.md`) following the [Agent Skills open standard](https://agentskills.io) — prose design guidelines (atomic design layers, state patterns, SSR/SSG/MFE notes) that describe the architecture the templates implement and that can be published to skills.sh or dropped into `~/.claude/skills/`. `docs/` is a Jekyll site published to GitHub Pages; `demos.sh` builds every template's production app + Storybook into `docs/demos/` and then runs `bundle exec jekyll build`.
+**`templates/` is compiled. Never edit it.** A template is three modules put together: one of `packages/ui`, one of `packages/state` and its own in `packages/server`. `npm run compile` writes the templates, and they are committed, because the CLI, the npm package, links from the docs and the checks read them there. See [The templates' source](#the-templates-source-packages).
+
+`skills/` contains Agent Skills (one folder per skill, each with a `SKILL.md`) following the [Agent Skills open standard](https://agentskills.io) — prose design guidelines (atomic design layers, state patterns, SSR/SSG/MFE notes) that describe the architecture the templates implement and that can be published to skills.sh or dropped into `~/.claude/skills/`. `docs/` is a Jekyll site published to GitHub Pages; `demos.sh` builds every template's production app + Storybook with Turborepo, copies them into `docs/demos/` and then runs `bundle exec jekyll build`.
 
 ## Common commands
 
 From the repo root:
 
 - `node index.js [template-name]` — run the CLI locally. With no arg, it shows a numbered picker of the `templates/` dirs. `-v` prints the version.
-- `npm test` — installs deps for **every** template and runs each template's `npm test` concurrently via `concurrently --kill-others-on-fail` (sets `CI=true`). This is heavy; prefer running a single template's tests directly.
-- `npm run build-demos` — runs `demos.sh`, which `cd`s into each template, runs `npm run build` and `npm run build-storybook`, copies output into `docs/demos/` and `docs/demos/storybooks/`, then builds the Jekyll site and the site's own Storybook (`docs/package.json`) into `docs/_site/storybook/`. Assumes every template already has deps installed.
+- `npm run compile` — writes `templates/` from `packages/` (`scripts/templates/compile.mjs`, 0.2 s). `-- --check` only compares and is what CI runs, `-- --watch` keeps going, `-- --lock` also updates the lock files after a dependency changed, `-- --force` overwrites edits made in `templates/`.
+- `npm run build` — compiles, then builds every template's app and Storybook. `npm test` — compiles, then runs every template's tests. Both go through Turborepo, which skips a template whose compiled files are the same as last time. For one template: `npm test -- --filter=chota-react-saga` (also `npm run build --`, and `npm run dev --` or `npm run storybook --`, which compile on save). Browser tests read `CHROMIUM_PATH` (Lit and Stencil) and `CHROME_BIN` (Angular).
+- `npm run build-demos` — runs `demos.sh`: `npm run build`, the copies into `docs/demos/` and `docs/demos/storybooks/`, the Jekyll site, and the site's own Storybook (`docs/package.json`) into `docs/_site/storybook/`. It installs what it needs.
+- `npm run check-storybooks` — after `build-demos`, opens every story of every template's built Storybook in Chromium (`scripts/check-storybooks.mjs`; Playwright comes from `docs/`, `CHROMIUM_PATH` names a browser to use) and fails if one errors or never finishes, or if a template has no Storybook. It takes another folder of built Storybooks as an argument.
 
-Working inside a single template (`cd templates/<name>`):
+Working inside a single template (`cd templates/<name>`), as someone who starts from it does. To change it, edit `packages/`:
 
 - Plain `npm install` works; `--legacy-peer-deps` is no longer required on any template.
-- React templates (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`) — Vite 8 + Vitest 4 + Storybook 10:
+- React templates (`chota-react-redux`, `chota-react-rtk`, `chota-react-saga`, `chota-react-zustand`) — Vite 8 + Vitest 4 + Storybook 10:
   `npm start` / `npm run dev` for dev, `npm run build`, `npm test` (Vitest run), `npm run storybook`, `npm run build-storybook`.
 - `chota-vue-pinia` — Vite 8 + Vue 3.5 + Pinia 3 + Vitest 4 + Cypress 13:
   `npm run dev` (also `start`), `npm run build` (runs `vue-tsc --noEmit` first), `npm test` (Vitest), `npm run test:e2e` (Cypress), `npm run type-check`, Storybook as above.
 - `chota-angular-ngrx` — Angular 21 + NgRx 21 + Karma + Storybook 10:
   `npm start` / `ng serve`, `ng build`, `ng test` (Karma — needs a Chrome/Chromium; set `CHROME_BIN` if headless), `ng lint`, Storybook as above.
-- `chota-wc-saga` — Vite 8 + Lit 3 + Redux Saga + `@web/test-runner` + Storybook 10:
-  `npm start` (Vite dev), `npm run build`, `npm test` (Web Test Runner via Playwright launcher — honours `WTR_CHROMIUM_PATH` to override the browser binary), Storybook as above.
+- `chota-wc-saga` — Vite 8 + Lit 3 + Redux Saga + Vitest 4 in a real Chromium + Storybook 10:
+  `npm start` (Vite dev), `npm run build`, `npm test` (honours `CHROMIUM_PATH`), Storybook as above.
 - `stencil-wc-saga` — Stencil 4 (its own compiler, no Vite in the app build) + Ionic 9 components in place of chota + Redux Saga + Vitest 4 in a real Chromium + Storybook 10:
   `npm start` (Stencil dev server), `npm run build` (type-checks; `dist/` is the app, `dist-custom-elements/` the standalone components, which Storybook also compiles through), `npm test` (honours `CHROMIUM_PATH`), Storybook as above.
 
 To run a single test file, use the template's native test runner directly:
-- `npx vitest run src/path/File.test.jsx` inside any React/Vue/Stencil template.
+- `npx vitest run src/path/File.test.jsx` inside any template but the Angular one.
 - `ng test --include='**/file.spec.ts' --watch=false` in Angular.
-- `npx web-test-runner --files='test/foo.test.js'` in the WC template.
 
 ## Architecture notes that span files
 
 **The CLI is argv-driven, not flag-parsed.** `index.js` iterates `process.argv` looking for the literal string `index.js` and then treats the next arg as either `-v` or a template name that must match a folder in `templates/`. There is no arg parser; adding new flags means editing that loop.
 
-**Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered — adding a new boilerplate is purely a matter of dropping a directory into `templates/`. Nothing in `index.js` or root `package.json` enumerates them. `demos.sh` and `.github/workflows/ci.yml`, however, **do** hard-code the template list, so new templates require updates in three places: the folder, `demos.sh`, and `ci.yml`. The home page picker is a fourth: `docs/_data/boilerplates.yml`, where each name is split on `-` to show `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
+**Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered, and `demos.sh`, the compiler, Turborepo and CI all list folders too, so a new template needs only its folder in `packages/server`, the UI or state module that does not exist yet, and a line in `docs/_data/boilerplates.yml` for the home page picker. There each name is split on `-` to show `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
 
-**All templates share the same atomic-design source layout** (`src/ui/{atoms,molecules,organisms,templates,skeletons}`, `src/containers`, `src/state`, `src/pages` / `src/views`, `src/utils`). The `skills/` folder (`ui-atom/SKILL.md`, `ui-molecule/SKILL.md`, `ui-organism/SKILL.md`, `state-*/SKILL.md`, `server-*/SKILL.md`) documents this layout and the expected patterns for actions/reducers/selectors, accessibility, theming, SSR/SSG, micro-frontends, etc. When changing a template's structure, keep it consistent with these skills and with the sibling templates — the value proposition is that all of them are interchangeable shells over the same architecture.
+### The templates' source: packages
 
-**State management differs per template family** — Redux (classic), Redux Toolkit 2 (slices), Redux Saga + @redux-devtools/extension, NgRx (feature slices with effects), Pinia 3 (option-store form: `defineStore('id', { state, getters, actions })`), and Redux-Saga-for-web-components (Lit in `chota-wc-saga`, Stencil in `stencil-wc-saga`). The request/success/fail action triple and try/catch-in-saga error pattern is shared across the Redux-family templates.
+`packages/README.md` is the guide. In short:
+
+- A folder in `packages/{ui,state,server}` is a **module** that mirrors a template's paths. `packages/ui` has `chota-react`, `chota-vue`, `chota-angular`, `chota-wc` and `stencil-wc`; `packages/state` has `redux`, `rtk`, `saga`, `zustand`, `pinia` and `ngrx`; `packages/server` has one for each template, named `<ui>-<state>`. Its `package.json` is the template's main one and names the two modules (`@elegant/ui-*`, `@elegant/state-*`).
+- **Modules are whole.** No base, shared or tool folder, no inheritance, and a file is in one module of a template only. `package.json` is the only file that is merged.
+- **UI and state know nothing but themselves:** they import their own files and the npm packages they name. Only `packages/server` imports both. A component gets the store's data as props from a container, and the theme through `atomicContext`, which the server fills. State never depends on what draws it, so React, Lit and Stencil use one `state/saga`, in JavaScript with JSDoc types that TypeScript reads.
+- `scripts/templates/rules.mjs` checks this, and that the modules stay interchangeable (the same components in every UI, the same domains in every state, one look in the four `chota-*`, one version of an npm package). When you add a rule of this kind, add it there.
+- **`build/` is generated,** ignored by git, and Turborepo's own root: a package for each template with the hashes of its compiled files (`.compiled.json`), which is the cache key. Its tasks (`scripts/templates/run.mjs`, `turbo.json` beside it) run `npm ci` and the script inside `templates/<name>`, so a template is built and tested on exactly what the public installs. The root has no npm `workspaces`: hoisted dependencies would hide one that a template forgot to declare. Start Turborepo through the npm scripts, which compile first.
+
+**All templates share the same atomic-design source layout** (`src/ui/{atoms,molecules,organisms,templates,skeletons}`, `src/containers`, `src/state`, `src/pages` / `src/views`, `src/utils`). The `skills/` folder (`ui-atom/SKILL.md`, `ui-molecule/SKILL.md`, `ui-organism/SKILL.md`, `state-*/SKILL.md`, `server-*/SKILL.md`) documents this layout and the expected patterns for actions/reducers/selectors, accessibility, theming, SSR/SSG, micro-frontends, etc. When changing the templates' structure, keep it consistent with these skills and between the modules — the value proposition is that all of them are interchangeable shells over the same architecture.
+
+**State management differs per template family** — Redux (classic), Redux Toolkit 2 (slices), Redux Saga + @redux-devtools/extension, NgRx (feature slices with effects), Pinia 3 (option-store form: `defineStore('id', { state, getters, actions })`), and the same Redux Saga module again for web components (Lit in `chota-wc-saga`, Stencil in `stencil-wc-saga`). The request/success/fail action triple and try/catch-in-saga error pattern is shared across the Redux-family templates.
 
 **React templates use `.jsx` for JSX-bearing sources.** Vite 8's rolldown-based transform rejects JSX in `.js` files; components / containers / pages / providers / tests that contain JSX use `.jsx`, while pure-logic files (state, selectors, helpers) stay `.js`. Each React template has `type: "module"` so runtime imports are ESM — top-level `import` is preferred over `require` in tests (Vitest's module graph doesn't reliably resolve extensionless `require` calls under strict ESM).
 
-**CI (`.github/workflows/ci.yml`) both tests and publishes.** Node 20 + Ruby 3.3; installs root deps, then each template, runs `npm run build-demos`, uploads `docs/_site`, and on `push` deploys to GitHub Pages. The `npm test` step is currently commented out in CI — tests are expected to pass locally but aren't gated in CI.
+**CI (`.github/workflows/ci.yml`) both tests and publishes.** Node 20 + Ruby 3.3; checks that `templates/` is compiled, runs `npm run build-demos` with Turborepo's cache from the last run, then `npm run check-storybooks`, uploads `docs/_site`, and on `push` deploys to GitHub Pages. A broken story in any template therefore stops the deploy. The `npm test` step is currently commented out in CI — tests are expected to pass locally but aren't gated in CI.
 
 ## Conventions worth preserving
 
 - File-name suffix convention inside templates: `.component.*`, `.style.*`, `.stories.*`, `.type.*` (or `.type.js` with JSDoc for web components). PascalCase for component files, camelCase identifiers, UPPER_SNAKE_CASE for Redux action type constants.
 - React 19 removed `defaultProps` on function components — use default parameter values instead.
-- Test-framework compat: Vitest is the runner in React/Vue templates. Tests use `vi.*` (not `jest.*`); mocks use `vi.mock(path, async (importOriginal) => ...)` and import the mocked members directly rather than using the removed `vi.requireActual` / `vi.requireMock`. `clearMocks` and `restoreMocks` are on in `vite.config.js` / `vitest.config.js` for test isolation.
-- **Themes follow SCARFS**: `src/ui/theme.css` groups its CSS variables as Spacing, Colors, Animations, Radii, Fonts, Shadows, in that order, and component styles use the names (`var(--spacer-2)`), never a raw value. The file is identical in the seven chota templates, where chota's own spellings (`--grid-maxWidth`, `--color-lightGrey`) must stay because `chota.css` reads them; the Stencil one uses Ionic's names where Ionic reads them. Every Storybook, the site's included, opens with a **Foundation** section of six pages in the same order (`.storybook/foundation/*.mdx`, identical in the chota templates). `tokens.js` there reads the variables from the page by prefix, so a new variable shows up by itself, but a new prefix has to be added to its page.
-- Don't introduce a bundler, TypeScript, or lint config at the repo root — the root package is intentionally a thin CLI with only `colors`, `fs-extra`, `readline-sync` as runtime deps.
+- Test-framework compat: Vitest is the runner in every template but the Angular one. Tests use `vi.*` (not `jest.*`); mocks use `vi.mock(path, async (importOriginal) => ...)` and import the mocked members directly rather than using the removed `vi.requireActual` / `vi.requireMock`. `clearMocks` and `restoreMocks` are on in `vite.config.js` / `vitest.config.js` for test isolation.
+- **Themes follow SCARFS**: `src/ui/theme.css` groups its CSS variables as Spacing, Colors, Animations, Radii, Fonts, Shadows, in that order, and component styles use the names (`var(--spacer-2)`), never a raw value. It is the same file in the four `packages/ui/chota-*`, where chota's own spellings (`--grid-maxWidth`, `--color-lightGrey`) must stay because `chota.css` reads them; the Stencil one uses Ionic's names where Ionic reads them. Every Storybook, the site's included, opens with a **Foundation** section of six pages in the same order (`.storybook/foundation/*.mdx`, also the same in the four). `tokens.js` there reads the variables from the page by prefix, so a new variable shows up by itself, but a new prefix has to be added to its page.
+- Don't introduce a bundler, TypeScript, or lint config at the repo root — the root package is intentionally a thin CLI with only `colors`, `fs-extra`, `readline-sync` as runtime deps. Turborepo is a dev dependency, for this repository only: a template never contains it.
 
 ## Accounts
 

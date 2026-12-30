@@ -1,6 +1,4 @@
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular';
-import { provideStore } from '@ngrx/store';
-import { reducers } from '../../../app/state/index';
+import type { Meta, StoryObj } from '@storybook/angular';
 import TodoItemsComponent from './TodoItems.component';
 
 type Story = StoryObj<TodoItemsComponent>;
@@ -8,11 +6,6 @@ type Story = StoryObj<TodoItemsComponent>;
 export default {
   title: 'Molecules/TodoItems',
   component: TodoItemsComponent,
-  decorators: [
-    applicationConfig({
-      providers: [provideStore(reducers)],
-    }),
-  ],
 } satisfies Meta<TodoItemsComponent>;
 
 export const Default: Story = {

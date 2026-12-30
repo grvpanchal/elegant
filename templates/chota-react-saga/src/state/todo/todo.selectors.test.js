@@ -42,4 +42,11 @@ describe('todo selectors', () => {
     expect(result.error).toBe('');
     expect(result.currentTodoItem).toEqual(mockTodoState.currentTodoItem);
   });
+
+  it('should return an empty list when no todo matches the filter', () => {
+    const allActive = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: false }] };
+    const allCompleted = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: true }] };
+    expect(getVisibleTodos(allActive, SHOW_COMPLETED).todoItems).toEqual([]);
+    expect(getVisibleTodos(allCompleted, SHOW_ACTIVE).todoItems).toEqual([]);
+  });
 });

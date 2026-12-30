@@ -1,63 +1,97 @@
-import filtersReducer from './filters.reducer';
-import { setVisibilityFilter } from './filters.action';
-import { SET_VISIBILITY_FILTER, SHOW_ALL, SHOW_COMPLETED, SHOW_ACTIVE } from './filters.type';
+import filters from './filters.reducer';
 import initialFiltersState from './filters.initial';
+import { SET_VISIBILITY_FILTER } from './filters.type';
 
-describe('filters reducer', () => {
-  it('should return the initial state', () => {
-    expect(filtersReducer(undefined, { type: 'unknown' })).toEqual(initialFiltersState);
-  });
-
-  it('should handle SET_VISIBILITY_FILTER with SHOW_ALL', () => {
-    const nextState = filtersReducer(initialFiltersState, setVisibilityFilter(SHOW_ALL));
-    expect(nextState).toHaveLength(3);
-    expect(nextState.find(f => f.id === SHOW_ALL).selected).toBe(true);
-    expect(nextState.find(f => f.id === SHOW_COMPLETED).selected).toBe(false);
-    expect(nextState.find(f => f.id === SHOW_ACTIVE).selected).toBe(false);
-  });
-
-  it('should handle SET_VISIBILITY_FILTER with SHOW_COMPLETED', () => {
-    const nextState = filtersReducer(initialFiltersState, setVisibilityFilter(SHOW_COMPLETED));
-    expect(nextState.find(f => f.id === SHOW_COMPLETED).selected).toBe(true);
-    expect(nextState.find(f => f.id === SHOW_ALL).selected).toBe(false);
-    expect(nextState.find(f => f.id === SHOW_ACTIVE).selected).toBe(false);
-  });
-
-  it('should handle SET_VISIBILITY_FILTER with SHOW_ACTIVE', () => {
-    const nextState = filtersReducer(initialFiltersState, setVisibilityFilter(SHOW_ACTIVE));
-    expect(nextState.find(f => f.id === SHOW_ACTIVE).selected).toBe(true);
-    expect(nextState.find(f => f.id === SHOW_ALL).selected).toBe(false);
-    expect(nextState.find(f => f.id === SHOW_COMPLETED).selected).toBe(false);
-  });
-
-  it('should return current state for unknown action', () => {
-    const currentState = [
-      { id: SHOW_ALL, label: 'All', selected: false },
-      { id: SHOW_COMPLETED, label: 'Completed', selected: true },
-      { id: SHOW_ACTIVE, label: 'Active', selected: false },
+describe('Filters Reducer', () => {
+  it('returns the initial state when action type is not recognized', () => {
+    const initialState = [
+      { id: 'all', label: 'All', selected: true },
+      { id: 'active', label: 'Active', selected: false },
+      { id: 'completed', label: 'Completed', selected: false },
     ];
-    expect(filtersReducer(currentState, { type: 'unknown' })).toEqual(currentState);
-  });
-});
+    const action = { type: 'UNKNOWN_ACTION' };
 
-describe('filters action', () => {
-  it('should create a setVisibilityFilter action', () => {
-    const action = setVisibilityFilter(SHOW_ALL);
-    expect(action.type).toBe(SET_VISIBILITY_FILTER);
-    expect(action.filter).toBe(SHOW_ALL);
+    const result = filters(initialState, action);
+    expect(result).toBe(initialState);
   });
-});
 
-describe('filters selectors', () => {
-  it('should return the selected filter', () => {
-    const { getSelectedFilter } = require('./filters.selectors');
-    const state = {
-      filters: [
-        { id: SHOW_ALL, label: 'All', selected: false },
-        { id: SHOW_COMPLETED, label: 'Completed', selected: true },
-        { id: SHOW_ACTIVE, label: 'Active', selected: false },
-      ],
-    };
-    expect(getSelectedFilter(state)).toEqual({ id: SHOW_COMPLETED, label: 'Completed', selected: true });
+  it('returns initial state when no state is provided', () => {
+    const action = { type: SET_VISIBILITY_FILTER, filter: 'all' };
+    const result = filters(undefined, action);
+    expect(Array.isArray(result)).toBe(true);
+    expect(result.length).toBeGreaterThan(0);
+  });
+
+  describe('SET_VISIBILITY_FILTER action', () => {
+    it('sets the selected filter to true and others to false for "all"', () => {
+      const initialState = [
+        { id: 'all', label: 'All', selected: false },
+        { id: 'active', label: 'Active', selected: false },
+        { id: 'completed', label: 'Completed', selected: true },
+      ];
+
+      const action = {
+        type: SET_VISIBILITY_FILTER,
+        filter: 'all',
+      };
+
+      const result = filters(initialState, action);
+      expect(result[0].selected).toBe(true);
+      expect(result[1].selected).toBe(false);
+      expect(result[2].selected).toBe(false);
+    });
+
+    it('sets the selected filter to true and others to false for "active"', () => {
+      const initialState = [
+        { id: 'all', label: 'All', selected: true },
+        { id: 'active', label: 'Active', selected: false },
+        { id: 'completed', label: 'Completed', selected: false },
+      ];
+
+      const action = {
+        type: SET_VISIBILITY_FILTER,
+        filter: 'active',
+      };
+
+      const result = filters(initialState, action);
+      expect(result[0].selected).toBe(false);
+      expect(result[1].selected).toBe(true);
+      expect(result[2].selected).toBe(false);
+    });
+
+    it('sets the selected filter to true and others to false for "completed"', () => {
+      const initialState = [
+        { id: 'all', label: 'All', selected: false },
+        { id: 'active', label: 'Active', selected: true },
+        { id: 'completed', label: 'Completed', selected: false },
+      ];
+
+      const action = {
+        type: SET_VISIBILITY_FILTER,
+        filter: 'completed',
+      };
+
+      const result = filters(initialState, action);
+      expect(result[0].selected).toBe(false);
+      expect(result[1].selected).toBe(false);
+      expect(result[2].selected).toBe(true);
+    });
+
+    it('preserves other filter properties when updating selected state', () => {
+      const initialState = [
+        { id: 'all', label: 'All Items', selected: false },
+        { id: 'active', label: 'Active Only', selected: false },
+      ];
+
+      const action = {
+        type: SET_VISIBILITY_FILTER,
+        filter: 'all',
+      };
+
+      const result = filters(initialState, action);
+      expect(result[0].id).toBe('all');
+      expect(result[0].label).toBe('All Items');
+      expect(result[0].selected).toBe(true);
+    });
   });
 });

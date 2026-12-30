@@ -7,6 +7,10 @@ docs/.jekyll-cache
 .angular
 dist
 **/project.json
+
+# what scripts/templates writes for Turborepo, and what the templates build
+/build
+
 docs/vendor
 
 # secrets: read from the environment, never committed

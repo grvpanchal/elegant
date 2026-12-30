@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "envMode": "loose",
+  "concurrency": "4",
+  "cacheMaxSize": "300MB",
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", ".compiled.json"],
+      "outputs": ["dist/**"]
+    },
+    "build-storybook": {
+      "inputs": ["$TURBO_DEFAULT$", ".compiled.json"],
+      "outputs": ["storybook-static/**"]
+    },
+    "test": {
+      "inputs": ["$TURBO_DEFAULT$", ".compiled.json"]
+    },
+    "dev": { "cache": false, "persistent": true, "with": ["//#compile:watch"] },
+    "storybook": { "cache": false, "persistent": true, "with": ["//#compile:watch"] },
+    "//#compile:watch": { "cache": false, "persistent": true }
+  }
+}

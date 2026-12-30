@@ -34,7 +34,7 @@ src/ui/
 
 ### The dependency rule
 
-Imports point down. An organism may use molecules and atoms, a molecule may use atoms, and nothing under `ui/` imports from `state/` or `containers/`. Types are the exception: a component may import the type of the data it draws.
+Imports point down. An organism may use molecules and atoms, a molecule may use atoms, and nothing under `ui/` imports from `state/` or `containers/`. That holds for types too: a component describes its own data and borrows nothing from the store. So one set of components works with any store.
 
 ## How the parts fit together
 

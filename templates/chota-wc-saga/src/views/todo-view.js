@@ -1,16 +1,4 @@
-import { LitElement, html } from 'lit-element';
-import {
-  VisibilityFilters,
-  getVisibleTodosSelector
-} from '../redux/reducer.js';
-import { connect } from 'pwa-helpers';
-import { store } from '../redux/store.js';
-import {
-  addTodo,
-  updateTodoStatus,
-  updateFilter,
-  clearCompleted
-} from '../redux/actions.js';
+import { LitElement, html } from 'lit';
 
 import '../ui/templates/Layout/app-layout.js';
 
@@ -19,20 +7,7 @@ import '../containers/SiteHeaderContainer.js';
 import '../containers/TodoListContainer.js';
 import '../containers/TodoFiltersContainer.js';
 
-class TodoView extends connect(store)(LitElement) {
-  static get properties() {
-    return {
-      todos: { type: Array },
-      filter: { type: String },
-      task: { type: String }
-    };
-  }
-
-  stateChanged(state) {
-    this.todos = getVisibleTodosSelector(state);
-    this.filter = state.filter;
-  }
-
+class TodoView extends LitElement {
   render() {
     return html`
       <app-layout>
@@ -42,35 +17,6 @@ class TodoView extends connect(store)(LitElement) {
         <todo-filters-container></todo-filters-container>
       </app-layout>
     `;
-  }
-
-  addTodo() {
-    if (this.task) {
-      store.dispatch(addTodo(this.task));
-      this.task = '';
-    }
-  }
-
-  shortcutListener(e) {
-    if (e.key === 'Enter') {
-      this.addTodo();
-    }
-  }
-
-  updateTask(e) {
-    this.task = e.target.value;
-  }
-
-  updateTodoStatus(updatedTodo, complete) {
-    store.dispatch(updateTodoStatus(updatedTodo, complete));
-  }
-
-  filterChanged(e) {
-    store.dispatch(updateFilter(e.detail.value));
-  }
-
-  clearCompleted() {
-    store.dispatch(clearCompleted());
   }
 
   createRenderRoot() {

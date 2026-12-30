@@ -17,4 +17,6 @@ const store = createStore(reducer, composedEnhancers);
 // then run the saga
 sagaMiddleware.run(sagas);
 
+/** @typedef {ReturnType<typeof reducer>} RootState */
+
 export default store;

@@ -1,0 +1,30 @@
+import { useAtomicContext } from "../../../utils/atomicContext";
+import { iconSrc } from "../../../utils/icons";
+import Button from "../Button/Button.component";
+import Image from "../Image/Image.component";
+
+export default function IconButton({
+  iconName,
+  alt,
+  variant,
+  size,
+  color,
+  onClick,
+  ...props
+}) {
+  const { theme } = useAtomicContext();
+  const themeColor = theme === "dark" ? "ffffff" : "";
+  return (
+    <Button
+      className={`button icon-only ${variant}`}
+      data-value={props["data-value"]}
+      data-testid={props["data-testid"]}
+      onClick={onClick}
+    >
+      <Image
+        alt={alt}
+        src={iconSrc(iconName, size, color ? color : themeColor)}
+      />
+    </Button>
+  );
+}

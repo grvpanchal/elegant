@@ -1,4 +1,5 @@
 import {
+  getConfig,
   getTheme,
   getAppName,
   getLanguage,
@@ -12,6 +13,12 @@ describe('Config Selectors', () => {
       theme: 'dark',
     },
   };
+
+  describe('getConfig', () => {
+    it('returns the config from state', () => {
+      expect(getConfig(mockState)).toEqual(mockState.config);
+    });
+  });
 
   describe('getTheme', () => {
     it('returns the current theme from state', () => {

@@ -1,13 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { createStore } from 'redux';
-import rootReducer from '../state/rootReducer';
+import { createTestStore } from '../utils/providers/TestProvider';
 import TodoListContainer from './TodoListContainer';
-
-const createTestStore = (preloadedState = {}) => {
-  return createStore(rootReducer, preloadedState);
-};
 
 describe('<TodoListContainer />', () => {
   const defaultState = {

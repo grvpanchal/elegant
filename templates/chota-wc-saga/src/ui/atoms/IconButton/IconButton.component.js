@@ -1,4 +1,3 @@
-// import { useAtomicContext } from "../../../utils/providers/AtomicProvider";
 import { html } from "lit";
 import style from './IconButton.style';
 import "../Button/app-button";

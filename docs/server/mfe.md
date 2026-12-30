@@ -176,7 +176,7 @@ You cannot show an agent the whole system here, and you should not try. Show it 
 | --- | --- |
 | `src/components.d.ts` | Every tag, property and event, written by the build |
 | `stencil.config.ts` | What is exported, and who supplies the runtime |
-| `src/utils/api.ts`, `src/containers/ConfigContainer.tsx` | Claims on the page: a storage key and a class on `<html>` |
+| `src/utils/api.js`, `src/containers/ConfigContainer.tsx` | Claims on the page: a storage key and a class on `<html>` |
 | [`server-mfe`](/skills/server-mfe/SKILL.md) skill | The rules for changing a contract |
 
 **Leave out** the other team's repository. With both checked out side by side, an agent fixes a mismatch by editing both ends in one go. That change looks complete and cannot be released as one: the two halves go live at different times. Give it the published types of the other app, and let the task cover one side.

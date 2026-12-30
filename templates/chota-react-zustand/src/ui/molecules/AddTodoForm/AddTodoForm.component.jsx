@@ -18,7 +18,7 @@ const AddTodoForm = ({
     setInputValue(value);
   };
 
-  useEffect(() => setInputValue(todoValue), [todoValue]);
+  useEffect(() => setInputValue(todoValue || ''), [todoValue]);
 
   return (
     <div>

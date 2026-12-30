@@ -1,5 +1,5 @@
 import { Component, Event, EventEmitter, Prop, h } from '@stencil/core';
-import { Filter } from '../../../state/filters/filters.type';
+import { Filter } from './FilterGroup.type';
 import '../../../utils/ionic';
 
 @Component({

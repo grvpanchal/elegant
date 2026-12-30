@@ -1,5 +1,5 @@
-import { LitElement, html } from 'lit-element';
-import store, { useDispatch } from '../state';
+import { LitElement, html } from 'lit';
+import store from '../state';
 import { connect } from 'pwa-helpers';
 
 import "../ui/organisms/TodoFilters/app-todo-filters";
@@ -28,7 +28,7 @@ export default class TodoListContainer extends connect(store)(LitElement) {
   }
   constructor() {
     super();
-    const dispatch = useDispatch();
+    const { dispatch } = store;
     this.events = {
       onTodoCreate: (e) => dispatch(createTodo(e.detail)),
       onTodoEdit: (e) => dispatch(editTodo(e.detail)),

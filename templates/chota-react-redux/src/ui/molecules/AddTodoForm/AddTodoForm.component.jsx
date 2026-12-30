@@ -18,14 +18,14 @@ const AddTodoForm = ({
     setInputValue(value);
   };
 
-  useEffect(() => setInputValue(todoValue), [todoValue]);
+  useEffect(() => setInputValue(todoValue || ''), [todoValue]);
 
   return (
     <div>
-      <form role="form"
+      <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!inputValue || !inputValue.trim()) {
+          if (!inputValue.trim()) {
             return;
           }
           if(todoValue) {
@@ -37,7 +37,7 @@ const AddTodoForm = ({
         }}
       >
         <div className="grouped">
-          <Input className="" value={inputValue} defaultValue={inputValue} disabled={isLoading} placeholder={placeholder} onChange={handleChange} />
+          <Input className="" value={inputValue} disabled={isLoading} placeholder={placeholder} onChange={handleChange} />
           <Button className={`button ${variant}`} isLoading={isLoading} type="submit">
             {label}
           </Button>

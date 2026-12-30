@@ -1,7 +1,5 @@
-import React, { createContext, useContext } from "react";
 import useStore from "../../state";
-
-const atomicContext = createContext(null);
+import atomicContext from "../atomicContext";
 
 /*
 Play with the theme provider here.
@@ -15,19 +13,6 @@ const AtomicProvider = ({ children, components, modules }) => {
       {children}
     </atomicContext.Provider>
   );
-};
-
-export const useAtomicContext = () => {
-  try {
-    const ctx = useContext(atomicContext);
-    if(!ctx) {
-      throw new Error('no atomic context found');
-    }
-    return ctx;
-  } catch(e) {
-    console.error(e);
-    return { theme: '' , components: {}, modules: {}};
-  }
 };
 
 export default AtomicProvider;

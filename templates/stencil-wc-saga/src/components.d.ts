@@ -7,18 +7,18 @@
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AlertVariant } from "./ui/atoms/Alert/Alert.type";
 import { ButtonType, ButtonVariant } from "./ui/atoms/Button/Button.type";
-import { Filter } from "./state/filters/filters.type";
+import { Filter } from "./ui/molecules/FilterGroup/FilterGroup.type";
 import { HeaderData, SiteHeaderEvents } from "./ui/organisms/SiteHeader/SiteHeader.type";
 import { TodoFiltersEvents } from "./ui/organisms/TodoFilters/TodoFilters.type";
-import { Todo, TodoState } from "./state/todo/todo.type";
-import { TodoListEvents } from "./ui/organisms/TodoList/TodoList.type";
+import { Todo } from "./ui/atoms/TodoItem/TodoItem.type";
+import { TodoListData, TodoListEvents } from "./ui/organisms/TodoList/TodoList.type";
 export { AlertVariant } from "./ui/atoms/Alert/Alert.type";
 export { ButtonType, ButtonVariant } from "./ui/atoms/Button/Button.type";
-export { Filter } from "./state/filters/filters.type";
+export { Filter } from "./ui/molecules/FilterGroup/FilterGroup.type";
 export { HeaderData, SiteHeaderEvents } from "./ui/organisms/SiteHeader/SiteHeader.type";
 export { TodoFiltersEvents } from "./ui/organisms/TodoFilters/TodoFilters.type";
-export { Todo, TodoState } from "./state/todo/todo.type";
-export { TodoListEvents } from "./ui/organisms/TodoList/TodoList.type";
+export { Todo } from "./ui/atoms/TodoItem/TodoItem.type";
+export { TodoListData, TodoListEvents } from "./ui/organisms/TodoList/TodoList.type";
 export namespace Components {
     interface AppAddTodoForm {
         /**
@@ -192,7 +192,7 @@ export namespace Components {
     }
     interface AppTodoList {
         "events": TodoListEvents;
-        "todoData": TodoState;
+        "todoData": TodoListData;
     }
     /**
      * Draws nothing: it keeps Ionic's dark palette in step with the store.
@@ -679,7 +679,7 @@ declare namespace LocalJSX {
     }
     interface AppTodoList {
         "events": TodoListEvents;
-        "todoData": TodoState;
+        "todoData": TodoListData;
     }
     /**
      * Draws nothing: it keeps Ionic's dark palette in step with the store.

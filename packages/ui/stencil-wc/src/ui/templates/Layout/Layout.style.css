@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: var(--spacer-5) var(--spacer-4);
+}

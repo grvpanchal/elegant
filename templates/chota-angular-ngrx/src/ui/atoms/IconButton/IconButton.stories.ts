@@ -1,6 +1,4 @@
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular';
-import { provideStore } from '@ngrx/store';
-import { reducers } from '../../../app/state/index';
+import type { Meta, StoryObj } from '@storybook/angular';
 import IconButtonComponent from './IconButton.component';
 
 type Story = StoryObj<IconButtonComponent>;
@@ -8,11 +6,6 @@ type Story = StoryObj<IconButtonComponent>;
 export default {
   title: 'Atoms/IconButton',
   component: IconButtonComponent,
-  decorators: [
-    applicationConfig({
-      providers: [provideStore(reducers)],
-    }),
-  ],
 } satisfies Meta<IconButtonComponent>;
 
 export const Default: Story = {

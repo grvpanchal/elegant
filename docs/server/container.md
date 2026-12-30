@@ -47,7 +47,7 @@ Containers live in `src/containers/`, named after the organism they feed: `TodoL
 
 Its caller is the page. The templates pass it no props at all. If a section has to know which record to show, let the page pass the id from the URL, never the record.
 
-Two other places touch the store with good reason. `AtomicProvider` reads the theme so that an atom can ask for it, and Angular's `HomePage` dispatches the first load. Write such exceptions down, or nobody can tell them from an accident. The Lit template has such an accident: `todo-view.js` still subscribes to an old store that nothing else uses.
+Two other places touch the store with good reason. `AtomicProvider` reads the theme so that an atom can ask for it, and Angular's `HomePage` dispatches the first load. Write such exceptions down, or nobody can tell them from an accident.
 
 ### One per section
 

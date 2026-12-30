@@ -30,7 +30,7 @@ describe('<ConfigContainer />', () => {
 
   it('Removes dark class when theme is light', () => {
     const store = createTestStore({
-      config: { name: 'Todo App', lang: 'en', theme: 'light', themeMode: 'light' },
+      config: { name: 'Todo App', lang: 'en', theme: 'light' },
     });
     render(
       <Provider store={store}>
@@ -42,7 +42,7 @@ describe('<ConfigContainer />', () => {
 
   it('Adds dark class when theme is dark', () => {
     const store = createTestStore({
-      config: { name: 'Todo App', lang: 'en', theme: 'dark', themeMode: 'dark' },
+      config: { name: 'Todo App', lang: 'en', theme: 'dark' },
     });
     render(
       <Provider store={store}>

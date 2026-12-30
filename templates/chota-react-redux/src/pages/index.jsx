@@ -1,9 +1,8 @@
 
 import SiteHeaderContainer from "../containers/SiteHeaderContainer";
-import Layout from "../ui/templates/Layout/Layout.component";
 import TodoFiltersContainer from "../containers/TodoFiltersContainer";
 import TodoListContainer from "../containers/TodoListContainer";
-
+import Layout from "../ui/templates/Layout/Layout.component";
 export default function HomePage() {
   return (
     <Layout>

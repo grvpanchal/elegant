@@ -4,6 +4,15 @@ This page lists what changed on [elegantfrontend.training](https://elegantfronte
 
 The record starts on 2026-09-20, the day the practice site went live. The seven templates (`npx elegant`) and the 45 Agent Skills came before that; you will find them in the [README](https://github.com/grvpanchal/elegant#readme) and [`skills/`](https://github.com/grvpanchal/elegant/tree/master/skills).
 
+## 2026-12-30
+
+### Product
+- **Every boilerplate is now three modules.** `chota-react-saga` is the `chota-react` UI, the `saga` state and a server that joins them, each in [its own folder](https://github.com/grvpanchal/elegant/tree/master/packages). The UI does not know the store and the store does not know the UI, and a check keeps it so. Open `packages/state` to read Redux, Redux Toolkit, Redux Saga, Zustand, Pinia and NgRx side by side. You still get one complete project from `npx elegant`.
+- **One Redux Saga module, three frameworks.** The React, Lit and Stencil templates now use the same state files and the same tests.
+- **A fix now reaches every template that needs it.** The four React templates had drifted apart. They now share the same components, and each project is named after its template.
+- **The Lit template is tested with Vitest,** like the others, in a real browser.
+- **The Vue template's Storybook opens again.** Its stories did not load on this site.
+
 ## 2026-12-29
 
 ### Product

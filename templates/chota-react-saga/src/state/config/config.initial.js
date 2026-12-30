@@ -1,7 +1,7 @@
+/** @type {import("./config.type").ConfigState} */
 const intialConfigState = {
   name: "Todo App",
   lang: "en",
-  themeMode: "light",
   theme: "light",
 };
 

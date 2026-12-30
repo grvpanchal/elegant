@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "haunted";
-import { supportsAdoptingStyleSheets } from "lit-element";
+import { supportsAdoptingStyleSheets } from "lit";
 
 export function useConstructableStylesheets(el, styles, isGlobalAdoptedStyleSheetEnabled) {
   /**

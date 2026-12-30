@@ -28,7 +28,7 @@ In the templates, props start in a [container](../server/container.html) and get
 - A **molecule** takes one part of that. `TodoItems` gets `todos` and the callbacks for a row.
 - An **atom** takes what it draws. In `stencil-wc-saga`, `TodoItem` gets `text` and `completed`.
 
-In the typed templates `todoData` is a `TodoState`, the type of the state slice. An organism may import that type. It may not import the store. `TodoItem` never hears of `isActionLoading` or `currentTodoItem`, so the slice can change without touching it.
+In the typed templates `todoData` is a `TodoListData`, a type that lives next to the organism and lists what it draws. The organism never imports the type of the slice, nor the store. `TodoItem` never hears of `isActionLoading` or `currentTodoItem`, so the slice can change without touching it.
 
 ### What to pass, and what to keep out
 
@@ -40,7 +40,7 @@ Keep these out:
 - **A raw API object.** The backend's field names become part of your interface, and a rename there breaks a component here. Map it in the [API](../server/api.html) layer first.
 - **A state setter.** With `setTodos`, the child works out the next state. With `onDelete(id)`, the owner does.
 
-When a value passes through three components that never read it, place a container nearer to the reader, or pass the finished element as children. React context suits the few values that many components read. The React templates use it for the theme, which `IconButton` reads from `AtomicProvider`.
+When a value passes through three components that never read it, place a container nearer to the reader, or pass the finished element as children. React context suits the few values that many components read. The React templates use it for the theme, which `IconButton` reads from `atomicContext`. The app fills it, and without an app it says "light".
 
 At a server/client boundary the list gets shorter again. Values must be serialisable, and an ordinary function cannot cross. See [SSR](../server/ssr.html).
 
@@ -250,8 +250,8 @@ A prop list is the cheapest accurate description of a component. Give an agent t
 | Context | Why it earns its place |
 | --- | --- |
 | `src/components.d.ts` in `stencil-wc-saga` | Every component's props in one generated file, with defaults and no bodies |
-| `TodoList.type.ts` next to the organism, in the same template | Five callbacks and what each one receives, in nine lines |
-| `src/state/todo/todo.type.ts`, also there | The real field names of a `Todo`, so none are guessed |
+| `TodoList.type.ts` next to the organism, in the same template | The data, and five callbacks with what each one receives |
+| `TodoItem.type.ts` next to the atom, also there | The real field names of a `Todo`, so none are guessed |
 | The parent that will render it | Which values are at hand, and what it already calls them |
 | [`ui-props`](/skills/ui-props/SKILL.md) skill | What may and may not appear in the list |
 

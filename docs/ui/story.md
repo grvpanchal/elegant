@@ -26,7 +26,7 @@ The title repeats the atomic level, as in `Organisms/TodoList`, so the sidebar s
 
 A story imports its component and holds its own data. It does not fetch, and it does not render a [container](../server/container.html). The templates write stories for what is under `src/ui`, and none for containers or pages. The organism below the container takes the same data as props, so that is where the states get drawn.
 
-A provider wrapped around a story deserves a question. In the Angular template the stories for `TodoItem` and `TodoList` add `provideStore(reducers)`, because an `IconButton` inside them reads the theme from the store. They would render without it: `AtomicService` treats the store as optional and falls back to the light theme. Find out what a provider is for before it gets copied into the next story.
+A provider wrapped around a story deserves a question. The stories for `TodoItem` and `TodoList` have an `IconButton` inside, and still no story in the templates sets up a store. In the React and Angular templates that atom asks for the theme through `atomicContext`, a context that belongs to the UI and says "light" until an app fills it. In Angular it is an `InjectionToken` with a default. If your story needs a store to render, change the component rather than the story.
 
 ### Find the states before you write the stories
 
@@ -459,7 +459,7 @@ export const Disabled = { args: { ...Outline.args, disabled: true } };
    question="A molecule's story renders only after the agent adds a store provider to it. What do you do first?"
    options="A|Move the provider to <code>preview.js</code> so that every story has it;;B|Delete the story, because molecules do not need one;;C|Replace the molecule with its container in the story;;D|Find which import below it reads the store"
    correct="D"
-   explanation="The provider hides a dependency that a molecule should not have. Once you know where it comes from, you can remove it, give it a fallback, or accept it on purpose." %}
+   explanation="The provider hides a dependency that a molecule should not have. Once you know where it comes from, you can remove it, or have the component ask a UI context that has a default." %}
 
 {% include quiz.html id="story-5"
    question="A generated story passes <code>onSelect</code>, but the component calls <code>onFilterClick</code>. Which check finds it?"

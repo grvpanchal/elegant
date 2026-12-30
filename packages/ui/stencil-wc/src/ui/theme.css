@@ -1,0 +1,66 @@
+@import '../../node_modules/@ionic/core/css/core.css';
+@import '../../node_modules/@ionic/core/css/palettes/dark.class.css';
+
+/* The theme, as CSS variables in SCARFS order: Spacing, Colors, Animations, Radii,
+   Fonts, Shadows. Components use these names and never a raw value, so a new brand
+   is a new set of values here. Where Ionic reads a variable, it is Ionic's name.
+   Storybook shows them all under "Foundation". ".ion-palette-dark" is listed because
+   Ionic's dark palette has its own primary, danger and success.
+   https://medium.com/@grvpanchal/the-online-scarfs-pattern-and-its-evolution-to-web-components-c1e086df3000 */
+:root,
+.ion-palette-dark {
+  /* Spacing */
+  --spacer-1: 4px;
+  --spacer-2: 8px;
+  --spacer-3: 12px;
+  --spacer-4: 16px;
+  --spacer-5: 24px;
+
+  /* Colors */
+  --ion-color-primary: #3b48a6;
+  --ion-color-primary-rgb: 59, 72, 166;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #343f92;
+  --ion-color-primary-tint: #4f5aaf;
+
+  --ion-color-danger: #d43939;
+  --ion-color-danger-rgb: 212, 57, 57;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bb3232;
+  --ion-color-danger-tint: #d84d4d;
+
+  --ion-color-success: #28bd14;
+  --ion-color-success-rgb: 40, 189, 20;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+  --ion-color-success-shade: #23a612;
+  --ion-color-success-tint: #3ec42c;
+
+  /* Primary for text and thin lines. On a dark page #3b48a6 is too dim to
+     read, so there it is a lighter tint of the same colour. */
+  --app-accent: #3b48a6;
+
+  /* Animations */
+  --animate-duration: 1s;
+  --animate-delay: 0s;
+  --animate-repeat: infinite;
+
+  /* Radii */
+  --base-radius: 10px;
+
+  /* Fonts. Ionic picks one for each platform. */
+  --ion-font-family: var(--ion-default-font);
+
+  /* Shadows */
+  --elevation-1: 0 3px 5px -1px rgba(0, 0, 0, 0.2), 0 6px 10px 0 rgba(0, 0, 0, 0.14), 0 1px 18px 0 rgba(0, 0, 0, 0.12);
+}
+
+.ion-palette-dark {
+  --app-accent: #a9b1ee;
+}
+
+body {
+  margin: 0;
+}

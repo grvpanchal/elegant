@@ -1,0 +1,20 @@
+{
+  "name": "@elegant/ui-stencil-wc",
+  "description": "Stencil web components drawn with Ionic",
+  "private": true,
+  "dependencies": {
+    "@ionic/core": "^9.1.2",
+    "ionicons": "^8.1.1"
+  },
+  "devDependencies": {
+    "@stencil/core": "^4.45.8",
+    "@stencil/storybook-plugin": "^0.7.1",
+    "@stencil/vitest": "~1.15.0",
+    "@storybook/addon-a11y": "^10.3.5",
+    "@storybook/addon-docs": "^10.3.5",
+    "@storybook/addon-links": "^10.3.5",
+    "storybook": "^10.3.5",
+    "vite": "^8.0.8",
+    "vitest": "^4.1.4"
+  }
+}

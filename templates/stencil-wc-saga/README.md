@@ -1,6 +1,6 @@
 # stencil-wc-saga
 
-An Elegant front-end boilerplate: **[Stencil](https://stenciljs.com) 4 + [Ionic](https://ionicframework.com/docs/components) 9 web components + Redux Saga + Vitest 4 + Storybook 10**, in TypeScript.
+An Elegant front-end boilerplate: **[Stencil](https://stenciljs.com) 4 + [Ionic](https://ionicframework.com/docs/components) 9 web components + Redux Saga + Vitest 4 + Storybook 10**. The components are TypeScript. The state is JavaScript with JSDoc types, the same files as in the React and Lit templates.
 
 The app, its layers and its Redux Saga state are those of `chota-wc-saga`. The components are written with Stencil and drawn with Ionic, the component library built with Stencil. The design is Ionic's own, in Elegant's colours: iOS on Apple phones, Material Design elsewhere.
 
@@ -31,7 +31,7 @@ src/
   ui/             atomic-design components (atoms → templates) and theme.css
   containers/     components that read the store and pass data and events to ui/
   pages/          route-level composition
-  state/          Redux store: one folder per domain, sagas in *.operations.ts
+  state/          Redux store: one folder per domain, sagas in *.operations.js
   utils/          API mock, connect() (store → component), and the list of Ionic components in use
 ```
 

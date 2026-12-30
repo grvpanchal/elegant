@@ -1,4 +1,4 @@
-const getConfig = (state) => state.config;
+export const getConfig = (state) => state.config;
 
 export const getTheme = (state) => getConfig(state).theme;
 

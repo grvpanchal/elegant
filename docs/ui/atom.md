@@ -32,7 +32,7 @@ You will often read that an atom must never contain another atom. The templates 
 
 ### Props are the whole contract
 
-An atom has two channels. [Props](props.html) bring in what to draw, and [events](events.html) report what happened. Because there is no third channel, you can read an atom's behaviour from its signature. The caller decides what a click means, and the atom only says that one happened.
+An atom has two channels. [Props](props.html) bring in what to draw, and [events](events.html) report what happened. With no third channel, apart from the theme lookup shown [below](#advanced-example-iconbutton-an-atom-built-from-atoms), you can read an atom's behaviour from its signature. The caller decides what a click means, and the atom only says that one happened.
 
 Small display state is fine. An `Alert` that hides itself after its close button is pressed keeps a boolean, and nothing outside needs to know. State that another component reads is a different matter: it belongs in a [container](../server/container.html) or the [store](../state/store.html).
 
@@ -61,7 +61,7 @@ export default function Button(props) {
   delete transformedProps.isLoading;
   if (props.isLoading) {
     return (
-      <button {...transformedProps} className={`${props.className} loading-button`}>
+      <button {...transformedProps} disabled={props.isLoading} className={`${props.className} loading-button`}>
         <Loader width="2px" size="1.2rem" color="#fff" />
       </button>
     );
@@ -192,7 +192,7 @@ Read the import lists before the bodies. Each file reaches for its `Loader`, its
 
 ```jsx
 // templates/chota-react-redux/src/ui/atoms/IconButton/IconButton.component.jsx
-import { useAtomicContext } from "../../../utils/providers/AtomicProvider";
+import { useAtomicContext } from "../../../utils/atomicContext";
 import { iconSrc } from "../../../utils/icons";
 import Button from "../Button/Button.component";
 import Image from "../Image/Image.component";
@@ -226,7 +226,7 @@ export default function IconButton({
 
 Copy one thing from here: `alt` is passed on to the image, because the icon is the button's only content and that text becomes its accessible name.
 
-Reading the theme is an exception, not a pattern. A custom property cannot reach inside an `<img>`, so this atom has to ask which theme is on. It asks a provider in `utils` and never learns that the answer is kept in Redux. Wherever CSS can reach, take colours from the [theme](theme.html) instead.
+Reading the theme is an exception, not a pattern. A custom property cannot reach inside an `<img>`, so this atom has to ask which theme is on. It asks a context in `utils`, which the app fills from Redux, and never learns where the answer is kept. Where nothing fills it, as in a story, the theme is light. Wherever CSS can reach, take colours from the [theme](theme.html) instead.
 
 ## Context Engineering
 
@@ -266,7 +266,7 @@ An atom needs very little context, and that is a property you can protect. If an
 
 - **Hard-coded colour.** `grep -rnE "#[0-9a-fA-F]{3,8}|hsl|rgb" src/ui/atoms --include='*.style.*'` prints one line in `chota-react-redux`. After the change it should print no extra lines.
 - **Size.** The longest atoms in the templates are about 60 lines. At 100, ask which second purpose has moved in.
-- **Isolation.** The story renders with nothing but props, and maybe the theme provider. If it needs a mock store, it is not an atom.
+- **Isolation.** The story renders with nothing but props, plus a theme value if you want to see dark. If it needs a mock store, it is not an atom.
 
 ## Common Mistakes
 

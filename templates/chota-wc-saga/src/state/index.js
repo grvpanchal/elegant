@@ -1,5 +1,5 @@
-import { composeWithDevTools } from './redux-devtools-extension'
-import { createStore, applyMiddleware } from 'redux';
+import { composeWithDevTools } from '@redux-devtools/extension'
+import { createStore, applyMiddleware } from 'redux'
 import createSagaMiddleware from "redux-saga";
 
 import reducer from "./rootReducer";
@@ -17,8 +17,6 @@ const store = createStore(reducer, composedEnhancers);
 // then run the saga
 sagaMiddleware.run(sagas);
 
-export const useDispatch = () => {
-    return store.dispatch;
-}
+/** @typedef {ReturnType<typeof reducer>} RootState */
 
 export default store;

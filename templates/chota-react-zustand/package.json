@@ -1,5 +1,6 @@
 {
-  "name": "todo-app",
+  "name": "chota-react-zustand",
+  "description": "React + Zustand todo app, from Elegant",
   "version": "0.1.0",
   "private": true,
   "homepage": "./",

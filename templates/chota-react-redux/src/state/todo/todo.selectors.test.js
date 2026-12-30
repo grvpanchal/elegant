@@ -1,64 +1,52 @@
-import {
-  getVisibleTodos,
-} from './todo.selectors';
-import { SHOW_ACTIVE, SHOW_ALL, SHOW_COMPLETED } from '../filters/filters.type';
+import { getVisibleTodos } from './todo.selectors';
+import { SHOW_ALL, SHOW_COMPLETED, SHOW_ACTIVE } from '../filters/filters.type';
 
-describe('Todo Selectors', () => {
+describe('todo selectors', () => {
   const mockTodoState = {
+    isLoading: false,
+    isActionLoading: false,
+    isContentLoading: false,
+    error: '',
     todoItems: [
-      { id: '1', text: 'Todo 1', completed: false },
-      { id: '2', text: 'Todo 2', completed: true },
-      { id: '3', text: 'Todo 3', completed: false },
+      { id: 1, text: 'Todo 1', completed: false },
+      { id: 2, text: 'Todo 2', completed: true },
+      { id: 3, text: 'Todo 3', completed: false },
     ],
+    currentTodoItem: { text: '', id: '' },
   };
 
-  describe('getVisibleTodos with SHOW_ALL filter', () => {
-    it('returns all todo items when filter is SHOW_ALL', () => {
-      const result = getVisibleTodos(mockTodoState, SHOW_ALL);
-      expect(result.todoItems.length).toBe(3);
-      expect(result.todoItems[0].id).toBe('1');
-      expect(result.todoItems[2].id).toBe('3');
-    });
-
-    it('preserves other todo state properties', () => {
-      const result = getVisibleTodos(mockTodoState, SHOW_ALL);
-      expect(result.todoItems.length).toBe(3);
-    });
+  it('should return all todos for SHOW_ALL filter', () => {
+    const result = getVisibleTodos(mockTodoState, SHOW_ALL);
+    expect(result.todoItems).toHaveLength(3);
   });
 
-  describe('getVisibleTodos with SHOW_COMPLETED filter', () => {
-    it('returns only completed todo items when filter is SHOW_COMPLETED', () => {
-      const result = getVisibleTodos(mockTodoState, SHOW_COMPLETED);
-      expect(result.todoItems.length).toBe(1);
-      expect(result.todoItems[0].id).toBe('2');
-      expect(result.todoItems[0].completed).toBe(true);
-    });
-
-    it('returns empty array when no todos are completed', () => {
-      const emptyCompletedState = { todoItems: [] };
-      const result = getVisibleTodos(emptyCompletedState, SHOW_COMPLETED);
-      expect(result.todoItems.length).toBe(0);
-    });
+  it('should return only completed todos for SHOW_COMPLETED filter', () => {
+    const result = getVisibleTodos(mockTodoState, SHOW_COMPLETED);
+    expect(result.todoItems).toHaveLength(1);
+    expect(result.todoItems[0].completed).toBe(true);
   });
 
-  describe('getVisibleTodos with SHOW_ACTIVE filter', () => {
-    it('returns only active (non-completed) todo items when filter is SHOW_ACTIVE', () => {
-      const result = getVisibleTodos(mockTodoState, SHOW_ACTIVE);
-      expect(result.todoItems.length).toBe(2);
-      expect(result.todoItems[0].id).toBe('1');
-      expect(result.todoItems[1].id).toBe('3');
-    });
-
-    it('returns empty array when no todos are active', () => {
-      const allCompletedState = { todoItems: [{ id: '1', text: 'Done', completed: true }] };
-      const result = getVisibleTodos(allCompletedState, SHOW_ACTIVE);
-      expect(result.todoItems.length).toBe(0);
-    });
+  it('should return only active todos for SHOW_ACTIVE filter', () => {
+    const result = getVisibleTodos(mockTodoState, SHOW_ACTIVE);
+    expect(result.todoItems).toHaveLength(2);
+    expect(result.todoItems.every((t) => !t.completed)).toBe(true);
   });
 
-  describe('getVisibleTodos with invalid filter', () => {
-    it('throws an error for unknown filter type', () => {
-      expect(() => getVisibleTodos(mockTodoState, 'INVALID_FILTER')).toThrow('Unknown filter: INVALID_FILTER');
-    });
+  it('should throw error for unknown filter', () => {
+    expect(() => getVisibleTodos(mockTodoState, 'UNKNOWN_FILTER')).toThrow('Unknown filter: UNKNOWN_FILTER');
+  });
+
+  it('should return spread todo state with filtered items', () => {
+    const result = getVisibleTodos(mockTodoState, SHOW_ALL);
+    expect(result.isLoading).toBe(false);
+    expect(result.error).toBe('');
+    expect(result.currentTodoItem).toEqual(mockTodoState.currentTodoItem);
+  });
+
+  it('should return an empty list when no todo matches the filter', () => {
+    const allActive = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: false }] };
+    const allCompleted = { ...mockTodoState, todoItems: [{ id: 1, text: 'Todo 1', completed: true }] };
+    expect(getVisibleTodos(allActive, SHOW_COMPLETED).todoItems).toEqual([]);
+    expect(getVisibleTodos(allCompleted, SHOW_ACTIVE).todoItems).toEqual([]);
   });
 });

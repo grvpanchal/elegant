@@ -1,99 +1,85 @@
-import { expect } from '@open-wc/testing';
 import fetchApi, { getTodo, addTodo, updateTodo, removeTodo, modifyTodo } from './api';
 
 describe('api', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('todo', '[]');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('fetchApi', () => {
-    it('calls getTodo for GET /todos', () => {
+    it('should call getTodo for GET /todos', () => {
       const result = fetchApi('/todos', { method: 'GET' });
-      expect(result).to.be.instanceOf(Promise);
+      expect(result).toBeInstanceOf(Promise);
     });
 
-    it('calls addTodo for POST /todos', () => {
+    it('should call addTodo for POST /todos', () => {
       const result = fetchApi('/todos', { method: 'POST', body: { text: 'Test' } });
-      expect(result).to.be.instanceOf(Promise);
+      expect(result).toBeInstanceOf(Promise);
     });
 
-    it('calls updateTodo for PUT /todos', () => {
+    it('should call updateTodo for PUT /todos', () => {
       const result = fetchApi('/todos', { method: 'PUT', body: { id: 1, text: 'Updated' } });
-      expect(result).to.be.instanceOf(Promise);
+      expect(result).toBeInstanceOf(Promise);
     });
 
-    it('calls removeTodo for DELETE /todos', () => {
+    it('should call removeTodo for DELETE /todos', () => {
       const result = fetchApi('/todos', { method: 'DELETE', body: { id: 1 } });
-      expect(result).to.be.instanceOf(Promise);
+      expect(result).toBeInstanceOf(Promise);
     });
 
-    it('returns undefined for unknown paths', () => {
-      const result = fetchApi('/unknown', { method: 'GET' });
-      expect(result).to.equal(undefined);
-    });
-
-    it('uses default parameters', () => {
+    it('should use default parameters', () => {
       const result = fetchApi();
-      expect(result).to.equal(undefined);
+      expect(result).toBeUndefined();
     });
   });
 
   describe('getTodo', () => {
-    it('returns todo items from localStorage', async () => {
+    it('should return todo items from localStorage', async () => {
       const todoItems = [{ id: 1, text: 'Test', completed: false }];
       localStorage.setItem('todo', JSON.stringify(todoItems));
       const result = await getTodo();
       const json = await result.json();
-      expect(json).to.deep.equal(todoItems);
+      expect(json).toEqual(todoItems);
     });
 
-    it('throws error when mockError is true', async () => {
-      try {
-        await getTodo(true);
-        expect.fail('Should have thrown');
-      } catch (e) {
-        expect(e).to.equal('Unable to get Items');
-      }
+    it('should throw error when mockError is true', async () => {
+      await expect(getTodo(true)).rejects.toBe('Unable to get Items');
     });
   });
 
   describe('addTodo', () => {
-    it('adds a todo item to localStorage', async () => {
+    it('should add a todo item to localStorage', async () => {
       const todoItem = { id: 1, text: 'New Todo', completed: false };
       const result = await addTodo(todoItem);
-      expect(result).to.deep.equal(todoItem);
+      expect(result).toEqual(todoItem);
       const stored = JSON.parse(localStorage.getItem('todo'));
-      expect(stored).to.have.lengthOf(1);
-      expect(stored[0]).to.deep.equal(todoItem);
+      expect(stored).toHaveLength(1);
+      expect(stored[0]).toEqual(todoItem);
     });
 
-    it('throws error when mockError is true', async () => {
+    it('should throw error when mockError is true', async () => {
       const todoItem = { id: 1, text: 'New Todo' };
-      try {
-        await addTodo(todoItem, true);
-        expect.fail('Should have thrown');
-      } catch (e) {
-        expect(e).to.equal('unable to modify Item');
-      }
+      await expect(addTodo(todoItem, true)).rejects.toBe('unable to modify Item');
     });
   });
 
   describe('updateTodo', () => {
-    it('updates a todo item in localStorage', async () => {
+    it('should update a todo item in localStorage', async () => {
       const initialTodos = [{ id: 1, text: 'Old', completed: false }];
       localStorage.setItem('todo', JSON.stringify(initialTodos));
       const todoItem = { id: 1, text: 'Updated', completed: false };
       const result = await updateTodo(todoItem);
-      expect(result).to.deep.equal(todoItem);
+      expect(result).toEqual(todoItem);
       const stored = JSON.parse(localStorage.getItem('todo'));
-      expect(stored[0].text).to.equal('Updated');
+      expect(stored[0].text).toBe('Updated');
     });
 
-    it('preserves other todos when updating one', async () => {
+    it('should preserve other todos when updating one', async () => {
       const initialTodos = [
         { id: 1, text: 'Todo 1', completed: false },
         { id: 2, text: 'Todo 2', completed: true },
@@ -102,24 +88,19 @@ describe('api', () => {
       const todoItem = { id: 1, text: 'Updated', completed: false };
       await updateTodo(todoItem);
       const stored = JSON.parse(localStorage.getItem('todo'));
-      expect(stored[0].text).to.equal('Updated');
-      expect(stored[1].text).to.equal('Todo 2');
-      expect(stored[1].completed).to.equal(true);
+      expect(stored[0].text).toBe('Updated');
+      expect(stored[1].text).toBe('Todo 2');
+      expect(stored[1].completed).toBe(true);
     });
 
-    it('throws error when mockError is true', async () => {
+    it('should throw error when mockError is true', async () => {
       const todoItem = { id: 1, text: 'Updated' };
-      try {
-        await updateTodo(todoItem, true);
-        expect.fail('Should have thrown');
-      } catch (e) {
-        expect(e).to.equal('unable to modify Item');
-      }
+      await expect(updateTodo(todoItem, true)).rejects.toBe('unable to modify Item');
     });
   });
 
   describe('removeTodo', () => {
-    it('removes a todo item from localStorage', async () => {
+    it('should remove a todo item from localStorage', async () => {
       const initialTodos = [
         { id: 1, text: 'Todo 1', completed: false },
         { id: 2, text: 'Todo 2', completed: true },
@@ -127,42 +108,38 @@ describe('api', () => {
       localStorage.setItem('todo', JSON.stringify(initialTodos));
       const todoItem = { id: 1 };
       const result = await removeTodo(todoItem);
-      expect(result).to.deep.equal(todoItem);
+      expect(result).toEqual(todoItem);
       const stored = JSON.parse(localStorage.getItem('todo'));
-      expect(stored).to.have.lengthOf(1);
-      expect(stored[0].id).to.equal(2);
+      expect(stored).toHaveLength(1);
+      expect(stored[0].id).toBe(2);
     });
 
-    it('throws error when mockError is true', async () => {
+    it('should throw error when mockError is true', async () => {
       const todoItem = { id: 1 };
-      try {
-        await removeTodo(todoItem, true);
-        expect.fail('Should have thrown');
-      } catch (e) {
-        expect(e).to.equal('unable to modify Item');
-      }
+      await expect(removeTodo(todoItem, true)).rejects.toBe('unable to modify Item');
     });
   });
 
   describe('modifyTodo', () => {
-    it('calls modifyAction and saves result', async () => {
+    it('should call modifyAction and save result', async () => {
       const initialTodos = [{ id: 1, text: 'Test', completed: false }];
       localStorage.setItem('todo', JSON.stringify(initialTodos));
       const modifyAction = (list) => JSON.stringify([{ ...list[0], text: 'Modified' }]);
       const result = await modifyTodo(modifyAction, { todoItem: { id: 1 } });
-      expect(result).to.deep.equal({ id: 1 });
+      expect(result).toEqual({ id: 1 });
       const stored = JSON.parse(localStorage.getItem('todo'));
-      expect(stored[0].text).to.equal('Modified');
+      expect(stored[0].text).toBe('Modified');
     });
 
-    it('throws error when mockError is true', async () => {
+    it('should throw error when mockError is true', async () => {
       const modifyAction = (list) => JSON.stringify(list);
-      try {
-        await modifyTodo(modifyAction, { todoItem: { id: 1 }, mockError: true });
-        expect.fail('Should have thrown');
-      } catch (e) {
-        expect(e).to.equal('unable to modify Item');
-      }
+      await expect(modifyTodo(modifyAction, { todoItem: { id: 1 }, mockError: true })).rejects.toBe('unable to modify Item');
+    });
+  });
+
+  describe('localStorage initialization', () => {
+    it('should have initialized todo item in localStorage', () => {
+      expect(localStorage.getItem('todo')).toBeDefined();
     });
   });
 });

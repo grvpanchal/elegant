@@ -1,0 +1,7 @@
+:host {
+  display: inline-block;
+}
+
+ion-button {
+  min-width: 88px;
+}

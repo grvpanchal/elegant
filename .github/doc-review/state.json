@@ -23,8 +23,8 @@
     },
     "ui/atom": {
       "doc": "ui/atom",
-      "last_sha": "4d06bc3e1b25714aa37f30e3cbe236a5b79244a4",
-      "last_reviewed_at": "2026-12-24T23:17:36Z",
+      "last_sha": "f9b430aa7d7743775fd50457ac2bac1dab525f91",
+      "last_reviewed_at": "2026-12-30T16:00:46Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -40,17 +40,20 @@
         "L267: clarified expected output of colour check",
         "Follow-up after the review: ui-atom skill recommends label and ariaLabel props, against the page's native-name rule (L253-254)",
         "Follow-up after the review: Colour check covers only *.style.css: misses color=\"#fff\" in components and all wc-saga .style.js files (L267)",
-        "Follow-up after the review: Quiz atom-2 and atom-5 distractors are easy to dismiss (L352-374)"
+        "Follow-up after the review: Quiz atom-2 and atom-5 distractors are easy to dismiss (L352-374)",
+        "Props section: noted the theme lookup as the one exception to 'no third channel'",
+        "Theme paragraph: tests can fill the context, so only say it is light where nothing fills it",
+        "Isolation check: dropped 'maybe the theme provider' (AtomicProvider needs a store)"
       ],
       "issues_reported": [
         "Vue Button getButtonClass() always adds loading-button, even when not loading (template and L144-145)",
-        "Loading behaviour differs: React and Vue buttons stay clickable, Angular disables, Lit drops the click handler (L59-179)"
+        "Loading behaviour still differs: React and Angular disable the button, Vue only if the caller passes disabled, Lit drops the click handler but stays enabled (L59-179)"
       ]
     },
     "ui/molecule": {
       "doc": "ui/molecule",
-      "last_sha": "ce09b2db3a658f22c27f1a26a4b7690f0c76d8ba",
-      "last_reviewed_at": "2026-12-24T23:17:52Z",
+      "last_sha": "29bb66f88cd7425e1e71d950f61f4c6c860da7e4",
+      "last_reviewed_at": "2026-12-30T16:01:08Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -61,15 +64,18 @@
         "engagement_glue": 4
       },
       "issues_fixed": [
-        "L342: empty-draft throw also applies to Lit, not only React",
-        "Follow-up after the review: L497-509 GOOD FormField uses the atom name Input, but the React template Input draws its own hidden label ('Some Label') for the same id, so the field gets two labels and an exact accessible-name query would fail"
+        "L342: the empty-draft bullet now says only Lit throws when todoValue is omitted, matching the fixed React snippet and template"
       ],
-      "issues_reported": []
+      "issues_reported": [
+        "templates/chota-wc-saga AddTodoForm still sets the draft to undefined when todoValue is omitted (its story passes .todo, not .todoValue)",
+        "skills/ui-molecule/SKILL.md line 94 still allows type imports from state/, containers/ and organisms/; the page now says not even a type",
+        "The book is built from this page and the skill: re-run npm run build-book if it was built before these edits"
+      ]
     },
     "state/store": {
       "doc": "state/store",
-      "last_sha": "5b10e2360e24156eed8d713f40541b2a2be30c5a",
-      "last_reviewed_at": "2026-12-24T23:17:41Z",
+      "last_sha": "9221ea19109f3fd505dea3567f52425acee8b3a4",
+      "last_reviewed_at": "2026-12-30T16:03:04Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -85,7 +91,8 @@
         "Follow-up after the review: L297-298: grep command lacks --exclude='*.stories.*', so Angular prints 6 lines; code block not edited",
         "Follow-up after the review: L178-192 and L240-258: template snippets drop imports (and Zustand's export default) with no // ... marker",
         "Follow-up after the review: L385: comment says 'exported constant' but initialConfig is not exported in the snippet",
-        "Follow-up after the review: L425 and L437: quiz distractors store-3 B and store-5 A are easy to dismiss"
+        "Follow-up after the review: L425 and L437: quiz distractors store-3 B and store-5 A are easy to dismiss",
+        "Re-check after template changes: dropped the claim that src/ui imports types from src/state; six to seven JavaScript templates; context line counts 54 of 554, rootReducer 10; marked the omitted type line in the todo.initial snippet"
       ],
       "issues_reported": [
         "Template bug: chota-vue-pinia src/state/config/index.js returns a shared initial object and updateConfig mutates it (the page's BAD case)"
@@ -93,8 +100,8 @@
     },
     "ui/organism": {
       "doc": "ui/organism",
-      "last_sha": "efd7dc5da3e8ed03e0614be12c475a085ff07e6f",
-      "last_reviewed_at": "2026-12-24T23:17:42Z",
+      "last_sha": "a47a1b2d37517fdf10273ca22c2880573cfa2450",
+      "last_reviewed_at": "2026-12-30T15:58:58Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -105,8 +112,7 @@
         "engagement_glue": 3
       },
       "issues_fixed": [
-        "Line 51: 'never with a DOM event' was false for chota-wc-saga, which passes CustomEvent to the container",
-        "Line 447: noted that React templates' SiteHeader has the hand-drawn control shown as BAD"
+        "Line 37: not every typed organism has a .type.ts (Angular SiteHeader and TodoFilters declare types in the component)"
       ],
       "issues_reported": [
         "Template fault: SiteHeader theme toggle is <h1 role=button> with no keyboard support or label (React templates)",
@@ -140,8 +146,8 @@
     },
     "ui/props": {
       "doc": "ui/props",
-      "last_sha": "5eca1c33af9ac453eae9826132799b8d894287f9",
-      "last_reviewed_at": "2026-12-24T23:17:34Z",
+      "last_sha": "fa29f15430f992877dced6ad8a1cc7de6b171135",
+      "last_reviewed_at": "2026-12-30T16:01:47Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -189,8 +195,8 @@
     },
     "server/container": {
       "doc": "server/container",
-      "last_sha": "1b6c5382066653793adccf487c69c837f78885c3",
-      "last_reviewed_at": "2026-12-24T23:17:47Z",
+      "last_sha": "6f3c68bbb856b718f2f23e698edff03bee2b5119",
+      "last_reviewed_at": "2026-12-30T16:07:02Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -212,8 +218,8 @@
     },
     "ui/atomic-design": {
       "doc": "ui/atomic-design",
-      "last_sha": "9ff3ae6f485cd405fbc084bbb13fe88a2a61be9c",
-      "last_reviewed_at": "2026-12-24T23:17:50Z",
+      "last_sha": "6344d8598845dd9364cb1360cdba0ce3359e1937",
+      "last_reviewed_at": "2026-12-30T16:02:16Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -228,7 +234,8 @@
         "L190: type-less state/ imports are not only in TodoList",
         "Follow-up after the review: L168-185 vs L214-215: lint rule does not enforce the written rule for pages/views or templates/",
         "Follow-up after the review: L48-51 vs L57: checklist files TodoItem as a molecule, templates keep it in atoms/",
-        "Follow-up after the review: L360-364: quiz 5 has three options and two weak distractors"
+        "Follow-up after the review: L360-364: quiz 5 has three options and two weak distractors",
+        "Re-check of L192 and L217 (src/ui imports nothing from state/, not even a type) against templates/: accurate, no edit needed"
       ],
       "issues_reported": []
     },
@@ -347,8 +354,8 @@
     },
     "ui/story": {
       "doc": "ui/story",
-      "last_sha": "70459ba1a09b48b6e610d057ef8219699eb491d4",
-      "last_reviewed_at": "2026-12-24T23:17:49Z",
+      "last_sha": "62092936cf97b7124ec60a480089a1c5acd846fa",
+      "last_reviewed_at": "2026-12-30T16:00:16Z",
       "score": 26,
       "axes": {
         "hook": 4,
@@ -359,9 +366,8 @@
         "engagement_glue": 4
       },
       "issues_fixed": [
-        "Expanded CSF as Component Story Format",
-        "Replaced undefined term 'meta' in story-1 distractor C",
-        "Said the isolation grep runs from the template root (previous bullet changes directory)"
+        "Limited the atomicContext claim to the React and Angular templates",
+        "Story-4 quiz explanation no longer allows accepting a store dependency, matching the body"
       ],
       "issues_reported": []
     },
@@ -433,8 +439,8 @@
     },
     "state/selectors": {
       "doc": "state/selectors",
-      "last_sha": "f7e2d675f8cdbd9e579f28996aebb22c28661a07",
-      "last_reviewed_at": "2026-12-24T23:17:46Z",
+      "last_sha": "2617f4fde43b2271a96792217c3afee8b6e7cccc",
+      "last_reviewed_at": "2026-12-30T16:04:07Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -447,7 +453,8 @@
       "issues_fixed": [
         "Clarified the sentence introducing the memoise table",
         "Replaced undefined \"the tree\" with \"the initial state\"",
-        "Added that maxSize must be set in both memoizeOptions and argsMemoizeOptions for createSelector"
+        "Added that maxSize must be set in both memoizeOptions and argsMemoizeOptions for createSelector",
+        "Corrected the count of templates sharing todo.selectors.js from five to six"
       ],
       "issues_reported": [
         "Unverified: Pinia claim that spreading state copies the getter's previous result (pinia not installed)",
@@ -502,8 +509,8 @@
     },
     "state/ajax": {
       "doc": "state/ajax",
-      "last_sha": "ecddecea8e25a203ef0699c125231d7a9a47969e",
-      "last_reviewed_at": "2026-12-24T23:17:38Z",
+      "last_sha": "842f1982532e7572ed798e199442703509e737c6",
+      "last_reviewed_at": "2026-12-30T14:29:11Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -518,9 +525,12 @@
         "L18: narrowed outage claim to a 500 with a JSON error body",
         "L254: clarified the flag-clearing rule",
         "Follow-up after the review: L42/L255: Pinia readTodo and readTodoSuccess/Error also set isActionLoading, contradicting 'isActionLoading is for saving'",
-        "Follow-up after the review: L387-391 quiz ajax-2: distractors B and D carry 'because' clauses, the correct option is bare"
+        "Follow-up after the review: L387-391 quiz ajax-2: distractors B and D carry 'because' clauses, the correct option is bare",
+        "Advanced Example: saga reads the body with call([response, \"json\"]), matching the React Saga tab after it was re-synced with the template"
       ],
-      "issues_reported": []
+      "issues_reported": [
+        "Book PDF predates the React Saga tab change (the book prints that tab): re-run npm run build-book"
+      ]
     },
     "state/crud": {
       "doc": "state/crud",
@@ -546,8 +556,8 @@
     },
     "state/operations": {
       "doc": "state/operations",
-      "last_sha": "54bab527b39292b875429e11d95a549d24c2593a",
-      "last_reviewed_at": "2026-12-24T23:18:10Z",
+      "last_sha": "1078a22dfaf75418d2f880c0ef0eaf8ae8d26c67",
+      "last_reviewed_at": "2026-12-30T16:08:22Z",
       "score": 25,
       "axes": {
         "hook": 4,
@@ -620,8 +630,8 @@
     },
     "server/app-shell": {
       "doc": "server/app-shell",
-      "last_sha": "bd4a9e112a2d0ea81c048cef951ea45e51cbadc6",
-      "last_reviewed_at": "2026-12-24T23:17:41Z",
+      "last_sha": "e1e728b97c6fad96e5fb5e1026c201e28fd910b7",
+      "last_reviewed_at": "2026-12-30T16:07:56Z",
       "score": 23,
       "axes": {
         "hook": 3,
@@ -633,7 +643,8 @@
       },
       "issues_fixed": [
         "L204: Shell example now says react-error-boundary must be installed and Layout needs a header region (shipped Layout takes only children)",
-        "L275: context table row on Layout/ no longer reads as if shipped Layout has several regions"
+        "L275: context table row on Layout/ no longer reads as if shipped Layout has several regions",
+        "Angular app.config.ts snippet now lists the ATOMIC_CONTEXT provider, as the template does"
       ],
       "issues_reported": [
         "L52-58, L60, L262, L304, L334: browser and test results not reproduced by this review (unverified)"
@@ -759,8 +770,8 @@
     },
     "server/mfe": {
       "doc": "server/mfe",
-      "last_sha": "5ebf1b66624fa3e61db5c9f59d1e1aedb3d8b4f3",
-      "last_reviewed_at": "2026-12-24T23:17:38Z",
+      "last_sha": "5d11c2294b21b4e324721bfb2b902a6611a078d9",
+      "last_reviewed_at": "2026-12-30T16:07:31Z",
       "score": 24,
       "axes": {
         "hook": 4,
@@ -775,7 +786,8 @@
         "L67: explained openCount at first use",
         "L98: a bundler cannot supply a bare import to a file loaded by URL; now says import map",
         "Follow-up after the review: L222-230: rename snippets use plain @Event() (bubbles and composed true) while L115 uses bubbles:false, composed:false; GOOD comment says both names are sent but only declares them",
-        "Follow-up after the review: L193/L204: components.d.ts event lines do not contain the text TodoRemote, so 'TodoRemote lines' is ambiguous (generated output unverified)"
+        "Follow-up after the review: L193/L204: components.d.ts event lines do not contain the text TodoRemote, so 'TodoRemote lines' is ambiguous (generated output unverified)",
+        "Checked the api.ts to api.js change and the page's claims against stencil-wc-saga; no further edits needed"
       ],
       "issues_reported": [
         "Unverified: sizes L61, Chromium error L98, globalStyle L99, L135, L166, L204 and L211 outputs (no build or browser run)"
@@ -783,8 +795,8 @@
     },
     "server/page": {
       "doc": "server/page",
-      "last_sha": "e47e9855f3de8b260e6116d6b115025b05081398",
-      "last_reviewed_at": "2026-12-24T23:17:36Z",
+      "last_sha": "63b831ef4ef5ebd11fb1e6cf4a5c48475be2430e",
+      "last_reviewed_at": "2026-12-30T16:06:37Z",
       "score": 23,
       "axes": {
         "hook": 4,
@@ -797,7 +809,8 @@
       "issues_fixed": [
         "Practical Example: said getTodoById is new and that Redux/RTK need Number(todoId), which the page's own string-id warning requires",
         "Advanced Example: said the server page calls fetchTodo itself, unlike a client-rendered page",
-        "Follow-up after the review: Mistake 1 GOOD snippet (lines 290-301) sets no title, against the page's own rule that every page sets one"
+        "Follow-up after the review: Mistake 1 GOOD snippet (lines 290-301) sets no title, against the page's own rule that every page sets one",
+        "Mistake 1: checked the todo-view.js history sentences against templates/ and softened 'copies all of it' to 'is likely to copy all of it'"
       ],
       "issues_reported": [
         "Test results cited for the key reset and the two-child title in React 19.3 have no test in the repository (unverified)"

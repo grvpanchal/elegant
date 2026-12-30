@@ -1,5 +1,6 @@
 import { SHOW_ACTIVE, SHOW_ALL, SHOW_COMPLETED } from "./filters.type";
 
+/** @type {import("./filters.type").Filter[]} */
 const initialFiltersState = [
   {
     id: SHOW_ALL,

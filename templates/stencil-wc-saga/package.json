@@ -1,17 +1,17 @@
 {
-  "name": "todo-app",
-  "description": "Elegant boilerplate: Stencil and Ionic web components with Redux Saga",
+  "name": "stencil-wc-saga",
+  "description": "Stencil and Ionic + Redux Saga todo app, from Elegant",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
     "dev": "stencil build --dev --watch --serve",
     "start": "stencil build --dev --watch --serve",
     "build": "stencil build",
     "postbuild": "node -e \"fs.rmSync('dist/build/svg', { recursive: true, force: true })\"",
     "preview": "stencil serve",
-    "test": "vitest run --coverage",
-    "test:watch": "vitest",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

@@ -1,6 +1,5 @@
 import { Component, Host, Prop, h } from '@stencil/core';
-import { TodoState } from '../../../state/todo/todo.type';
-import { TodoListEvents } from './TodoList.type';
+import { TodoListData, TodoListEvents } from './TodoList.type';
 
 @Component({
   tag: 'app-todo-list',
@@ -8,7 +7,7 @@ import { TodoListEvents } from './TodoList.type';
   shadow: true,
 })
 export class AppTodoList {
-  @Prop() todoData!: TodoState;
+  @Prop() todoData!: TodoListData;
   @Prop() events!: TodoListEvents;
 
   render() {

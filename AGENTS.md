@@ -3,14 +3,17 @@
 This document provides guidelines for agentic coding tools operating in this repository.
 
 ## Project Overview
-Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga), Angular (NgRx), Vue (Pinia), and Web Components (Lit or Stencil, with Redux Saga).
+Elegant is a CLI tool that generates front-end boilerplate applications using atomic design principles. It supports React (Redux, Redux Toolkit, Redux Saga, Zustand), Angular (NgRx), Vue (Pinia), and Web Components (Lit or Stencil, with Redux Saga).
 
 ## Build/Lint/Test Commands
 
 ### Main Package (CLI Tool)
 - **Build**: N/A - This is a Node.js CLI tool
 - **Lint**: N/A - No linting configured for the main package  
-- **Test**: `npm test` - Currently not implemented, placeholder command
+- **Test**: `npm test` - Compiles the templates and runs all their tests
+
+### Templates: edit `packages/`, never `templates/`
+`templates/chota-react-saga` is compiled from three modules: `packages/ui/chota-react`, `packages/state/saga` and `packages/server/chota-react-saga`. Change the source, then run `npm run compile`, which also checks that UI and state do not import each other. `npm test -- --filter=<name>` tests one template. `packages/README.md` is the guide.
 
 ### Generated Templates - React (CRA-based: chota-react-redux, chota-react-saga, chota-react-rtk)
 - **Start dev server**: `npm start` or `npm run start`
@@ -37,7 +40,7 @@ Elegant is a CLI tool that generates front-end boilerplate applications using at
 
 ### Generated Templates - Web Components (chota-wc-saga)
 - **Build production**: Check package.json for specific build command
-- **Run tests**: Uses Web Test Runner (`web-test-runner`), config at `web-test-runner.config.mjs`
+- **Run tests**: Uses Vitest in a real Chromium, config in `vite.config.js`
 - **Storybook dev**: `npm run storybook`
 - **Storybook build**: `npm run build-storybook`
 
@@ -105,7 +108,7 @@ src/
 - React: Jest + React Testing Library (`@testing-library/react`)
 - Angular: Jasmine + Karma (`karma-jasmine`, `karma-coverage`)
 - Vue: Cypress for e2e testing
-- Web Components: Web Test Runner with Lit's testing utilities (`@open-wc/testing`)
+- Web Components: Vitest in a real Chromium
 - Stencil: Vitest browser mode with `@stencil/vitest`
 - Storybook stories used as living documentation and visual regression tests
 
