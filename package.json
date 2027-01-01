@@ -1,8 +1,20 @@
 {
   "name": "elegant",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "a command line tool to build an Elegant Front End Architecture",
+  "homepage": "https://elegantfrontend.training",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grvpanchal/elegant.git"
+  },
   "main": "index.js",
+  "files": [
+    "index.js",
+    "templates"
+  ],
+  "publishConfig": {
+    "tag": "latest"
+  },
   "scripts": {
     "compile": "node scripts/templates/compile.mjs",
     "turbo": "npm run -s compile && turbo --skip-infer --cwd build run",
@@ -12,13 +24,16 @@
     "test": "npm run -s turbo -- test",
     "build-demos": "bash demos.sh",
     "build-book": "node scripts/book/print-book.mjs",
+    "check-package": "node scripts/package/check.mjs",
     "check-library": "node scripts/library/check.mjs",
     "check-storybooks": "node scripts/check-storybooks.mjs",
     "test-library": "node --import ./scripts/library/import-map.mjs --test $(find docs/src -name '*.test.js')",
-    "prepublishOnly": "npm run compile -- --check"
+    "prepack": "node scripts/package/gitignore.mjs add",
+    "postpack": "node scripts/package/gitignore.mjs remove",
+    "prepublishOnly": "npm run compile -- --check && npm run check-package"
   },
   "bin": {
-    "elegant": "./index.js"
+    "elegant": "index.js"
   },
   "keywords": [
     "elegant",

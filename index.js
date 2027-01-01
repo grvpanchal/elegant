@@ -17,6 +17,14 @@ const devCommand = (projectName) => {
   return scripts.dev ? "npm run dev" : "npm start";
 };
 
+// npm drops .gitignore files, so in the package it is called "gitignore" (scripts/package).
+const restoreGitignore = (destination) => {
+  const packed = path.join(destination, "gitignore");
+  if (fse.existsSync(packed)) {
+    fse.moveSync(packed, path.join(destination, ".gitignore"), { overwrite: true });
+  }
+};
+
 const installSuccessMessage = (projectName) => {
   const start = devCommand(projectName).cyan;
   console.log(`
@@ -79,6 +87,7 @@ if (confirmCreateDirectory) {
   const destination = path.join(CURR_DIR, projectName);
   fse
     .copy(source, destination)
+    .then(() => restoreGitignore(destination))
     .then(() => installSuccessMessage(projectName))
     .catch((err) => console.error(err));
 } else {
