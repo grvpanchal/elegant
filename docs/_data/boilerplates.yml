@@ -1,14 +1,18 @@
-# The templates the home page's picker offers, in its order. The first is the one
-# it opens on. A name is its three parts, ui-server-state, and each part has a
-# 64x64 icon in assets/img/brands/{ui,server,state}/.
-- chota-react-saga
-- chota-angular-ngrx
-- chota-react-redux
-- chota-react-rtk
-- chota-react-zustand
-- chota-vue-pinia
-- chota-wc-saga
-- stencil-wc-saga
-- shadcn-react-zustand
-- shadcn-next-zustand
-- mui-react-rtk
+# The templates the home page's picker offers, in its order: the most popular stack
+# first. The page opens on the first. A name is its three parts, ui-server-state, and
+# each part has a 64x64 icon in assets/img/brands/{ui,server,state}/.
+#
+# A stack is as popular as its least popular part, by npm downloads last month
+# (December 2026, in brackets). chota is our own plain look, which nobody comes for, so
+# those templates follow the ones with a design system, by their framework and store.
+- shadcn-react-zustand # shadcn (82M)
+- shadcn-next-zustand  # shadcn (82M), and fewer use Next.js than React
+- mui-react-rtk        # @mui/material (64M)
+- chota-react-zustand  # zustand (438M)
+- chota-react-rtk      # @reduxjs/toolkit (236M)
+- chota-react-redux    # redux without the toolkit (70M)
+- chota-vue-pinia      # pinia (34M)
+- chota-react-saga     # redux-saga (7M), nearly all of it with React
+- chota-angular-ngrx   # @ngrx/store (5M)
+- chota-wc-saga        # lit (48M), but seldom with redux-saga
+- stencil-wc-saga      # @ionic/core (3M)
