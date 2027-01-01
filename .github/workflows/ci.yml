@@ -47,6 +47,10 @@ jobs:
       - name: Check that the templates are compiled
         run: npm run compile -- --check
 
+      # What npm would publish: every template, complete, and started by its name.
+      - name: Check the npm package
+        run: npm run check-package
+
       # A template that did not change is not installed or built again.
       - name: Restore Turborepo's cache
         uses: actions/cache@v4

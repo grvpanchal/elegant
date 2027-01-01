@@ -11,6 +11,9 @@ dist
 # what scripts/templates writes for Turborepo, and what the templates build
 /build
 
+# there only while npm packs (scripts/package/gitignore.mjs)
+/templates/*/gitignore
+
 docs/vendor
 
 # secrets: read from the environment, never committed

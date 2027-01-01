@@ -20,6 +20,7 @@ From the repo root:
 - `npm run compile` — writes `templates/` from `packages/` (`scripts/templates/compile.mjs`, 0.2 s). `-- --check` only compares and is what CI runs, `-- --watch` keeps going, `-- --lock` also updates the lock files after a dependency changed, `-- --force` overwrites edits made in `templates/`.
 - `npm run build` — compiles, then builds every template's app and Storybook. `npm test` — compiles, then runs every template's tests. Both go through Turborepo, which skips a template whose compiled files are the same as last time. For one template: `npm test -- --filter=chota-react-saga` (also `npm run build --`, and `npm run dev --` or `npm run storybook --`, which compile on save). Browser tests read `CHROMIUM_PATH` (Lit and Stencil) and `CHROME_BIN` (Angular).
 - `npm run build-demos` — runs `demos.sh`: `npm run build`, the copies into `docs/demos/` and `docs/demos/storybooks/`, the Jekyll site, and the site's own Storybook (`docs/package.json`) into `docs/_site/storybook/`. It installs what it needs.
+- `npm run check-package` — packs the npm package, installs it in a temporary folder, starts a project from every template through `.bin/elegant`, and fails unless each holds exactly the files git has in `templates/<name>` (`scripts/package/check.mjs`, 6 s). CI and `npm publish` run it. `-- elegant` checks what npm serves now.
 - `npm run check-storybooks` — after `build-demos`, opens every story of every template's built Storybook in Chromium (`scripts/check-storybooks.mjs`; Playwright comes from `docs/`, `CHROMIUM_PATH` names a browser to use) and fails if one errors or never finishes, or if a template has no Storybook. It takes another folder of built Storybooks as an argument.
 
 Working inside a single template (`cd templates/<name>`), as someone who starts from it does. To change it, edit `packages/`:
@@ -46,6 +47,8 @@ To run a single test file, use the template's native test runner directly:
 
 **The CLI is argv-driven, not flag-parsed.** `index.js` reads the first argument, which is either `-v` or a template name that must match a folder in `templates/`; anything else shows the picker. There is no arg parser. The script's own name cannot be relied on: through `npx` it is `.bin/elegant`, not `index.js`.
 
+**The npm package is `index.js` and `templates/`,** which `files` in `package.json` says. npm never packs a `.gitignore`, so `prepack` copies each template's to `gitignore`, `postpack` removes the copies, and `index.js` renames it in the new project. Versions 0.9.0 to 0.9.9 on npm are an unrelated framework from 2013 that had the name before, so npm 11 publishes a lower one as `latest` only because `publishConfig` names the tag. `CONTRIBUTING.md` has the release steps.
+
 **Templates are chosen by directory listing.** `fse.readdirSync(templatesDir)` is the source of truth for what's offered, and `demos.sh`, the compiler, Turborepo and CI all list folders too, so a new template needs only its folder in `packages/server`, the UI or state module that does not exist yet, and a line in `docs/_data/boilerplates.yml` for the home page picker. There each name is split on `-` to show `docs/assets/img/brands/{ui,server,state}/<part>.png` for its three parts, so add any brand icon that is missing (64x64).
 
 ### The templates' source: packages
@@ -66,7 +69,7 @@ To run a single test file, use the template's native test runner directly:
 
 **React templates use `.jsx` for JSX-bearing sources.** Vite 8's rolldown-based transform rejects JSX in `.js` files; components / containers / pages / providers / tests that contain JSX use `.jsx`, while pure-logic files (state, selectors, helpers) stay `.js`. Each React template has `type: "module"` so runtime imports are ESM — top-level `import` is preferred over `require` in tests (Vitest's module graph doesn't reliably resolve extensionless `require` calls under strict ESM).
 
-**CI (`.github/workflows/ci.yml`) both tests and publishes.** Node 20 + Ruby 3.3; checks that `templates/` is compiled, runs `npm run build-demos` with Turborepo's cache from the last run, then `npm run check-storybooks`, uploads `docs/_site`, and on `push` deploys to GitHub Pages. A broken story in any template therefore stops the deploy. The `npm test` step is currently commented out in CI — tests are expected to pass locally but aren't gated in CI.
+**CI (`.github/workflows/ci.yml`) both tests and publishes.** Node 20 + Ruby 3.3; checks that `templates/` is compiled and that the npm package is complete, runs `npm run build-demos` with Turborepo's cache from the last run, then `npm run check-storybooks`, uploads `docs/_site`, and on `push` deploys to GitHub Pages. A broken story in any template therefore stops the deploy. The `npm test` step is currently commented out in CI — tests are expected to pass locally but aren't gated in CI.
 
 ## Conventions worth preserving
 

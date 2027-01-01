@@ -4,6 +4,12 @@ This page lists what changed on [elegantfrontend.training](https://elegantfronte
 
 The record starts on 2026-09-20, the day the practice site went live. The seven templates (`npx elegant`) and the 45 Agent Skills came before that; you will find them in the [README](https://github.com/grvpanchal/elegant#readme) and [`skills/`](https://github.com/grvpanchal/elegant/tree/master/skills).
 
+## 2027-01-01
+
+### Product
+- **A new project starts with its `.gitignore`,** from version 0.1.0 of `npx elegant`. npm leaves that file out of a package, so your first commit could include `node_modules`. The Angular one also covers Angular's own cache now.
+- **The [home page](/) lists the most popular stacks first.** The template picker now opens on shadcn/ui, React and Zustand.
+
 ## 2026-12-30
 
 ### Product

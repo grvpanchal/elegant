@@ -80,6 +80,15 @@ Write a pull request description with three parts:
 
 Tick "Tests updated" and "Docs updated" when they apply.
 
+## Releasing the CLI
+
+`npx elegant` gives people what is on npm, not what is on `master`. A new or changed template reaches them with the next release, which needs an owner of the npm package.
+
+1. Raise the version in a pull request: `npm version minor --no-git-tag-version`. Merge it.
+2. On an up-to-date `master`, run `npm publish --dry-run`. It checks the package and lists what is in it.
+3. Run `npm publish`.
+4. Run `npm run check-package -- elegant`. It starts a project from every template with the version that npm now serves.
+
 ## What is not accepted
 
 - **Self-promotion.** This means links to your own course, blog, newsletter, product, affiliate program or social account, unless the page you link is the primary source for the fact. If it is, say so in the pull request.
